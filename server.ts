@@ -3,6 +3,8 @@ import { logger } from './server/logger.js';
 import { storage } from './server/storage.js';
 import { routerManager } from './server/drivers/manager.js';
 import { createApp, attachFrontend, errorHandler } from './server/app.js';
+import { oltStore } from './server/olt/store.js';
+import { attachOltTerminal } from './server/olt/terminal.js';
 
 /** Error jaringan yang wajar terjadi saat berbicara dengan router/DB: dicatat, tidak mematikan proses. */
 const BENIGN_NET_CODES = new Set(['ECONNRESET', 'ETIMEDOUT', 'EPIPE', 'ECONNREFUSED', 'EHOSTUNREACH', 'ENETUNREACH', 'ECONNABORTED']);
@@ -20,6 +22,7 @@ async function main() {
 
   // Storage HARUS siap sebelum menerima request (sebelumnya server sudah listen saat data belum dimuat).
   await storage.init();
+  await oltStore.init(storage.getMode() === 'mysql' ? 'mysql' : 'json');
 
   const app = createApp();
   await attachFrontend(app);
@@ -28,6 +31,8 @@ async function main() {
   const server = app.listen(config.port, config.host, () => {
     logger.info(`PPPoE Manager berjalan di http://${config.host}:${config.port} (${config.isProduction ? 'production' : 'development'}, storage: ${storage.getMode()})`);
   });
+
+  const oltTerminal = attachOltTerminal(server);
 
   // Timeout server agar koneksi menggantung tidak menumpuk
   server.keepAliveTimeout = 65_000; // > idle timeout Nginx/ELB (60 dtk)
@@ -52,8 +57,10 @@ async function main() {
 
     server.close(); // berhenti menerima koneksi baru; request berjalan dilanjutkan
     (server as any).closeIdleConnections?.();
+    oltTerminal.close();
     try {
       await routerManager.shutdown();
+      await oltStore.flush();
       await storage.close(); // pastikan semua data tertulis
     } catch (err: any) {
       logger.error('Error saat shutdown', { message: err?.message });

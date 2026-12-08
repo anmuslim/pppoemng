@@ -20,6 +20,7 @@ import overviewRoutes from './routes/overview.js';
 import auditRoutes from './routes/audit.js';
 import usersRoutes from './routes/users.js';
 import demoRoutes from './routes/demo.js';
+import oltRoutes from './routes/olt.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const projectRoot = path.resolve(__dirname, '..');
@@ -71,6 +72,8 @@ export function createApp(): Express {
     });
   });
 
+  // Data OLT (template script) bisa lebih besar dari batas umum.
+  app.use('/api/olt', express.json({ limit: '5mb' }));
   app.use('/api', express.json({ limit: '1mb' }));
   app.use('/api', apiRateLimiter);
 
@@ -88,6 +91,7 @@ export function createApp(): Express {
   app.use('/api/audit-logs', requireAuth, requireMenu('audit'), auditRoutes);
   app.use('/api/users', requireAuth, requireSuperadmin, usersRoutes);
   app.use('/api/demo', requireAuth, requireSuperadmin, demoRoutes);
+  app.use('/api/olt', requireAuth, requireMenu('olt', 'olt_settings'), oltRoutes);
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ success: false, error: 'Endpoint tidak ditemukan.' });

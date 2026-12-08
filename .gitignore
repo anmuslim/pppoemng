@@ -5,3 +5,6 @@ logs/
 data/db.json
 data/db.json.bak
 data/*.corrupt*
+data/olt.json
+data/olt.json.bak
+data/*.tmp

@@ -50,30 +50,42 @@ export function publicUser(user: AdminUser) {
 export function requireAuth(req: AuthenticatedRequest, _res: Response, next: NextFunction) {
   const header = req.headers.authorization;
   if (!header || !header.startsWith('Bearer ')) return next(unauthorized());
+  try {
+    req.user = authenticateToken(header.slice(7));
+  } catch (err) {
+    return next(err);
+  }
+  next();
+}
 
+/** Verifikasi token JWT + status user terkini. Dipakai oleh requireAuth dan WebSocket terminal OLT. */
+export function authenticateToken(token: string): AuthPayload {
   let decoded: jwt.JwtPayload;
   try {
-    decoded = jwt.verify(header.slice(7), config.jwtSecret, { algorithms: ['HS256'] }) as jwt.JwtPayload;
+    decoded = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] }) as jwt.JwtPayload;
   } catch {
-    return next(unauthorized('Sesi login telah kedaluwarsa atau tidak valid.'));
+    throw unauthorized('Sesi login telah kedaluwarsa atau tidak valid.');
   }
 
   const user = typeof decoded.sub === 'string' ? storage.getUserById(decoded.sub) : undefined;
   if (!user || decoded.tv !== tokenVersion(user)) {
-    return next(unauthorized('Sesi login tidak valid. Silakan login ulang.'));
+    throw unauthorized('Sesi login tidak valid. Silakan login ulang.');
   }
   if ((user.status || 'active') !== 'active') {
-    return next(unauthorized('Akun Anda dinonaktifkan. Hubungi Superadmin.'));
+    throw unauthorized('Akun Anda dinonaktifkan. Hubungi Superadmin.');
   }
 
-  req.user = {
+  return {
     userId: user.id,
     username: user.username,
     name: user.name,
     role: user.role,
     allowedMenus: user.role === 'superadmin' ? [...ALL_MENU_KEYS] : user.allowedMenus || [],
   };
-  next();
+}
+
+export function hasMenu(user: AuthPayload | undefined, menu: string): boolean {
+  return !!user && (user.role === 'superadmin' || user.allowedMenus.includes(menu));
 }
 
 export function requireSuperadmin(req: AuthenticatedRequest, _res: Response, next: NextFunction) {

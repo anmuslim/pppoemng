@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.2.0 — Modul Aktivasi OLT (gabungan aplikasi web-app-aktivasi)
+
+### Fitur baru
+- Menu **Aktivasi OLT**: generator script GPON (slot/port/ONU/SN/ODP/PPPoE/profile/lock eth), terminal **Telnet/SSH** langsung ke OLT (xterm), shortcut perintah CLI per kategori, auto-login, ping/cek port OLT.
+- Sub-menu pengaturan: **Node OLT, Area & VLAN, Template Script, Shortcut Terminal, Profile/Speed**.
+- Hak akses baru di Manajemen User: `olt` (Aktivasi OLT: generator & terminal) dan `olt_settings` (Pengaturan OLT).
+- Data OLT ikut mode penyimpanan utama: tabel MySQL `olt_data` atau file `data/olt.json`.
+- `npm run olt:import -- /path/database.json` untuk memindahkan data dari aplikasi aktivasi lama.
+
+### Perbedaan dibanding aplikasi aktivasi lama
+- Login, user & role aplikasi lama **tidak dipakai lagi**: memakai login & hak akses PPPoE Manager (diperiksa di server).
+- Terminal WebSocket (`/ws/olt-terminal`) **wajib token login** dan hanya bisa membuka koneksi ke OLT yang terdaftar (sebelumnya siapa pun bisa memakai server sebagai proxy Telnet/SSH ke IP mana pun, tanpa login).
+- Password CLI OLT disimpan **terenkripsi** (AES-256-GCM, `ENCRYPTION_KEY`) dan hanya dikirim ke browser pengguna yang punya akses Pengaturan OLT; auto-login diisi oleh server.
+- Data bawaan di source code tidak lagi berisi password OLT.
+- xterm.js dibundel dari npm (tidak bergantung CDN).
+- Perubahan pengaturan OLT dan pembukaan terminal tercatat di Riwayat Aktivitas (audit log).
+
 ## 1.1.0 — Perbaikan stabilitas, keamanan, dan responsivitas
 
 ### Bug kritis yang diperbaiki

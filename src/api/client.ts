@@ -12,6 +12,7 @@ import {
   SessionTrafficInfo,
   SessionTrendResponse,
 } from '../types/index.ts';
+import type { OltData } from '../views/olt/types.ts';
 
 const TOKEN_KEY = 'pppoe_manager_jwt';
 
@@ -92,6 +93,21 @@ function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  olt: {
+    getData: () => request<{ success: boolean; data: OltData & { canEdit: boolean } }>('/api/olt/data'),
+    saveData: (data: Partial<OltData>) =>
+      request<{ success: boolean; data: OltData & { canEdit: boolean } }>('/api/olt/data', {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+    seed: () =>
+      request<{ success: boolean; data: OltData & { canEdit: boolean } }>('/api/olt/seed', { method: 'POST' }),
+    testConnection: (oltId: string, port: string | number) =>
+      request<{ success: boolean; data: { host: string; port: number; reachable: boolean; latency?: number; message: string } }>(
+        `/api/olt/test-connection?olt=${encodeURIComponent(oltId)}&port=${encodeURIComponent(String(port))}`
+      ),
+  },
+
   auth: {
     login: (credentials: { username: string; password: string }) =>
       request<{ success: boolean; token: string; user: User }>('/api/auth/login', {

@@ -1,13 +1,14 @@
 {
   "name": "pppoe-manager",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build",
     "start": "node server.ts",
     "db:init": "tsx server/scripts/initDb.ts",
+    "olt:import": "tsx server/scripts/importOltData.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
@@ -21,6 +22,8 @@
     "@tanstack/react-table": "^8.20.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@vitejs/plugin-react": "^6.1.1",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
     "compression": "^1.8.2",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
@@ -29,8 +32,10 @@
     "mysql2": "^3.24.6",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
+    "ssh2": "^1.17.0",
     "tsx": "^4.21.0",
-    "vite": "^8.3.0"
+    "vite": "^8.3.0",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@types/compression": "^1.8.1",
@@ -38,6 +43,8 @@
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/ssh2": "^1.15.6",
+    "@types/ws": "^8.18.2",
     "autoprefixer": "^10.4.21",
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2"

@@ -85,3 +85,18 @@
 .animate-progress-indeterminate {
   animation: progressIndeterminate 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
+
+/* ------------------------------------------------------------------ *
+ *  Modul Aktivasi OLT (dipindahkan dari web-app-aktivasi)
+ *  Mengikuti tema PPPoE Manager (dark: zinc). Panel terminal selalu gelap.
+ * ------------------------------------------------------------------ */
+.olt-scope .custom-scrollbar::-webkit-scrollbar { width: 4px; height: 4px; }
+.olt-scope .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+.olt-scope .scrollbar-none { scrollbar-width: none; }
+.olt-scope .scrollbar-none::-webkit-scrollbar { display: none; }
+.olt-scope .animate-in { animation: olt-fade-in 0.25s ease-out; }
+@keyframes olt-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+.olt-scope .olt-terminal .xterm { padding: 2px; }
+.olt-scope .olt-terminal .xterm-viewport { background-color: #050505 !important; }
+

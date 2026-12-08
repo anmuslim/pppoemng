@@ -13,6 +13,7 @@ const ProfilesView = lazy(() => import('./views/ProfilesView.tsx').then((m) => (
 const QueuesView = lazy(() => import('./views/QueuesView.tsx').then((m) => ({ default: m.QueuesView })));
 const PoolsView = lazy(() => import('./views/PoolsView.tsx').then((m) => ({ default: m.PoolsView })));
 const AuditLogView = lazy(() => import('./views/AuditLogView.tsx').then((m) => ({ default: m.AuditLogView })));
+const OltView = lazy(() => import('./views/olt/OltView.tsx').then((m) => ({ default: m.OltView })));
 const UsersView = lazy(() => import('./views/UsersView.tsx').then((m) => ({ default: m.UsersView })));
 import { LoginView } from './views/LoginView.tsx';
 import { ErrorBoundary } from './components/common/ErrorBoundary.tsx';
@@ -37,7 +38,9 @@ const MainLayout: React.FC = () => {
   React.useEffect(() => {
     if (user && user.role !== 'superadmin' && user.allowedMenus && user.allowedMenus.length > 0) {
       if (!user.allowedMenus.includes(currentTab)) {
-        setCurrentTab(user.allowedMenus[0] as NavTab);
+        // 'olt_settings' adalah hak tambahan, bukan halaman.
+        const firstPage = user.allowedMenus.find((m) => m !== 'olt_settings');
+        if (firstPage) setCurrentTab(firstPage as NavTab);
       }
     }
   }, [user, currentTab]);
@@ -104,6 +107,7 @@ const MainLayout: React.FC = () => {
               {currentTab === 'profiles' && canView('profiles') && <ProfilesView />}
               {currentTab === 'queues' && canView('queues') && <QueuesView />}
               {currentTab === 'pools' && canView('pools') && <PoolsView />}
+              {currentTab === 'olt' && canView('olt') && <OltView />}
               {currentTab === 'audit' && canView('audit') && <AuditLogView />}
               {currentTab === 'users' && canView('users') && <UsersView />}
               </Suspense>

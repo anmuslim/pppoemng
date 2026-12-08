@@ -41,7 +41,13 @@ Aplikasi web full-stack modern untuk mengelola banyak router MikroTik secara ter
    - Manajemen hierarki antrean bandwidth parent-child.
    - Pengelolaan IP Pool dinamis untuk alokasi IP pelanggan PPPoE.
 
-8. **Hak Akses Multi-User & Audit Trail**:
+8. **Aktivasi OLT (Generator Script GPON & Terminal OLT)**:
+   - Generator script aktivasi ONU dari template (placeholder `{slot}`, `{port}`, `{onu}`, `{sn}`, `{odp}`, `{pppoe}`, `{profile}`, `{vlan}`, `{vlanProfile}`, `{locks}`).
+   - Terminal **Telnet / SSH** langsung ke OLT dari browser, auto-login, shortcut perintah CLI per kategori, kirim script hasil generator.
+   - Kelola Node OLT, Area & VLAN, Template Script, Shortcut, dan Profile Speed.
+   - Hak akses: `Aktivasi OLT` (generator & terminal) dan `Pengaturan OLT` (kelola data OLT). Password OLT disimpan terenkripsi.
+
+9. **Hak Akses Multi-User & Audit Trail**:
    - Role-Based Access Control: `Superadmin`, `Operator`, `Technician`.
    - Pembatasan menu per user **ditegakkan di server** (bukan hanya disembunyikan di tampilan); perubahan hak akses / suspend berlaku seketika.
    - Perlindungan brute-force login, hash password scrypt, dan sesi otomatis tidak berlaku setelah password diganti.
@@ -266,8 +272,23 @@ server {
         proxy_connect_timeout 5s;
         proxy_read_timeout 60s;
     }
+
+    # Terminal OLT (WebSocket). WAJIB bila memakai menu Aktivasi OLT.
+    location /ws/ {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 3600s;               # sesi terminal boleh lama diam
+        proxy_send_timeout 3600s;
+    }
 }
 ```
+> Tanpa blok `location /ws/`, menu Aktivasi OLT tetap terbuka tetapi tombol **Connect** terminal gagal (`WEBSOCKET ERROR`).
 > Aplikasi membaca IP klien dari header `X-Forwarded-For` (`TRUST_PROXY=loopback` di `.env`) untuk pembatas login. Bila di depan Nginx masih ada proxy lain (mis. Cloudflare), sesuaikan `TRUST_PROXY` (lihat `.env.example`).
 
 Aktifkan konfigurasi dan restart Nginx:
@@ -344,9 +365,28 @@ Agar PPPoE Manager dapat terhubung ke MikroTik Anda, jalankan perintah berikut d
   ```bash
   mysql -u pppoe_user -p pppoe_manager < backup_pppoe_2026-10-26.sql
   ```
-- **Backup mode JSON**: salin folder `data/` (berisi `db.json` dan `db.json.bak`). Backup `.env` secara terpisah: **tanpa `ENCRYPTION_KEY` yang sama, password router tidak bisa dibuka**.
+- **Backup mode JSON**: salin folder `data/` (berisi `db.json`, `olt.json` dan cadangan `.bak`-nya). Backup `.env` secara terpisah: **tanpa `ENCRYPTION_KEY` yang sama, password router tidak bisa dibuka**.
 - **Rotasi log PM2** (disarankan, sekali saja): `pm2 install pm2-logrotate`
 - **Jalankan tes** (pengembangan): `npm test` (tes jalur MySQL: `npm run test:mysql` dengan MariaDB/MySQL uji).
+
+---
+
+## Pindah dari Aplikasi "web-app-aktivasi" (OLT) ke PPPoE Manager
+
+Aplikasi aktivasi OLT kini menjadi menu **Aktivasi OLT** di PPPoE Manager; aplikasi lama tidak perlu dijalankan lagi.
+
+1. Update PPPoE Manager (`git pull && npm install && npm run build`).
+2. Tambahkan blok `location /ws/` di Nginx (lihat Langkah 9), lalu `sudo nginx -t && sudo systemctl reload nginx`.
+3. Salin `database.json` dari folder aplikasi aktivasi lama ke server, lalu impor (data OLT saat ini akan ditimpa):
+   ```bash
+   pm2 stop pppoe-manager
+   npm run olt:import -- /path/ke/web-app-aktivasi-main/database.json
+   pm2 start pppoe-manager
+   ```
+   Yang diimpor: node OLT + password CLI (dienkripsi), area & VLAN, template, shortcut, profile speed. Akun user aplikasi lama **tidak** diimpor.
+4. Di **Manajemen User**, beri akses menu **Aktivasi OLT** (teknisi: generator & terminal) dan/atau **Pengaturan OLT** (kelola data OLT) ke pengguna yang membutuhkan. Superadmin otomatis punya semuanya.
+5. Server PPPoE Manager harus bisa menjangkau IP OLT (port Telnet 23 / SSH 22), sama seperti server aktivasi lama.
+6. Setelah semuanya berjalan, hentikan aplikasi aktivasi lama (`pm2 delete <nama-app-lama>`) dan tutup portnya.
 
 ---
 

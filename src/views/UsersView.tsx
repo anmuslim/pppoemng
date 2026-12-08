@@ -27,6 +27,8 @@ import {
   Database,
   History,
   Lock,
+  SquareTerminal,
+  Wrench,
 } from 'lucide-react';
 
 export const ALL_MENUS = [
@@ -37,6 +39,8 @@ export const ALL_MENUS = [
   { id: 'profiles', label: 'PPP Profiles', desc: 'Paket Bandwidth & IP', icon: <Sliders className="w-3.5 h-3.5" /> },
   { id: 'queues', label: 'Simple Queues', desc: 'Manajemen Queue & Limit', icon: <GitFork className="w-3.5 h-3.5" /> },
   { id: 'pools', label: 'IP Pool', desc: 'Alokasi IP Address Pool', icon: <Database className="w-3.5 h-3.5" /> },
+  { id: 'olt', label: 'Aktivasi OLT', desc: 'Generator Script & Terminal OLT', icon: <SquareTerminal className="w-3.5 h-3.5" /> },
+  { id: 'olt_settings', label: 'Pengaturan OLT', desc: 'Kelola Node OLT, Area, Template, Shortcut', icon: <Wrench className="w-3.5 h-3.5" /> },
   { id: 'audit', label: 'Riwayat Aktivitas', desc: 'Audit Log & Jejak Aksi', icon: <History className="w-3.5 h-3.5" /> },
   { id: 'users', label: 'Manajemen User', desc: 'Kelola User & Hak Akses', icon: <UsersIcon className="w-3.5 h-3.5" /> },
 ];

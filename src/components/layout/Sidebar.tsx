@@ -12,6 +12,7 @@ import {
   Radio,
   Server,
   Users,
+  TerminalSquare,
   ChevronLeft,
   ChevronRight,
   PanelLeftClose,
@@ -29,7 +30,8 @@ export type NavTab =
   | 'queues'
   | 'pools'
   | 'audit'
-  | 'users';
+  | 'users'
+  | 'olt';
 
 interface SidebarProps {
   currentTab: NavTab;
@@ -106,6 +108,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'IP Pool',
       icon: <Database className="w-4 h-4" />,
       sublabel: '/ip/pool',
+    },
+    {
+      id: 'olt' as NavTab,
+      label: 'Aktivasi OLT',
+      icon: <TerminalSquare className="w-4 h-4" />,
+      sublabel: 'Script GPON & Terminal',
     },
     {
       id: 'audit' as NavTab,
