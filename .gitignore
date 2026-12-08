@@ -1,0 +1,7 @@
+node_modules/
+dist/
+logs/
+.env
+data/db.json
+data/db.json.bak
+data/*.corrupt*

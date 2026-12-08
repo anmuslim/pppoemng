@@ -36,6 +36,10 @@ export interface PppSecret {
   routerId?: string;
   routerName?: string;
   isActive?: boolean;
+  // Populated client-side from /ppp/active when the secret has a live session
+  activeAddress?: string;
+  activeUptime?: string;
+  activeCallerId?: string;
 }
 
 export interface PppActive {

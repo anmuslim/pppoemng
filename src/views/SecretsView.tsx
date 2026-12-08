@@ -8,6 +8,7 @@ import { DataTable, ipAddressComparator } from '../components/common/DataTable.t
 import { Modal } from '../components/common/Modal.tsx';
 import { ConfirmDialog } from '../components/common/ConfirmDialog.tsx';
 import { useToast } from '../components/common/Toast.tsx';
+import { ActiveSessionDetailModal } from '../components/active/ActiveSessionDetailModal.tsx';
 import {
   KeyRound,
   Plus,
@@ -28,8 +29,26 @@ import {
   Users,
   Clock,
   Radio,
+  LineChart,
+  UserX,
 } from 'lucide-react';
 import { copyToClipboard } from '../utils/clipboard.ts';
+
+const UPTIME_UNITS: Record<string, number> = { w: 604800, d: 86400, h: 3600, m: 60, s: 1 };
+
+// RouterOS uptime ("1w2d03:04:05" or "1w2d3h4m5s") -> seconds, for sorting
+function parseUptimeSeconds(uptime?: string): number {
+  if (!uptime) return 0;
+  let total = 0;
+  let rest = uptime.trim();
+  const clock = rest.match(/(\d+):(\d+):(\d+)$/);
+  if (clock) {
+    total += +clock[1] * 3600 + +clock[2] * 60 + +clock[3];
+    rest = rest.slice(0, clock.index);
+  }
+  for (const [, n, unit] of rest.matchAll(/(\d+)([wdhms])/g)) total += +n * UPTIME_UNITS[unit];
+  return total;
+}
 
 export const SecretsView: React.FC = () => {
   const { selectedRouterId, isMultiRouter, refreshTick, routers } = useRouterContext();
@@ -39,6 +58,34 @@ export const SecretsView: React.FC = () => {
   const [profiles, setProfiles] = useState<PppProfile[]>([]);
   const [activeSessions, setActiveSessions] = useState<PppActive[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Live session lookup (router + username) for the context-menu monitor / kick actions
+  const activeByKey = useMemo(() => {
+    const m = new Map<string, PppActive>();
+    activeSessions.forEach((a) => m.set(`${a.routerId ?? ''}|${a.name}`, a));
+    return m;
+  }, [activeSessions]);
+  const findActiveSession = (s: PppSecret) => activeByKey.get(`${s.routerId ?? ''}|${s.name}`);
+
+  const [monitorSession, setMonitorSession] = useState<PppActive | null>(null);
+  const [sessionToKick, setSessionToKick] = useState<PppActive | null>(null);
+  const [isKicking, setIsKicking] = useState(false);
+
+  const handleDisconnect = async () => {
+    if (!sessionToKick) return;
+    try {
+      setIsKicking(true);
+      await api.active.disconnect(selectedRouterId, sessionToKick.name, sessionToKick.routerId);
+      success('Sesi Diputus', `Pengguna '${sessionToKick.name}' berhasil di-disconnect.`);
+      setSessionToKick(null);
+      setMonitorSession(null);
+      fetchData();
+    } catch (err: any) {
+      error('Gagal Memutus Sesi', err.message);
+    } finally {
+      setIsKicking(false);
+    }
+  };
 
   // Profile usage lookup map
   const profileUsageCounts = useMemo(() => {
@@ -112,12 +159,20 @@ export const SecretsView: React.FC = () => {
         api.active.getAll(selectedRouterId).catch(() => ({ data: [] })),
       ]);
 
-      const activeNames = new Set((actRes.data || []).map((a) => a.name));
+      // Key by router + name so identical usernames on different routers don't collide
+      const activeByKey = new Map<string, PppActive>();
+      (actRes.data || []).forEach((a) => activeByKey.set(`${a.routerId ?? ''}|${a.name}`, a));
 
-      const merged = (secRes.data || []).map((s) => ({
-        ...s,
-        isActive: activeNames.has(s.name),
-      }));
+      const merged = (secRes.data || []).map((s) => {
+        const act = activeByKey.get(`${s.routerId ?? ''}|${s.name}`);
+        return {
+          ...s,
+          isActive: Boolean(act),
+          activeAddress: act?.address,
+          activeUptime: act?.uptime,
+          activeCallerId: act?.callerId,
+        };
+      });
 
       if (!run.isCurrent()) return;
       setSecrets(merged);
@@ -435,12 +490,74 @@ export const SecretsView: React.FC = () => {
         ),
       },
       {
-        accessorKey: 'remoteAddress',
+        id: 'remoteAddress',
+        // Live session address takes precedence over the static address configured on the secret
+        accessorFn: (s) => (s.isActive && s.activeAddress) || s.remoteAddress || '',
         header: 'Remote Address',
         sortingFn: ipAddressComparator,
+        cell: ({ row, getValue }) => {
+          const s = row.original;
+          const val = String(getValue() || '');
+          if (!val) return <span className="font-mono text-slate-400">—</span>;
+          const isLive = Boolean(s.isActive && s.activeAddress);
+          const isCopied = copiedSecretKey === `ip-${s.name}`;
+          return (
+            <div className="flex items-center gap-1.5 font-mono group/ip">
+              <span
+                className={isLive ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-slate-700 dark:text-zinc-300'}
+                title={isLive ? 'Alamat dari sesi aktif' : 'Static IP dari secret'}
+              >
+                {val}
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleCopySecret(val, `ip-${s.name}`, `Remote Address '${val}'`);
+                }}
+                className={`p-1 rounded-md transition-all ${
+                  isCopied
+                    ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60'
+                    : 'text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 opacity-60 group-hover/ip:opacity-100'
+                }`}
+                title={isCopied ? 'Remote Address Tersalin!' : 'Salin Remote Address'}
+                aria-label={`Salin Remote Address ${s.name}`}
+              >
+                {isCopied ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+              </button>
+            </div>
+          );
+        },
+      },
+      {
+        id: 'activeUptime',
+        accessorFn: (s) => (s.isActive ? parseUptimeSeconds(s.activeUptime) : -1),
+        header: 'Uptime',
+        size: 110,
+        cell: ({ row }) => {
+          const s = row.original;
+          if (!s.isActive || !s.activeUptime) return <span className="text-[10px] text-slate-400 font-mono">—</span>;
+          return (
+            <div className="flex items-center gap-1 text-[11px] text-slate-700 dark:text-zinc-200 font-mono">
+              <Clock className="w-3 h-3 text-emerald-500 shrink-0" />
+              <span>{s.activeUptime}</span>
+            </div>
+          );
+        },
+      },
+      {
+        id: 'activeCallerId',
+        accessorFn: (s) => (s.isActive ? s.activeCallerId || '' : ''),
+        header: 'MAC Address',
+        size: 135,
         cell: ({ getValue }) => {
           const val = String(getValue() || '');
-          return <span className="font-mono text-slate-700 dark:text-zinc-300">{val || '—'}</span>;
+          if (!val) return <span className="text-[10px] text-slate-400 font-mono">—</span>;
+          return (
+            <span className="font-mono text-[10px] font-medium text-slate-800 dark:text-zinc-200 bg-slate-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded-sm">
+              {val}
+            </span>
+          );
         },
       },
       {
@@ -521,7 +638,28 @@ export const SecretsView: React.FC = () => {
     return cols;
   }, [isMultiRouter, revealedPasswords, copiedSecretKey]);
 
-  const getContextMenuItems = (s: PppSecret) => [
+  const getContextMenuItems = (s: PppSecret) => {
+    const live = findActiveSession(s);
+    const sessionItems = live
+      ? [
+          {
+            label: 'Monitor Trafik Realtime',
+            icon: <LineChart className="w-3.5 h-3.5 text-sky-500" />,
+            action: () => setMonitorSession(live),
+          },
+          {
+            label: 'Putuskan Koneksi (Kick)',
+            icon: <UserX className="w-3.5 h-3.5 text-rose-500" />,
+            destructive: true,
+            action: () => setSessionToKick(live),
+            divider: true,
+          },
+        ]
+      : [];
+    return [...sessionItems, ...secretMenuItems(s)];
+  };
+
+  const secretMenuItems = (s: PppSecret) => [
     {
       label: 'Edit Secret',
       icon: <Edit2 className="w-3.5 h-3.5" />,
@@ -959,6 +1097,27 @@ export const SecretsView: React.FC = () => {
         itemName={secretToDelete?.name || ''}
         description="Akun ini akan dihapus dari router MikroTik. Jika pengguna sedang online, sesi aktifnya akan terputus."
         confirmLabel="Hapus Secret"
+      />
+
+      {/* Realtime Traffic Monitor (active sessions only) */}
+      <ActiveSessionDetailModal
+        session={monitorSession}
+        isOpen={Boolean(monitorSession)}
+        onClose={() => setMonitorSession(null)}
+        onKick={(s) => setSessionToKick(s)}
+        routerId={selectedRouterId}
+      />
+
+      {/* Disconnect Active Session Confirm */}
+      <ConfirmDialog
+        isOpen={Boolean(sessionToKick)}
+        onClose={() => setSessionToKick(null)}
+        onConfirm={handleDisconnect}
+        title="Putuskan Sesi Pelanggan (Kick)"
+        itemName={sessionToKick?.name || ''}
+        description={`Koneksi PPPoE dengan IP ${sessionToKick?.address || '—'} akan segera diputus dari router MikroTik.`}
+        confirmLabel="Ya, Kick Sesi Ini"
+        loading={isKicking}
       />
     </div>
   );

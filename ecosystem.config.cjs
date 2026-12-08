@@ -5,7 +5,8 @@ module.exports = {
     {
       name: 'pppoe-manager',
       script: 'server.ts',
-      interpreter: './node_modules/.bin/tsx',
+      interpreter: 'node',
+      node_args: '--import tsx --max-old-space-size=512',
       cwd: __dirname,
       env: {
         NODE_ENV: 'production',
