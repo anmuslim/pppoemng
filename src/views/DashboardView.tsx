@@ -3,6 +3,7 @@ import { api } from '../api/client.ts';
 import { useLoadGuard } from '../hooks/useAutoLoad.ts';
 import { OverviewData, SessionTrendRecord, SessionTrendResponse } from '../types/index.ts';
 import { useRouterContext } from '../context/RouterContext.tsx';
+import { RouterSummaryTable } from '../components/dashboard/RouterSummaryTable.tsx';
 import {
   Server,
   KeyRound,
@@ -11,7 +12,6 @@ import {
   Activity,
   ArrowUpRight,
   ArrowDownLeft,
-  Cpu,
   Clock,
   ExternalLink,
   RotateCw,
@@ -46,6 +46,14 @@ const POLLING_INTERVALS = [
 
 export const DashboardView: React.FC<{ onNavigateTo: (tab: any) => void }> = ({ onNavigateTo }) => {
   const { refreshTick, setSelectedRouterId, triggerManualRefresh } = useRouterContext();
+
+  const handleManageSecrets = useCallback(
+    (routerId: string) => {
+      setSelectedRouterId(routerId);
+      onNavigateTo('secrets');
+    },
+    [setSelectedRouterId, onNavigateTo]
+  );
   const [data, setData] = useState<OverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -785,97 +793,7 @@ export const DashboardView: React.FC<{ onNavigateTo: (tab: any) => void }> = ({ 
           </button>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400 text-[11px] font-semibold bg-slate-50/50 dark:bg-zinc-850/50">
-                <th className="py-2.5 px-3">Nama Router</th>
-                <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3">User Aktif / Secret</th>
-                <th className="py-2.5 px-3">Beban CPU</th>
-                <th className="py-2.5 px-3">Free RAM</th>
-                <th className="py-2.5 px-3">Uptime</th>
-                <th className="py-2.5 px-3 text-right">Aksi Cepat</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-zinc-800 font-mono text-slate-700 dark:text-zinc-200">
-              {data?.routerSummaries && data.routerSummaries.length > 0 ? (
-                data.routerSummaries.map((r) => {
-                  const isOnline = r.status === 'online';
-                  const activePercent = r.secretCount > 0 ? Math.round((r.activeCount / r.secretCount) * 100) : 0;
-                  return (
-                    <tr key={r.id} className="hover:bg-slate-50 dark:hover:bg-zinc-800/50 transition-colors">
-                      <td className="py-3 px-3">
-                        <div className="font-semibold text-slate-900 dark:text-white">{r.name}</div>
-                        <div className="text-[10px] text-slate-400 font-sans">{r.boardName || 'RouterOS'}</div>
-                      </td>
-                      <td className="py-3 px-3">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                            isOnline
-                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                              : 'bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
-                          }`}
-                        >
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-rose-500'}`}
-                          />
-                          {isOnline ? 'Online' : 'Offline'}
-                        </span>
-                      </td>
-                      <td className="py-3 px-3 tabular-nums">
-                        <div>
-                          <strong>{r.activeCount}</strong> / {r.secretCount} ({activePercent}%)
-                        </div>
-                        <div className="w-28 bg-slate-200 dark:bg-zinc-700 h-1.5 rounded-full mt-1.5 overflow-hidden">
-                          <div
-                            className="bg-emerald-500 h-full rounded-full transition-all"
-                            style={{ width: `${Math.min(100, activePercent)}%` }}
-                          />
-                        </div>
-                      </td>
-                      <td className="py-3 px-3 tabular-nums">
-                        <div className="flex items-center gap-2">
-                          <Cpu className="w-3.5 h-3.5 text-slate-400" />
-                          <span>{r.cpuLoad}%</span>
-                        </div>
-                        <div className="w-20 bg-slate-200 dark:bg-zinc-700 h-1.5 rounded-full mt-1.5 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${
-                              r.cpuLoad > 75 ? 'bg-rose-500' : r.cpuLoad > 50 ? 'bg-amber-500' : 'bg-sky-500'
-                            }`}
-                            style={{ width: `${Math.min(100, r.cpuLoad)}%` }}
-                          />
-                        </div>
-                      </td>
-                      <td className="py-3 px-3 tabular-nums">
-                        {r.freeMemory} MB / {r.totalMemory} MB
-                      </td>
-                      <td className="py-3 px-3 tabular-nums text-slate-600 dark:text-zinc-400">{r.uptime}</td>
-                      <td className="py-3 px-3 text-right">
-                        <button
-                          onClick={() => {
-                            setSelectedRouterId(r.id);
-                            onNavigateTo('secrets');
-                          }}
-                          className="px-2.5 py-1 text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40 rounded-md border border-sky-200 dark:border-sky-800 transition-colors cursor-pointer"
-                        >
-                          Kelola Secrets
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              ) : (
-                <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-400">
-                    Memuat data router...
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        <RouterSummaryTable routers={data?.routerSummaries} onManageSecrets={handleManageSecrets} />
       </div>
     </div>
   );

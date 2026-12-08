@@ -41,6 +41,7 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import { ContextMenu, ContextMenuItem } from './ContextMenu.tsx';
+import { parseUptimeSeconds } from '../../utils/uptime.ts';
 import { useRouterContext } from '../../context/RouterContext.tsx';
 
 // Custom comprehensive global filter that searches across ALL fields in the row data object
@@ -111,21 +112,7 @@ export function ipAddressComparator(rowA: any, rowB: any, columnId: string) {
 
 // Comparator for uptime strings (e.g. "3d 4h 12m", "14h 5m", "45m")
 export function uptimeComparator(rowA: any, rowB: any, columnId: string) {
-  const parseSeconds = (str: string): number => {
-    if (!str) return 0;
-    let sec = 0;
-    const days = str.match(/(\d+)d/);
-    const hrs = str.match(/(\d+)h/);
-    const mins = str.match(/(\d+)m/);
-    const s = str.match(/(\d+)s/);
-    if (days) sec += parseInt(days[1], 10) * 86400;
-    if (hrs) sec += parseInt(hrs[1], 10) * 3600;
-    if (mins) sec += parseInt(mins[1], 10) * 60;
-    if (s) sec += parseInt(s[1], 10);
-    return sec;
-  };
-
-  return parseSeconds(rowA.getValue(columnId)) - parseSeconds(rowB.getValue(columnId));
+  return parseUptimeSeconds(rowA.getValue(columnId)) - parseUptimeSeconds(rowB.getValue(columnId));
 }
 
 // Comparator for bandwidth rate / numeric limits (e.g. "10M/10M", "100M", "512k", "1.2 Mbps")
@@ -550,8 +537,8 @@ export function DataTable<TData extends object>({
 
   // Move column left or right programmatically
   const moveColumn = (colId: string, direction: 'left' | 'right') => {
-    const leafCols = table.getAllLeafColumns().map((c) => c.id);
-    const current = columnOrder.length > 0 ? [...columnOrder] : leafCols;
+    // Rendered order (saved order + columns added after it was saved), so new columns can be moved too
+    const current = table.getAllLeafColumns().map((c) => c.id);
     const idx = current.indexOf(colId);
     if (idx === -1) return;
     const targetIdx = direction === 'left' ? idx - 1 : idx + 1;
@@ -576,8 +563,7 @@ export function DataTable<TData extends object>({
       setDropSide(null);
       return;
     }
-    const leafCols = table.getAllLeafColumns().map((c) => c.id);
-    const current = columnOrder.length > 0 ? [...columnOrder] : leafCols;
+    const current = table.getAllLeafColumns().map((c) => c.id);
     const fromIdx = current.indexOf(draggedColId);
     if (fromIdx === -1) return;
 
