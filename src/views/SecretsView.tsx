@@ -87,15 +87,19 @@ export const SecretsView: React.FC = () => {
     }
   };
 
-  // Profile usage lookup map
-  const profileUsageCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
+  // Profile usage lookup keyed by router + profile name
+  const profileUsageByRouter = useMemo(() => {
+    const byRouter: Record<string, number> = {};
     secrets.forEach((s) => {
-      const p = s.profile || 'default';
-      counts[p] = (counts[p] || 0) + 1;
+      const k = `${s.routerId ?? ''}|${s.profile || 'default'}`;
+      byRouter[k] = (byRouter[k] || 0) + 1;
     });
-    return counts;
+    return byRouter;
   }, [secrets]);
+
+  // Profiles that exist on a specific router (the list may hold every router's profiles in 'all' view)
+  const profilesForRouter = (routerId?: string) =>
+    routerId ? profiles.filter((p) => !p.routerId || p.routerId === routerId) : profiles;
 
   // Revealed passwords set
   const [revealedPasswords, setRevealedPasswords] = useState<Record<string, boolean>>({});
@@ -119,6 +123,9 @@ export const SecretsView: React.FC = () => {
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isBulkProfileOpen, setIsBulkProfileOpen] = useState(false);
   const [targetBulkProfile, setTargetBulkProfile] = useState('');
+  const [bulkProfileItems, setBulkProfileItems] = useState<PppSecret[]>([]);
+  const [selectedSecrets, setSelectedSecrets] = useState<PppSecret[]>([]);
+  const [isBulkRunning, setIsBulkRunning] = useState(false);
 
   // Delete & Bulk Confirm
   const [secretToDelete, setSecretToDelete] = useState<PppSecret | null>(null);
@@ -194,19 +201,33 @@ export const SecretsView: React.FC = () => {
 
   const handleCreateOpen = () => {
     setEditingSecret(null);
+    const routerId = selectedRouterId === 'all' ? routers[0]?.id : selectedRouterId;
     setFormData({
       name: '',
       password: '',
       service: 'pppoe',
-      profile: profiles[0]?.name || 'default',
+      profile: profilesForRouter(routerId)[0]?.name || 'default',
       localAddress: '',
       remoteAddress: '',
       callerId: '',
       disabled: false,
       comment: '',
-      routerId: selectedRouterId === 'all' ? routers[0]?.id : selectedRouterId,
+      routerId,
     });
     setIsFormOpen(true);
+  };
+
+  const formProfiles = profilesForRouter(formData.routerId);
+
+  // Switching the target router must not keep a profile that router doesn't have
+  const handleFormRouterChange = (routerId: string) => {
+    const available = profilesForRouter(routerId);
+    const keep = available.some((p) => p.name === formData.profile);
+    setFormData({
+      ...formData,
+      routerId,
+      profile: keep ? formData.profile : available[0]?.name || 'default',
+    });
   };
 
   const handleEditOpen = (secret: PppSecret) => {
@@ -267,6 +288,12 @@ export const SecretsView: React.FC = () => {
   };
 
   const executeBulkAction = async (action: 'enable' | 'disable' | 'delete' | 'change_profile', items: PppSecret[], targetProfile?: string) => {
+    if (items.length === 0) return;
+    if (action === 'change_profile' && new Set(items.map((i) => i.routerId ?? '')).size > 1) {
+      error('Router Berbeda', 'Ubah profile massal hanya bisa untuk secret dari router yang sama.');
+      return;
+    }
+    setIsBulkRunning(true);
     try {
       const res = await api.secrets.bulkAction(selectedRouterId, {
         action,
@@ -279,7 +306,16 @@ export const SecretsView: React.FC = () => {
       fetchData();
     } catch (err: any) {
       error('Gagal Aksi Massal', err.message);
+    } finally {
+      setIsBulkRunning(false);
     }
+  };
+
+  const BULK_LABELS: Record<'enable' | 'disable' | 'delete' | 'change_profile', { title: string; confirm: string; desc: string }> = {
+    enable: { title: 'Aktifkan Secret Terpilih', confirm: 'Ya, Aktifkan', desc: 'Secret terpilih akan di-enable di router MikroTik.' },
+    disable: { title: 'Nonaktifkan Secret Terpilih', confirm: 'Ya, Nonaktifkan', desc: 'Secret terpilih akan di-disable (isolir) di router MikroTik.' },
+    delete: { title: 'Hapus Secret Terpilih', confirm: 'Ya, Hapus Semua', desc: 'Secret terpilih akan dihapus permanen dari router MikroTik. Sesi aktifnya akan terputus.' },
+    change_profile: { title: 'Ubah Profile Massal', confirm: 'Terapkan', desc: '' },
   };
 
   // CSV parsing
@@ -733,7 +769,8 @@ export const SecretsView: React.FC = () => {
         tableId="ppp_secrets"
         loading={loading}
         searchPlaceholder="Cari username, IP, profile, komentar..."
-        getRowId={(s) => s.name}
+        getRowId={(s) => `${s.routerId ?? ''}|${s.name}`}
+        onSelectionChange={setSelectedSecrets}
         isRowDisabled={(s) => s.disabled}
         getContextMenuItems={getContextMenuItems}
         onRowDoubleClick={(s) => handleEditOpen(s)}
@@ -744,18 +781,30 @@ export const SecretsView: React.FC = () => {
               onChange={(e) => {
                 const action = e.target.value;
                 if (!action) return;
-                // Get checked items from DOM/state if table has selection
-                const checked = secrets.filter((s) => s); // fallback or all
+                e.target.value = '';
+                const checked = selectedSecrets;
+                if (checked.length === 0) {
+                  error('Belum Ada Pilihan', 'Centang minimal satu secret terlebih dahulu.');
+                  return;
+                }
                 if (action === 'bulk_enable') {
                   setBulkActionConfirm({ action: 'enable', items: checked });
                 } else if (action === 'bulk_disable') {
                   setBulkActionConfirm({ action: 'disable', items: checked });
                 } else if (action === 'bulk_profile') {
+                  if (new Set(checked.map((s) => s.routerId ?? '')).size > 1) {
+                    error(
+                      'Router Berbeda',
+                      'Ubah profile massal hanya bisa untuk secret dari router yang sama. Centang secret dari satu router saja.'
+                    );
+                    return;
+                  }
+                  setBulkProfileItems(checked);
+                  setTargetBulkProfile('');
                   setIsBulkProfileOpen(true);
                 } else if (action === 'bulk_delete') {
                   setBulkActionConfirm({ action: 'delete', items: checked });
                 }
-                e.target.value = '';
               }}
               defaultValue=""
               className="py-1 px-2.5 text-xs font-medium bg-white dark:bg-zinc-800 border border-slate-300 dark:border-zinc-700 rounded-lg text-slate-700 dark:text-zinc-200 focus:outline-hidden"
@@ -806,7 +855,7 @@ export const SecretsView: React.FC = () => {
               </label>
               <select
                 value={formData.routerId}
-                onChange={(e) => setFormData({ ...formData, routerId: e.target.value })}
+                onChange={(e) => handleFormRouterChange(e.target.value)}
                 disabled={Boolean(editingSecret)}
                 className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-slate-300 dark:border-zinc-700 rounded-lg text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 focus:outline-hidden"
               >
@@ -856,7 +905,7 @@ export const SecretsView: React.FC = () => {
                 {formData.profile && (
                   <span className="text-[10px] text-sky-600 dark:text-sky-400 font-semibold flex items-center gap-1 font-mono">
                     <Users className="w-3 h-3" />
-                    <span>{profileUsageCounts[formData.profile] ?? 0} pemakai</span>
+                    <span>{profileUsageByRouter[`${formData.routerId ?? ''}|${formData.profile}`] ?? 0} pemakai</span>
                   </span>
                 )}
               </div>
@@ -865,15 +914,19 @@ export const SecretsView: React.FC = () => {
                 onChange={(e) => setFormData({ ...formData, profile: e.target.value })}
                 className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-slate-300 dark:border-zinc-700 rounded-lg text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 focus:outline-hidden"
               >
-                {profiles.map((p) => {
-                  const count = profileUsageCounts[p.name] ?? p.secretCount ?? 0;
+                {formProfiles.map((p) => {
+                  const count = profileUsageByRouter[`${formData.routerId ?? ''}|${p.name}`] ?? p.secretCount ?? 0;
                   return (
                     <option key={p.name} value={p.name}>
                       {p.name} {p.rateLimit ? `• ${p.rateLimit}` : ''} ({count} pengguna)
                     </option>
                   );
                 })}
-                {profiles.length === 0 && <option value="default">default (0 pengguna)</option>}
+                {/* Keep the secret's current profile selectable even if it's missing from the router's list */}
+                {formData.profile && !formProfiles.some((p) => p.name === formData.profile) && (
+                  <option value={formData.profile}>{formData.profile} (tidak ditemukan di router)</option>
+                )}
+                {formProfiles.length === 0 && !formData.profile && <option value="default">default (0 pengguna)</option>}
               </select>
             </div>
 
@@ -1043,7 +1096,9 @@ export const SecretsView: React.FC = () => {
         isOpen={isBulkProfileOpen}
         onClose={() => setIsBulkProfileOpen(false)}
         title="Ubah Profile Massal"
-        subtitle="Pilih profile target untuk seluruh secret yang terfilter atau terpilih"
+        subtitle={`${bulkProfileItems.length} secret terpilih${
+          bulkProfileItems[0]?.routerName ? ` di router ${bulkProfileItems[0].routerName}` : ''
+        }`}
         maxWidth="md"
       >
         <div className="space-y-4 text-xs">
@@ -1059,8 +1114,8 @@ export const SecretsView: React.FC = () => {
               <option value="" disabled>
                 -- Pilih Profile --
               </option>
-              {profiles.map((p) => {
-                const count = profileUsageCounts[p.name] ?? p.secretCount ?? 0;
+              {profilesForRouter(bulkProfileItems[0]?.routerId).map((p) => {
+                const count = profileUsageByRouter[`${bulkProfileItems[0]?.routerId ?? ''}|${p.name}`] ?? p.secretCount ?? 0;
                 return (
                   <option key={p.name} value={p.name}>
                     {p.name} {p.rateLimit ? `• ${p.rateLimit}` : ''} ({count} pengguna saat ini)
@@ -1078,8 +1133,8 @@ export const SecretsView: React.FC = () => {
               Batal
             </button>
             <button
-              onClick={() => executeBulkAction('change_profile', secrets, targetBulkProfile)}
-              disabled={!targetBulkProfile}
+              onClick={() => executeBulkAction('change_profile', bulkProfileItems, targetBulkProfile)}
+              disabled={!targetBulkProfile || isBulkRunning}
               className="px-4 py-2 font-semibold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-40 rounded-lg"
             >
               Terapkan Profile
@@ -1087,6 +1142,19 @@ export const SecretsView: React.FC = () => {
           </div>
         </div>
       </Modal>
+
+      {/* Bulk Enable / Disable / Delete Confirm */}
+      <ConfirmDialog
+        isOpen={Boolean(bulkActionConfirm)}
+        onClose={() => setBulkActionConfirm(null)}
+        onConfirm={() => bulkActionConfirm && executeBulkAction(bulkActionConfirm.action, bulkActionConfirm.items)}
+        title={bulkActionConfirm ? BULK_LABELS[bulkActionConfirm.action].title : ''}
+        itemName={`${bulkActionConfirm?.items.length ?? 0} secret`}
+        description={bulkActionConfirm ? BULK_LABELS[bulkActionConfirm.action].desc : ''}
+        confirmLabel={bulkActionConfirm ? BULK_LABELS[bulkActionConfirm.action].confirm : ''}
+        isDestructive={bulkActionConfirm?.action !== 'enable'}
+        loading={isBulkRunning}
+      />
 
       {/* Delete Single Secret Confirm */}
       <ConfirmDialog

@@ -812,13 +812,16 @@ export function DataTable<TData extends object>({
                     Centang untuk tampilkan. Tarik header tabel atau gunakan tombol panah untuk memindahkan posisi.
                   </p>
                   <div className="max-h-60 overflow-y-auto space-y-1 pr-1">
-                    {table.getVisibleLeafColumns().map((column, idx) => {
+                    {/* All leaf columns (not just visible ones) so hidden columns can be re-enabled */}
+                    {table.getAllLeafColumns().map((column) => {
                       if (column.id === 'select' || column.id === 'actions') return null;
                       const headerName = typeof column.columnDef.header === 'string' ? column.columnDef.header : column.id;
                       return (
                         <div
                           key={column.id}
-                          className="flex items-center justify-between px-2 py-1 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800/80 text-slate-700 dark:text-zinc-300"
+                          className={`flex items-center justify-between px-2 py-1 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800/80 ${
+                            column.getIsVisible() ? 'text-slate-700 dark:text-zinc-300' : 'text-slate-400 dark:text-zinc-500'
+                          }`}
                         >
                           <label className="flex items-center gap-2 cursor-pointer truncate flex-1 min-w-0 mr-2">
                             <input
