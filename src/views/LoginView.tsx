@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useTheme } from '../context/ThemeContext.tsx';
-import { Network, Lock, User, Sun, Moon, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Lock, User, Sun, Moon, ArrowRight, ShieldCheck } from 'lucide-react';
 
 export const LoginView: React.FC = () => {
   const { login } = useAuth();
@@ -43,9 +43,7 @@ export const LoginView: React.FC = () => {
         <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-xl p-8 space-y-6">
           {/* Brand Logo */}
           <div className="flex flex-col items-center text-center space-y-3">
-            <div className="p-3 bg-sky-600 rounded-2xl text-white shadow-lg shadow-sky-600/30">
-              <Network className="w-8 h-8" />
-            </div>
+            <img src="/logo.png" alt="Logo PPPoE Manager" className="w-16 h-16 object-contain drop-shadow-lg" />
             <div>
               <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
                 PPPoE Manager

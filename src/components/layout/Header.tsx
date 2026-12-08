@@ -3,7 +3,6 @@ import { useRouterContext, RefreshInterval } from '../../context/RouterContext.t
 import { useAuth } from '../../context/AuthContext.tsx';
 import { useTheme } from '../../context/ThemeContext.tsx';
 import {
-  Network,
   RotateCw,
   Sun,
   Moon,
@@ -63,9 +62,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
         </button>
 
         <div className="flex items-center gap-2.5">
-          <div className="p-1.5 rounded-lg bg-sky-600 text-white shadow-xs">
-            <Network className="w-5 h-5" />
-          </div>
+          <img src="/logo.png" alt="Logo PPPoE Manager" className="w-8 h-8 object-contain shrink-0" />
           <div>
             <h1 className="text-sm font-bold tracking-tight text-slate-900 dark:text-white leading-none">
               PPPoE Manager
