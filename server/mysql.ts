@@ -4,10 +4,24 @@ import { logger } from './logger.js';
 /** Satu-satunya penyimpanan aplikasi: MySQL/MariaDB. */
 let pool: Pool | null = null;
 
+const LOOPBACK = new Set(['127.0.0.1', 'localhost', '::1']);
+
+function envFlag(v: string | undefined): boolean | undefined {
+  if (v === undefined || v.trim() === '') return undefined;
+  return ['1', 'true', 'yes', 'on'].includes(v.trim().toLowerCase());
+}
+
 export function getMySQLConfig(): PoolOptions {
   const env = process.env;
+  const host = env.DB_HOST || env.MYSQL_HOST || '127.0.0.1';
+  const useSsl = envFlag(env.DB_SSL) === true;
+  // MySQL 8 (caching_sha2_password) tanpa TLS perlu mengambil kunci RSA server. Aman bila database
+  // di server yang sama (localhost); untuk database di jaringan lebih baik DB_SSL=true.
+  const allowPublicKeyRetrieval = envFlag(env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL) ?? (!useSsl && LOOPBACK.has(host.trim().toLowerCase()));
   return {
-    host: env.DB_HOST || env.MYSQL_HOST || '127.0.0.1',
+    host,
+    ...(useSsl ? { ssl: { rejectUnauthorized: envFlag(env.DB_SSL_VERIFY) ?? false } } : {}),
+    ...({ allowPublicKeyRetrieval } as Record<string, unknown>),
     port: Number(env.DB_PORT || env.MYSQL_PORT) || 3306,
     user: env.DB_USER || env.MYSQL_USER || 'root',
     password: env.DB_PASSWORD || env.MYSQL_PASSWORD || '',
@@ -83,7 +97,9 @@ export async function testMySQLConnection(): Promise<{ success: boolean; version
           ? ' (user/password MySQL salah)'
           : err?.code === 'ER_BAD_DB_ERROR'
             ? ` (database '${cfg.database}' belum dibuat)`
-            : '';
+            : /caching_sha2_password|allowPublicKeyRetrieval/.test(String(err?.message))
+              ? ' (isi DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true di .env, atau DB_SSL=true bila MySQL memakai TLS)'
+              : '';
     return { success: false, error: `${err?.message || 'Gagal tersambung ke MySQL'}${hint}` };
   }
 }

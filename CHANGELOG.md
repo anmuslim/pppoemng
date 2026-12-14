@@ -6,6 +6,7 @@
 - **Penyimpanan hanya MySQL/MariaDB.** Mode file JSON (`DB_TYPE=json`, `DB_FALLBACK_JSON`, `DATA_DIR`) dihapus; server tidak lagi diam-diam memakai `data/db.json` / `data/olt.json`. DB_HOST/DB_USER/DB_NAME wajib diisi.
 - Data Aktivasi OLT dibaca ulang dari tabel `olt_data` setiap kali menu dibuka / terminal tersambung: perubahan lewat phpMyAdmin langsung tampil tanpa restart. Password OLT teks asli dienkripsi otomatis; isi tabel yang rusak ditampilkan sebagai pesan jelas dan bisa diperbaiki dengan menyimpan dari aplikasi.
 - Tabel `olt_data` ikut dibuat oleh `npm run db:init`.
+- Dukungan MySQL 8 `caching_sha2_password` tanpa TLS: `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` (otomatis aktif untuk DB_HOST localhost/127.0.0.1) dan `DB_SSL=true` untuk koneksi TLS.
 
 ### Fitur baru
 - Menu **Status Database** (superadmin): koneksi, waktu respons, versi & uptime server, pool koneksi, jumlah baris & ukuran tiap tabel, penulisan gagal. Endpoint `GET /api/system/database`.

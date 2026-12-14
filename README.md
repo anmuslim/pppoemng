@@ -184,6 +184,9 @@ DB_PORT=3306
 DB_USER=pppoe_user
 DB_PASSWORD=PasswordKuatAnda123!
 DB_NAME=pppoe_manager
+# MySQL 8: bila log menyebut "caching_sha2_password ... allowPublicKeyRetrieval", isi:
+# DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true   (otomatis aktif bila DB_HOST=127.0.0.1/localhost)
+# atau DB_SSL=true bila MySQL memakai TLS (disarankan untuk database di server lain)
 ```
 > Di mode `production`, server **menolak berjalan** bila `JWT_SECRET` / `ENCRYPTION_KEY` kosong atau kurang dari 32 karakter. Ini disengaja: kunci bawaan lama tertanam di source code publik.
 
