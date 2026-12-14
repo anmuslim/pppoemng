@@ -70,8 +70,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       logout();
     };
 
+    // Database baru tersambung: pulihkan sesi yang tadi gagal dimuat (token masih tersimpan).
+    const handleDbReady = () => {
+      if (getStoredToken()) refreshUser();
+    };
+
     window.addEventListener('auth:unauthorized', handleUnauthorized);
-    return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
+    window.addEventListener('db:ready', handleDbReady);
+    return () => {
+      window.removeEventListener('auth:unauthorized', handleUnauthorized);
+      window.removeEventListener('db:ready', handleDbReady);
+    };
   }, [refreshUser, logout]);
 
   const login = async (username: string, pass: string) => {

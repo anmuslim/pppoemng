@@ -5,6 +5,7 @@ import { routerManager } from './server/drivers/manager.js';
 import { createApp, attachFrontend, errorHandler } from './server/app.js';
 import { oltStore } from './server/olt/store.js';
 import { attachOltTerminal } from './server/olt/terminal.js';
+import { startDbMonitor, stopDbMonitor } from './server/mysql.js';
 
 /** Error jaringan yang wajar terjadi saat berbicara dengan router/DB: dicatat, tidak mematikan proses. */
 const BENIGN_NET_CODES = new Set(['ECONNRESET', 'ETIMEDOUT', 'EPIPE', 'ECONNREFUSED', 'EHOSTUNREACH', 'ENETUNREACH', 'ECONNABORTED']);
@@ -20,9 +21,13 @@ async function main() {
     process.exit(1);
   }
 
-  // Storage HARUS siap sebelum menerima request (sebelumnya server sudah listen saat data belum dimuat).
-  await storage.init();
-  await oltStore.init();
+  // Server tetap jalan walau MySQL belum/tidak tersambung: database dihubungkan di latar belakang
+  // dengan percobaan ulang terus-menerus. Selama belum siap, API menjawab 503 dengan pesan jelas.
+  startDbMonitor();
+  storage.startInBackground(
+    () => oltStore.init(),
+    () => logger.info('Database siap: semua data dimuat.')
+  );
 
   const app = createApp();
   await attachFrontend(app);
@@ -58,6 +63,7 @@ async function main() {
     server.close(); // berhenti menerima koneksi baru; request berjalan dilanjutkan
     (server as any).closeIdleConnections?.();
     oltTerminal.close();
+    stopDbMonitor();
     try {
       await routerManager.shutdown();
       await oltStore.flush();

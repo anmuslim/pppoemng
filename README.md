@@ -15,7 +15,7 @@ Aplikasi web full-stack modern untuk mengelola banyak router MikroTik secara ter
 2. **Database MySQL / MariaDB (satu-satunya penyimpanan)**:
    - Semua data (pengguna, router, riwayat, Aktivasi OLT) disimpan di **MySQL 8.x / MariaDB 10.x**. Mode file JSON sudah dihapus.
    - Auto-migrasi skema: tabel dibuat otomatis saat aplikasi pertama kali dijalankan (`users`, `routers`, `audit_logs`, `recent_events`, `demo_data`, `olt_data`).
-   - Bila MySQL tidak dapat dihubungi saat start, server mencoba ulang lalu berhenti dengan pesan jelas.
+   - Bila MySQL tidak dapat dihubungi, aplikasi **tetap jalan**: banner menampilkan penyebabnya dan koneksi dicoba ulang otomatis. Data terakhir tetap tampil, perubahan baru bisa disimpan setelah database pulih.
    - Menu **Status Database** (superadmin): status koneksi, waktu respons, pool koneksi, versi server, dan isi tiap tabel.
 
 3. **Dashboard Monitoring Realtime**:

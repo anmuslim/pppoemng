@@ -133,7 +133,8 @@ export function validateConfig(): { fatal: string[]; warnings: string[] } {
     .filter(([, v]) => !v)
     .map(([k]) => k);
   if (missingDb.length > 0) {
-    fatal.push(`Database MySQL wajib diatur di .env: ${missingDb.join(', ')} belum diisi.`);
+    // Bukan fatal: aplikasi tetap jalan dan menampilkan "database belum tersambung" sampai .env dilengkapi.
+    warnings.push(`Database MySQL belum lengkap di .env: ${missingDb.join(', ')} belum diisi.`);
   }
   if ((env.DB_TYPE || '').toLowerCase() === 'json' || env.DB_FALLBACK_JSON !== undefined || env.DATA_DIR) {
     warnings.push('DB_TYPE=json, DB_FALLBACK_JSON dan DATA_DIR tidak dipakai lagi: aplikasi hanya memakai MySQL. Hapus dari .env.');

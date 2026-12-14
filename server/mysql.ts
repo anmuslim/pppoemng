@@ -258,7 +258,11 @@ export async function getDatabaseStatus(): Promise<DatabaseStatus> {
 
   const started = process.hrtime.bigint();
   const test = await testMySQLConnection();
-  if (!test.success) return { ...base, error: test.error, pool: poolStats() };
+  if (!test.success) {
+    markDbDown(test.error || 'Gagal tersambung ke MySQL');
+    return { ...base, error: test.error, pool: poolStats() };
+  }
+  markDbUp();
   base.connected = true;
   base.latencyMs = Math.round((Number(process.hrtime.bigint() - started) / 1e6) * 10) / 10;
   base.version = test.version;
@@ -307,4 +311,87 @@ export async function getDatabaseStatus(): Promise<DatabaseStatus> {
 
   base.pool = poolStats();
   return base;
+}
+
+/* ------------------------------------------------------------------ *
+ *  Pemantau koneksi: aplikasi tetap jalan saat MySQL putus.
+ * ------------------------------------------------------------------ */
+
+const CONNECTION_ERROR_CODES = new Set([
+  ...TRANSIENT_CODES,
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'ER_ACCESS_DENIED_ERROR',
+  'ER_BAD_DB_ERROR',
+  'ER_DBACCESS_DENIED_ERROR',
+  'HANDSHAKE_NO_SSL_SUPPORT',
+  'ER_SERVER_SHUTDOWN',
+  'ER_NO_SUCH_TABLE', // tabel belum dibuat (init belum selesai)
+]);
+
+/** Error yang berarti database tidak dapat dipakai (bukan kesalahan data / query). */
+export function isDatabaseUnavailableError(err: any): boolean {
+  if (!err) return false;
+  if (CONNECTION_ERROR_CODES.has(err.code) || err.fatal === true) return true;
+  return /caching_sha2_password|allowPublicKeyRetrieval|Pool is closed|Queue limit reached/i.test(String(err.message || ''));
+}
+
+export const dbHealth: { connected: boolean; lastError?: string; lastCheckedAt?: string; downSince?: string } = {
+  connected: false,
+};
+
+export function markDbUp(): void {
+  if (!dbHealth.connected && dbHealth.downSince) {
+    logger.info('Koneksi MySQL pulih.');
+  }
+  dbHealth.connected = true;
+  dbHealth.lastError = undefined;
+  dbHealth.downSince = undefined;
+  dbHealth.lastCheckedAt = new Date().toISOString();
+}
+
+export function markDbDown(error: string): void {
+  if (dbHealth.connected || !dbHealth.downSince) {
+    logger.warn(`Koneksi MySQL terputus: ${error}`);
+    dbHealth.downSince = new Date().toISOString();
+  }
+  dbHealth.connected = false;
+  dbHealth.lastError = error;
+  dbHealth.lastCheckedAt = new Date().toISOString();
+}
+
+/** Penyebab umum (tanpa host/user/password) untuk ditampilkan ke pengguna yang belum login. */
+export function dbProblemSummary(): string | null {
+  if (dbHealth.connected) return null;
+  const e = dbHealth.lastError || '';
+  if (!e) return 'Menyambungkan ke database...';
+  if (/ECONNREFUSED/.test(e)) return 'Server MySQL menolak koneksi (layanan mati, port salah, atau hanya menerima localhost).';
+  if (/ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|timeout/i.test(e)) return 'Server MySQL tidak dapat dijangkau (jaringan/firewall).';
+  if (/ENOTFOUND|EAI_AGAIN/.test(e)) return 'Alamat server MySQL (DB_HOST) tidak dikenal.';
+  if (/ER_ACCESS_DENIED|Access denied/i.test(e)) return 'User atau password MySQL salah (DB_USER / DB_PASSWORD).';
+  if (/ER_BAD_DB_ERROR|Unknown database/i.test(e)) return 'Database (DB_NAME) belum dibuat di MySQL.';
+  if (/caching_sha2_password|allowPublicKeyRetrieval/i.test(e)) return 'MySQL 8 butuh DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true atau DB_SSL=true di .env.';
+  return 'Database tidak dapat dipakai. Lihat log server (pm2 logs).';
+}
+
+let monitorTimer: NodeJS.Timeout | null = null;
+
+/** Cek koneksi berkala (dan langsung). Cepat 5 dtk saat putus, 20 dtk saat normal. */
+export function startDbMonitor(): void {
+  if (monitorTimer) return;
+  const tick = async () => {
+    const r = await testMySQLConnection();
+    if (r.success) markDbUp();
+    else markDbDown(r.error || 'Gagal tersambung ke MySQL');
+    monitorTimer = setTimeout(tick, dbHealth.connected ? 20_000 : 5_000);
+    monitorTimer.unref();
+  };
+  void tick();
+}
+
+export function stopDbMonitor(): void {
+  if (monitorTimer) clearTimeout(monitorTimer);
+  monitorTimer = null;
 }

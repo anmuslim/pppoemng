@@ -11,6 +11,9 @@ import {
   closeMySQLPool,
   isTransientMySQLError,
   isDuplicateEntryError,
+  isDatabaseUnavailableError,
+  markDbDown,
+  markDbUp,
 } from './mysql.js';
 
 /* ------------------------------------------------------------------ *
@@ -132,8 +135,10 @@ const DEFAULT_OPERATOR_MENUS = ['dashboard', 'secrets', 'active'];
  *    diterapkan ke memori -> API tidak pernah mengaku sukses bila gagal simpan.
  *  - Mutasi frekuensi tinggi (audit log, event, status router) memakai
  *    antrean berurutan / debounce agar tidak memblokir event loop.
- *  - Penyimpanan HANYA MySQL/MariaDB. Bila database tidak dapat dihubungi saat
- *    start, server menolak berjalan (tidak ada lagi cadangan file JSON).
+ *  - Penyimpanan HANYA MySQL/MariaDB (tidak ada cadangan file JSON).
+ *  - startInBackground(): server tetap jalan walau database belum/tidak tersambung;
+ *    koneksi dicoba ulang terus sampai berhasil. Saat putus di tengah jalan, data
+ *    terakhir di memori tetap bisa dibaca, perubahan ditolak dengan pesan jelas.
  * ------------------------------------------------------------------ */
 
 class StorageManager {
@@ -172,7 +177,6 @@ class StorageManager {
     }
     await initMySQLTables();
     await this.loadFromMySQL();
-    this.mode = 'mysql';
     logger.info(
       `Terhubung ke MySQL. Memuat ${this.db.routers.length} router, ${this.db.users.length} pengguna, ${this.db.auditLogs.length} audit log.`
     );
@@ -189,10 +193,12 @@ class StorageManager {
 
     this.warnDefaultPasswords();
     await this.prune().catch((e) => logger.warn('Pruning awal gagal', { message: e?.message }));
+    if (this.maintenanceTimer) clearInterval(this.maintenanceTimer);
     this.maintenanceTimer = setInterval(() => {
       this.prune().catch((e) => logger.warn('Pruning berkala gagal', { message: e?.message }));
     }, 6 * 60 * 60 * 1000);
     this.maintenanceTimer.unref();
+    this.mode = 'mysql'; // baru dianggap siap setelah SEMUA langkah berhasil
   }
 
   private async connectMySQLWithRetry(): Promise<boolean> {
@@ -204,6 +210,44 @@ class StorageManager {
       if (i < attempts) await sleep(config.dbConnectRetryDelayMs);
     }
     return false;
+  }
+
+  private backgroundStarted = false;
+  private backgroundReady = false;
+  private stopped = false;
+  public initError?: string;
+
+  /** Data sudah dimuat dan aplikasi siap melayani (termasuk modul yang dimuat lewat afterInit). */
+  public isReady(): boolean {
+    return this.mode === 'mysql' && (!this.backgroundStarted || this.backgroundReady);
+  }
+
+  /**
+   * Hubungkan ke MySQL di latar belakang dengan percobaan ulang tanpa batas (jeda naik s/d 60 dtk).
+   * afterInit dijalankan setelah data utama dimuat (mis. modul OLT); bila gagal, diulang juga.
+   */
+  public startInBackground(afterInit?: () => Promise<void>, onReady?: () => void): void {
+    if (this.backgroundStarted) return;
+    this.backgroundStarted = true;
+    let delay = 3000;
+    const attempt = async () => {
+      if (this.stopped) return;
+      try {
+        await this.init();
+        if (afterInit) await afterInit();
+        this.initError = undefined;
+        this.backgroundReady = true;
+        markDbUp();
+        onReady?.();
+      } catch (err: any) {
+        this.initError = err?.message || String(err);
+        logger.error(`Database belum siap, dicoba lagi dalam ${Math.round(delay / 1000)} dtk: ${this.initError}`);
+        const t = setTimeout(attempt, delay);
+        t.unref?.();
+        delay = Math.min(delay * 2, 60_000);
+      }
+    };
+    void attempt();
   }
 
   public getMode(): 'mysql' | 'uninitialized' {
@@ -386,6 +430,7 @@ class StorageManager {
             await sleep(250 * 2 ** attempt);
             continue;
           }
+          if (isDatabaseUnavailableError(err)) markDbDown(err?.message || String(err));
           throw err;
         }
       }
@@ -417,6 +462,7 @@ class StorageManager {
   }
 
   public async close(): Promise<void> {
+    this.stopped = true;
     if (this.maintenanceTimer) clearInterval(this.maintenanceTimer);
     try {
       await this.flush();
@@ -432,6 +478,9 @@ class StorageManager {
     this.db = { routers: [], users: [], auditLogs: [], recentEvents: [] };
     this.mode = 'uninitialized';
     this.initPromise = null;
+    this.stopped = false;
+    this.backgroundStarted = false;
+    this.backgroundReady = false;
   }
 
   /* ---------------------------- pemeliharaan ---------------------------- */

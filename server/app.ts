@@ -9,6 +9,7 @@ import { storage } from './storage.js';
 import { requireAuth, requireSuperadmin, requireMenu, requireMenuForWrites } from './auth.js';
 import { apiRateLimiter } from './rateLimit.js';
 import { HttpError, RouterConnectionError, RouterCommandError } from './errors.js';
+import { dbHealth, dbProblemSummary, isDatabaseUnavailableError, markDbDown } from './mysql.js';
 import authRoutes from './routes/auth.js';
 import routerRoutes from './routes/routers.js';
 import secretsRoutes from './routes/secrets.js';
@@ -61,21 +62,39 @@ export function createApp(): Express {
   app.use(requestLogger);
 
   // Health check tanpa auth & tanpa rate limit (untuk monitoring / load balancer)
+  // Selalu 200 selama proses hidup (aplikasi tetap jalan walau database putus); status DB ada di isinya.
   app.get('/api/health', (_req, res) => {
     const h = storage.getHealth();
-    const ready = h.mode !== 'uninitialized';
-    res.status(ready ? 200 : 503).json({
-      status: ready ? 'ok' : 'starting',
+    const ready = storage.isReady();
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      status: !ready ? 'waiting_database' : dbHealth.connected ? 'ok' : 'degraded',
       app: 'PPPoE Manager',
       time: new Date().toISOString(),
       uptimeSec: Math.round((Date.now() - startedAt) / 1000),
-      storage: { mode: h.mode, database: 'mysql', healthy: h.failedWrites === 0 || !h.lastWriteError },
+      database: {
+        ready,
+        connected: ready && dbHealth.connected,
+        downSince: dbHealth.connected ? null : dbHealth.downSince || null,
+        problem: ready && dbHealth.connected ? null : dbProblemSummary() || 'Memuat data dari database...',
+      },
+      storage: { mode: h.mode, healthy: h.failedWrites === 0 || !h.lastWriteError },
     });
   });
 
   // Data OLT (template script) bisa lebih besar dari batas umum.
   app.use('/api/olt', express.json({ limit: '5mb' }));
   app.use('/api', express.json({ limit: '1mb' }));
+
+  // Data belum pernah dimuat (database belum tersambung sejak start): tolak dengan pesan jelas.
+  app.use('/api', (_req, res, next) => {
+    if (storage.isReady()) return next();
+    res.status(503).json({
+      success: false,
+      code: 'DB_UNAVAILABLE',
+      error: 'Database belum tersambung. Aplikasi terus mencoba menyambung ulang; coba lagi beberapa saat lagi.',
+    });
+  });
   app.use('/api', apiRateLimiter);
 
   // Auth: login publik; /me & /change-password menuntut token (diatur di dalam routes/auth.ts)
@@ -118,6 +137,10 @@ export function errorHandler(err: any, req: Request, res: Response, next: NextFu
   } else if (err instanceof RouterCommandError) {
     status = 400;
     message = err.message;
+  } else if (isDatabaseUnavailableError(err)) {
+    markDbDown(err?.message || String(err));
+    status = 503;
+    message = 'Database sedang terputus, perubahan tidak tersimpan. Coba lagi setelah koneksi database pulih.';
   } else if (err?.type === 'entity.parse.failed') {
     status = 400;
     message = 'Format JSON tidak valid.';

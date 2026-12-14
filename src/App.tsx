@@ -19,6 +19,7 @@ const UsersView = lazy(() => import('./views/UsersView.tsx').then((m) => ({ defa
 import { LoginView } from './views/LoginView.tsx';
 import { ErrorBoundary } from './components/common/ErrorBoundary.tsx';
 import { PasswordWarningBanner } from './components/layout/PasswordWarningBanner.tsx';
+import { DbStatusBanner } from './components/layout/DbStatusBanner.tsx';
 import { Loader2 } from 'lucide-react';
 
 const MainLayout: React.FC = () => {
@@ -61,7 +62,14 @@ const MainLayout: React.FC = () => {
   }
 
   if (!user) {
-    return <LoginView />;
+    return (
+      <>
+        <div className="fixed top-0 inset-x-0 z-50">
+          <DbStatusBanner />
+        </div>
+        <LoginView />
+      </>
+    );
   }
 
   return (
@@ -80,6 +88,7 @@ const MainLayout: React.FC = () => {
           )}
         </div>
 
+        <DbStatusBanner />
         <PasswordWarningBanner />
 
         <div className="flex-1 flex overflow-hidden">

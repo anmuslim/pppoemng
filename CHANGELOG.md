@@ -9,6 +9,7 @@
 - Dukungan MySQL 8 `caching_sha2_password` tanpa TLS: `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` (otomatis aktif untuk DB_HOST localhost/127.0.0.1) dan `DB_SSL=true` untuk koneksi TLS.
 
 ### Fitur baru
+- **Aplikasi tetap jalan walau database putus.** Server selalu membuka port web; MySQL disambungkan di latar belakang dengan percobaan ulang terus-menerus (jeda naik s/d 60 dtk). Selama belum tersambung, API menjawab 503 `DB_UNAVAILABLE` dan halaman menampilkan banner beserta penyebabnya. Bila putus di tengah jalan, data terakhir tetap tampil, perubahan ditolak dengan pesan jelas (503), dan banner hilang sendiri saat koneksi pulih. `/api/health` kini selalu 200 dengan status `ok` / `degraded` / `waiting_database`.
 - Menu **Status Database** (superadmin): koneksi, waktu respons, versi & uptime server, pool koneksi, jumlah baris & ukuran tiap tabel, penulisan gagal. Endpoint `GET /api/system/database`.
 - `npm run db:migrate-json` memindahkan data lama dari `data/db.json` & `data/olt.json` ke MySQL (aman dijalankan ulang).
 

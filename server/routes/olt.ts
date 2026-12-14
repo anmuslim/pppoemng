@@ -66,8 +66,11 @@ router.put(
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     if (!canEdit(req)) throw forbidden('Anda tidak memiliki akses untuk mengubah pengaturan OLT.');
     const b = bodyOf(req);
-    // Data DB yang rusak tidak menghalangi penyimpanan: simpan dari UI justru memperbaikinya.
-    await oltStore.refresh().catch(() => undefined);
+    // Data DB yang rusak tidak menghalangi penyimpanan (simpan dari UI memperbaikinya), KECUALI memori
+    // belum pernah memegang data valid: menyimpan sebagian akan mengosongkan bagian lain.
+    await oltStore.refresh().catch((err) => {
+      if (!oltStore.hasValidData()) throw err;
+    });
     const current = oltStore.get();
 
     // Password OLT yang tidak dikirim (undefined) dipertahankan dari data tersimpan.

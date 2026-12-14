@@ -203,13 +203,29 @@ class OltStore {
   /** Penanda versi data di DB (updated_at terbaru + jumlah baris) untuk melewati parse ulang bila tidak berubah. */
   private stamp = '';
   public lastLoadedAt?: string;
+  /** Pernah memegang data valid (dari DB atau hasil simpan). False = memori kosong karena data DB rusak. */
+  private hasValid = false;
+
+  public hasValidData(): boolean {
+    return this.hasValid;
+  }
 
   /** Dipanggil setelah storage.init() (tabel olt_data dibuat oleh initMySQLTables). */
   public async init(): Promise<void> {
-    const loaded = await this.enqueue(() => this.load(true));
+    let loaded: boolean;
+    try {
+      loaded = await this.enqueue(() => this.load(true));
+    } catch (err) {
+      if (!(err instanceof OltDataError)) throw err; // database belum bisa dipakai -> dicoba ulang pemanggil
+      // Isi tabel tidak valid: jangan menimpa data & jangan menghalangi aplikasi. Pesan muncul saat menu dibuka.
+      logger.error(`Modul OLT: ${err.message}`);
+      this.ready = true;
+      return;
+    }
     if (!loaded) {
       this.data = defaultOltData();
       await this.enqueue(() => this.write(this.data));
+      this.hasValid = true;
       logger.info(`Modul OLT: tabel olt_data kosong, data bawaan dimuat (${Object.keys(this.data.oltConfigs).length} OLT).`);
     } else {
       logger.info(`Modul OLT: ${Object.keys(this.data.oltConfigs).length} OLT, ${Object.keys(this.data.templates).length} template (MySQL).`);
@@ -246,6 +262,7 @@ class OltStore {
     await this.enqueue(async () => {
       await this.write(next);
       this.data = clone(next);
+      this.hasValid = true;
     });
   }
 
@@ -257,6 +274,7 @@ class OltStore {
   public __resetForTests(): void {
     this.data = emptyData();
     this.ready = false;
+    this.hasValid = false;
     this.stamp = '';
   }
 
@@ -282,12 +300,8 @@ class OltStore {
       try {
         (loaded as any)[r.k] = JSON.parse(r.v);
       } catch {
-        const msg = `Isi olt_data.${r.k} bukan JSON yang valid.`;
-        if (initial) {
-          logger.warn(`${msg} Bagian ini diabaikan.`);
-          continue;
-        }
-        throw new OltDataError(`${msg} Perbaiki lewat phpMyAdmin.`);
+        // Jangan dilewati: menulis ulang nanti akan menimpa bagian ini dengan data kosong.
+        throw new OltDataError(`Isi olt_data.${r.k} bukan JSON yang valid. Perbaiki lewat phpMyAdmin atau simpan ulang dari aplikasi.`);
       }
     }
 
@@ -299,6 +313,7 @@ class OltStore {
     }
     const { data, needsRewrite } = decryptFromDisk(normalized);
     this.data = data;
+    this.hasValid = true;
     this.stamp = stamp;
     this.lastLoadedAt = new Date().toISOString();
     // Password teks asli (diisi lewat phpMyAdmin / impor) langsung dienkripsi.
