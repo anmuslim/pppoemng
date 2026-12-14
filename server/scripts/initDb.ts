@@ -1,5 +1,5 @@
 import dotenv from 'dotenv';
-import { testMySQLConnection, initMySQLTables, getMySQLConfig, isMySQLEnabled } from '../mysql.js';
+import { testMySQLConnection, initMySQLTables, getMySQLConfig, closeMySQLPool, APP_TABLES } from '../mysql.js';
 
 dotenv.config();
 
@@ -8,8 +8,8 @@ async function main() {
   console.log('  PPPoE Manager - MySQL Database Initializer & Checker  ');
   console.log('========================================================\n');
 
-  if (!isMySQLEnabled()) {
-    console.error('❌ MySQL tidak aktif. Isi DB_HOST, DB_USER, DB_NAME (dan DB_TYPE=mysql) di file .env.');
+  if (!(process.env.DB_HOST && process.env.DB_USER && process.env.DB_NAME)) {
+    console.error('❌ Isi DB_HOST, DB_USER, DB_PASSWORD dan DB_NAME di file .env terlebih dahulu.');
     process.exit(1);
   }
 
@@ -37,12 +37,9 @@ async function main() {
   try {
     await initMySQLTables();
     console.log('✅ Semua tabel database berhasil diverifikasi/dibuat:');
-    console.log('   - routers');
-    console.log('   - users');
-    console.log('   - audit_logs');
-    console.log('   - recent_events');
-    console.log('   - demo_data');
+    for (const t of APP_TABLES) console.log(`   - ${t}`);
     console.log('\n🎉 Database MySQL siap digunakan oleh PPPoE Manager!\n');
+    await closeMySQLPool();
     process.exit(0);
   } catch (err: any) {
     console.error('❌ Terjadi kesalahan saat inisialisasi tabel:', err.message);

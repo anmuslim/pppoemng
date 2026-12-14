@@ -13,6 +13,7 @@ import {
   Server,
   Users,
   TerminalSquare,
+  HardDrive,
   ChevronLeft,
   ChevronRight,
   PanelLeftClose,
@@ -31,7 +32,8 @@ export type NavTab =
   | 'pools'
   | 'audit'
   | 'users'
-  | 'olt';
+  | 'olt'
+  | 'database';
 
 interface SidebarProps {
   currentTab: NavTab;
@@ -127,6 +129,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: <Users className="w-4 h-4" />,
       sublabel: 'Hak Akses & Akun',
     },
+    {
+      id: 'database' as NavTab,
+      label: 'Status Database',
+      icon: <HardDrive className="w-4 h-4" />,
+      sublabel: 'Pengaturan · MySQL',
+      superadminOnly: true,
+    },
   ];
 
   const { user } = useAuth();
@@ -135,6 +144,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const visibleNavItems = navItems.filter((item) => {
     if (isSuperadmin) return true;
+    if ((item as { superadminOnly?: boolean }).superadminOnly) return false;
     return allowedMenus.includes(item.id);
   });
 

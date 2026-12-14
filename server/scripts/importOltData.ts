@@ -39,13 +39,12 @@ async function main() {
   });
 
   await storage.init();
-  const mode = storage.getMode() === 'mysql' ? 'mysql' : 'json';
-  await oltStore.init(mode);
+  await oltStore.init();
   await oltStore.replace(data);
   await oltStore.flush();
 
   const areas = Object.values(data.oltConfigs).reduce((n, o) => n + Object.keys(o.subtabs).length, 0);
-  console.log(`✅ Impor selesai (penyimpanan: ${mode}).`);
+  console.log(`✅ Impor selesai (MySQL tabel olt_data).`);
   console.log(`   - ${Object.keys(data.oltConfigs).length} node OLT, ${areas} area`);
   console.log(`   - ${Object.keys(data.templates).length} template, ${Object.keys(data.terminalShortcuts).length} shortcut, ${data.speedProfiles.length} profile speed`);
   if (Array.isArray(raw.users) && raw.users.length) {

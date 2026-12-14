@@ -12,10 +12,11 @@ Aplikasi web full-stack modern untuk mengelola banyak router MikroTik secara ter
    - Kredensial router disimpan terenkripsi dengan **AES-256-GCM** (terautentikasi) di server dan tidak pernah dikirim mentah ke browser.
    - Uji koneksi langsung (*Test Connection*) menampilkan System Identity, Versi RouterOS, Model Board, Uptime, CPU Load, dan Free RAM.
 
-2. **Dukungan Database MySQL & JSON Dual-Mode**:
-   - Terintegrasi penuh dengan **MySQL 8.x / MariaDB 10.x** untuk ketahanan data produksi, konkurensi tinggi, dan kemudahan backup database ISP/RT-RW Net.
-   - Auto-migrasi skema: Tabel dibuat otomatis saat aplikasi pertama kali dijalankan.
-   - Mode file `data/db.json` bila MySQL tidak dikonfigurasi (ditulis atomik + cadangan otomatis). Bila MySQL *dikonfigurasi* tetapi mati, server mencoba ulang lalu berhenti jelas (tidak diam-diam pindah ke file JSON sehingga data tidak bercabang).
+2. **Database MySQL / MariaDB (satu-satunya penyimpanan)**:
+   - Semua data (pengguna, router, riwayat, Aktivasi OLT) disimpan di **MySQL 8.x / MariaDB 10.x**. Mode file JSON sudah dihapus.
+   - Auto-migrasi skema: tabel dibuat otomatis saat aplikasi pertama kali dijalankan (`users`, `routers`, `audit_logs`, `recent_events`, `demo_data`, `olt_data`).
+   - Bila MySQL tidak dapat dihubungi saat start, server mencoba ulang lalu berhenti dengan pesan jelas.
+   - Menu **Status Database** (superadmin): status koneksi, waktu respons, pool koneksi, versi server, dan isi tiap tabel.
 
 3. **Dashboard Monitoring Realtime**:
    - Metrik komprehensif: status router online/offline, total akun secret, user online, user terisolir/disabled, dan total traffic (Rx/Tx).
@@ -177,8 +178,7 @@ ENCRYPTION_KEY=<hasil openssl kedua>
 ADMIN_USERNAME=admin
 ADMIN_PASSWORD=<password kuat pilihan Anda>
 
-# Konfigurasi Database MySQL
-DB_TYPE=mysql
+# Konfigurasi Database MySQL (wajib)
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_USER=pppoe_user
@@ -365,9 +365,9 @@ Agar PPPoE Manager dapat terhubung ke MikroTik Anda, jalankan perintah berikut d
   ```bash
   mysql -u pppoe_user -p pppoe_manager < backup_pppoe_2026-10-26.sql
   ```
-- **Backup mode JSON**: salin folder `data/` (berisi `db.json`, `olt.json` dan cadangan `.bak`-nya). Backup `.env` secara terpisah: **tanpa `ENCRYPTION_KEY` yang sama, password router tidak bisa dibuka**.
+- Backup `.env` secara terpisah: **tanpa `ENCRYPTION_KEY` yang sama, password router & OLT tidak bisa dibuka**.
 - **Rotasi log PM2** (disarankan, sekali saja): `pm2 install pm2-logrotate`
-- **Jalankan tes** (pengembangan): `npm test` (tes jalur MySQL: `npm run test:mysql` dengan MariaDB/MySQL uji).
+- **Jalankan tes** (pengembangan): `npm run test:mysql` dengan MySQL/MariaDB uji (atur `TEST_DB_HOST`, `TEST_DB_USER`, `TEST_DB_PASSWORD`; user uji perlu hak membuat database `pppoe_test_*`). Tanpa MySQL uji, `npm test` hanya menjalankan tes yang tidak butuh database.
 
 ---
 
@@ -390,13 +390,32 @@ Aplikasi aktivasi OLT kini menjadi menu **Aktivasi OLT** di PPPoE Manager; aplik
 
 ---
 
+## Pindah dari Mode File JSON ke MySQL (versi 1.3.0)
+
+Mulai versi 1.3.0 aplikasi **hanya** memakai MySQL. Bila sebelumnya Anda memakai `DB_TYPE=json` (data di `data/db.json` & `data/olt.json`):
+
+1. Buat database & user MySQL (lihat Langkah 5), lalu di `.env` isi `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` dan **hapus** `DB_TYPE`, `DB_FALLBACK_JSON`, `DATA_DIR`. `ENCRYPTION_KEY` harus tetap sama.
+2. Pindahkan data (aman dijalankan ulang; baris yang sudah ada dilewati):
+   ```bash
+   pm2 stop pppoe-manager
+   npm run db:migrate-json                    # membaca ./data/db.json dan ./data/olt.json
+   # bila tabel olt_data sudah berisi data bawaan dan ingin ditimpa isi olt.json:
+   npm run db:migrate-json -- --overwrite-olt
+   pm2 restart pppoe-manager --update-env
+   ```
+3. Buka menu **Status Database** untuk memastikan semua tabel terisi. Setelah itu folder `data/` boleh diarsipkan.
+
+Data Aktivasi OLT (tabel `olt_data`) dibaca ulang dari MySQL setiap kali menu dibuka, jadi perubahan lewat phpMyAdmin langsung tampil. Password OLT yang diketik sebagai teks asli lewat phpMyAdmin otomatis dienkripsi.
+
+---
+
 ## Upgrade dari Versi Lama (PENTING, baca sebelum `git pull`)
 
 1. **Backup dulu** (data & kunci):
    ```bash
-   cp -a data data-backup-$(date +%F) 2>/dev/null   # mode JSON
+   cp -a data data-backup-$(date +%F) 2>/dev/null   # bila dulu memakai mode JSON
    cp .env .env.backup
-   mysqldump -u pppoe_user -p pppoe_manager > backup_sebelum_upgrade.sql   # mode MySQL
+   mysqldump -u pppoe_user -p pppoe_manager > backup_sebelum_upgrade.sql
    ```
 2. File `data/db.json` dulu ikut tercatat di git. Agar `git pull` tidak menimpa/menghapus data Anda:
    ```bash

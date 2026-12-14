@@ -51,9 +51,14 @@ function summarizeChanges(before: OltData, after: OltData): string {
 }
 
 // GET seluruh data OLT
-router.get('/data', (req: AuthenticatedRequest, res: Response) => {
-  res.json({ success: true, data: { ...forClient(oltStore.get(), canEdit(req)), canEdit: canEdit(req) } });
-});
+// Selalu dibaca ulang dari MySQL: perubahan lewat phpMyAdmin langsung tampil.
+router.get(
+  '/data',
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    await oltStore.refresh();
+    res.json({ success: true, data: { ...forClient(oltStore.get(), canEdit(req)), canEdit: canEdit(req) } });
+  })
+);
 
 // PUT ganti data OLT (hanya bagian yang dikirim)
 router.put(
@@ -61,6 +66,8 @@ router.put(
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     if (!canEdit(req)) throw forbidden('Anda tidak memiliki akses untuk mengubah pengaturan OLT.');
     const b = bodyOf(req);
+    // Data DB yang rusak tidak menghalangi penyimpanan: simpan dari UI justru memperbaikinya.
+    await oltStore.refresh().catch(() => undefined);
     const current = oltStore.get();
 
     // Password OLT yang tidak dikirim (undefined) dipertahankan dari data tersimpan.
@@ -122,6 +129,7 @@ router.get(
   '/test-connection',
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const oltId = String(req.query.olt || '');
+    await oltStore.refresh().catch(() => undefined);
     const cfg = oltStore.getOlt(oltId);
     if (!cfg) throw notFound('OLT tidak ditemukan.');
     const host = oltHost(cfg);

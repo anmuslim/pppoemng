@@ -1,12 +1,8 @@
 import mysql, { Pool, PoolOptions } from 'mysql2/promise';
-import { config } from './config.js';
 import { logger } from './logger.js';
 
+/** Satu-satunya penyimpanan aplikasi: MySQL/MariaDB. */
 let pool: Pool | null = null;
-
-export function isMySQLEnabled(): boolean {
-  return config.dbType === 'mysql';
-}
 
 export function getMySQLConfig(): PoolOptions {
   const env = process.env;
@@ -31,8 +27,7 @@ export function getMySQLConfig(): PoolOptions {
   };
 }
 
-export function getMySQLPool(): Pool | null {
-  if (!isMySQLEnabled()) return null;
+export function getMySQLPool(): Pool {
   if (!pool) {
     pool = mysql.createPool(getMySQLConfig());
     // Error pada koneksi idle tidak boleh menjatuhkan proses.
@@ -77,7 +72,6 @@ export function isDuplicateEntryError(err: any): boolean {
 export async function testMySQLConnection(): Promise<{ success: boolean; version?: string; error?: string }> {
   try {
     const p = getMySQLPool();
-    if (!p) return { success: false, error: 'Konfigurasi MySQL belum lengkap.' };
     const [rows] = await p.query('SELECT VERSION() AS version');
     return { success: true, version: (rows as any[])[0]?.version || 'Unknown' };
   } catch (err: any) {
@@ -98,7 +92,6 @@ const TABLE_OPTS = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicod
 
 export async function initMySQLTables(): Promise<void> {
   const p = getMySQLPool();
-  if (!p) return;
 
   await p.query(`
     CREATE TABLE IF NOT EXISTS \`routers\` (
@@ -182,6 +175,15 @@ export async function initMySQLTables(): Promise<void> {
     ) ${TABLE_OPTS};
   `);
 
+  // Modul Aktivasi OLT: 4 dokumen JSON (oltConfigs, templates, terminalShortcuts, speedProfiles).
+  await p.query(`
+    CREATE TABLE IF NOT EXISTS \`olt_data\` (
+      \`k\` VARCHAR(64) NOT NULL PRIMARY KEY,
+      \`v\` LONGTEXT NOT NULL,
+      \`updated_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ${TABLE_OPTS};
+  `);
+
   // Migrasi aman: kolom passwordHash lama VARCHAR(128) -> 255 (hash scrypt lebih panjang dari SHA-256).
   const [cols] = await p.query(
     `SELECT CHARACTER_MAXIMUM_LENGTH AS len FROM information_schema.COLUMNS
@@ -192,4 +194,101 @@ export async function initMySQLTables(): Promise<void> {
     await p.query('ALTER TABLE `users` MODIFY `passwordHash` VARCHAR(255) NOT NULL');
     logger.info('Migrasi skema: users.passwordHash diperbesar menjadi VARCHAR(255)');
   }
+}
+
+/* ------------------------------------------------------------------ *
+ *  Status database (halaman Pengaturan > Status Database)
+ * ------------------------------------------------------------------ */
+
+export const APP_TABLES = ['users', 'routers', 'audit_logs', 'recent_events', 'demo_data', 'olt_data'] as const;
+
+export interface DatabaseStatus {
+  connected: boolean;
+  checkedAt: string;
+  latencyMs?: number;
+  error?: string;
+  server: { host: string; port: number; database: string; user: string };
+  version?: string;
+  uptimeSec?: number;
+  threadsConnected?: number;
+  maxConnections?: number;
+  charset?: string;
+  pool: { size: number; open: number; idle: number; queued: number };
+  tables: Array<{ name: string; exists: boolean; rows?: number; sizeBytes?: number; updatedAt?: string | null }>;
+}
+
+function poolStats(): DatabaseStatus['pool'] {
+  const size = Number(getMySQLConfig().connectionLimit) || 10;
+  // mysql2 tidak punya API publik untuk statistik pool; baca struktur internal dengan aman.
+  const inner = (pool as any)?.pool;
+  const len = (v: any) => (Array.isArray(v) ? v.length : typeof v?.length === 'number' ? v.length : 0);
+  return {
+    size,
+    open: len(inner?._allConnections),
+    idle: len(inner?._freeConnections),
+    queued: len(inner?._connectionQueue),
+  };
+}
+
+export async function getDatabaseStatus(): Promise<DatabaseStatus> {
+  const cfg = getMySQLConfig();
+  const base: DatabaseStatus = {
+    connected: false,
+    checkedAt: new Date().toISOString(),
+    server: { host: String(cfg.host), port: Number(cfg.port), database: String(cfg.database), user: String(cfg.user) },
+    pool: poolStats(),
+    tables: APP_TABLES.map((name) => ({ name, exists: false })),
+  };
+
+  const started = process.hrtime.bigint();
+  const test = await testMySQLConnection();
+  if (!test.success) return { ...base, error: test.error, pool: poolStats() };
+  base.connected = true;
+  base.latencyMs = Math.round((Number(process.hrtime.bigint() - started) / 1e6) * 10) / 10;
+  base.version = test.version;
+
+  const p = getMySQLPool();
+  try {
+    const [vars] = await p.query(
+      "SHOW GLOBAL STATUS WHERE Variable_name IN ('Uptime','Threads_connected')"
+    );
+    for (const r of vars as any[]) {
+      if (r.Variable_name === 'Uptime') base.uptimeSec = Number(r.Value) || 0;
+      if (r.Variable_name === 'Threads_connected') base.threadsConnected = Number(r.Value) || 0;
+    }
+    const [mx] = await p.query('SELECT @@max_connections AS mx, @@character_set_database AS cs');
+    base.maxConnections = Number((mx as any[])[0]?.mx) || undefined;
+    base.charset = (mx as any[])[0]?.cs || undefined;
+  } catch {
+    /* hak akses terbatas: informasi tambahan dilewati */
+  }
+
+  try {
+    const [rows] = await p.query(
+      `SELECT TABLE_NAME AS name, TABLE_ROWS AS approxRows, DATA_LENGTH + INDEX_LENGTH AS size, UPDATE_TIME AS updatedAt
+       FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (?)`,
+      [APP_TABLES as unknown as string[]]
+    );
+    const info = new Map((rows as any[]).map((r) => [String(r.name), r]));
+    base.tables = await Promise.all(
+      APP_TABLES.map(async (name) => {
+        const r = info.get(name);
+        if (!r) return { name, exists: false };
+        // TABLE_ROWS hanya perkiraan (InnoDB): hitung pasti bila tabelnya tidak besar.
+        let count = Number(r.approxRows) || 0;
+        if (count < 200_000) try {
+          const [c] = await p.query(`SELECT COUNT(*) AS n FROM \`${name}\``);
+          count = Number((c as any[])[0]?.n) || 0;
+        } catch {
+          /* pakai perkiraan */
+        }
+        return { name, exists: true, rows: count, sizeBytes: Number(r.size) || 0, updatedAt: r.updatedAt || null };
+      })
+    );
+  } catch (err: any) {
+    base.error = `Tersambung, tetapi gagal membaca daftar tabel: ${err?.message}`;
+  }
+
+  base.pool = poolStats();
+  return base;
 }

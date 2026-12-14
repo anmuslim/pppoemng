@@ -1,5 +1,4 @@
 import 'dotenv/config';
-import path from 'path';
 
 /**
  * Konfigurasi terpusat + validasi saat startup.
@@ -43,16 +42,6 @@ function isWeakSecret(v: string | undefined): boolean {
   return false;
 }
 
-export function resolveDbType(): 'mysql' | 'json' {
-  const explicit = (env.DB_TYPE || '').toLowerCase();
-  if (explicit === 'json') return 'json';
-  if (explicit === 'mysql') return 'mysql';
-  const host = env.DB_HOST || env.MYSQL_HOST;
-  const user = env.DB_USER || env.MYSQL_USER;
-  const database = env.DB_NAME || env.MYSQL_DATABASE;
-  return host && user && database ? 'mysql' : 'json';
-}
-
 export const config = {
   isProduction,
   isTest,
@@ -66,10 +55,7 @@ export const config = {
   /** Isi bila di belakang Nginx/Cloudflare: "1" (satu proxy), "loopback", atau daftar IP/CIDR. */
   trustProxy: env.TRUST_PROXY || (isProduction ? 'loopback' : false),
 
-  dataDir: path.resolve(env.DATA_DIR || path.join(process.cwd(), 'data')),
-  dbType: resolveDbType(),
-  /** Izinkan beralih ke file JSON bila MySQL gagal. */
-  dbFallbackJson: bool('DB_FALLBACK_JSON', true),
+  /** Penyimpanan HANYA MySQL/MariaDB (mode file JSON sudah dihapus). */
   dbConnectRetries: int('DB_CONNECT_RETRIES', 10, 0, 100),
   dbConnectRetryDelayMs: int('DB_CONNECT_RETRY_DELAY_MS', 3000, 100, 60000),
 
@@ -139,8 +125,18 @@ export function validateConfig(): { fatal: string[]; warnings: string[] } {
     }
   }
 
-  if (config.dbType === 'mysql' && !(env.DB_HOST || env.MYSQL_HOST)) {
-    fatal.push('DB_TYPE=mysql tetapi DB_HOST belum diatur.');
+  const missingDb = [
+    ['DB_HOST', env.DB_HOST || env.MYSQL_HOST],
+    ['DB_USER', env.DB_USER || env.MYSQL_USER],
+    ['DB_NAME', env.DB_NAME || env.MYSQL_DATABASE],
+  ]
+    .filter(([, v]) => !v)
+    .map(([k]) => k);
+  if (missingDb.length > 0) {
+    fatal.push(`Database MySQL wajib diatur di .env: ${missingDb.join(', ')} belum diisi.`);
+  }
+  if ((env.DB_TYPE || '').toLowerCase() === 'json' || env.DB_FALLBACK_JSON !== undefined || env.DATA_DIR) {
+    warnings.push('DB_TYPE=json, DB_FALLBACK_JSON dan DATA_DIR tidak dipakai lagi: aplikasi hanya memakai MySQL. Hapus dari .env.');
   }
   if (config.router.tlsVerify === false && isProduction) {
     warnings.push(

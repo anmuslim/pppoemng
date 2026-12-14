@@ -1,5 +1,3 @@
-import fs from 'fs';
-import path from 'path';
 import type { Pool } from 'mysql2/promise';
 import { RouterConfig } from './drivers/types.js';
 import { config } from './config.js';
@@ -7,7 +5,6 @@ import { logger } from './logger.js';
 import { HttpError, conflict } from './errors.js';
 import { encrypt, decryptDetailed, hashPassword, generatePassword, isKnownDefaultPasswordHash, randomId } from './crypto.js';
 import {
-  isMySQLEnabled,
   getMySQLPool,
   initMySQLTables,
   testMySQLConnection,
@@ -135,37 +132,24 @@ const DEFAULT_OPERATOR_MENUS = ['dashboard', 'secrets', 'active'];
  *    diterapkan ke memori -> API tidak pernah mengaku sukses bila gagal simpan.
  *  - Mutasi frekuensi tinggi (audit log, event, status router) memakai
  *    antrean berurutan / debounce agar tidak memblokir event loop.
- *  - Mode MySQL TIDAK pernah diam-diam beralih ke JSON (data tidak bercabang)
- *    kecuali DB_FALLBACK_JSON=true.
+ *  - Penyimpanan HANYA MySQL/MariaDB. Bila database tidak dapat dihubungi saat
+ *    start, server menolak berjalan (tidak ada lagi cadangan file JSON).
  * ------------------------------------------------------------------ */
 
 class StorageManager {
   private db: AppDatabase = { routers: [], users: [], auditLogs: [], recentEvents: [], sessionTrends: [] };
-  private mode: 'mysql' | 'json' | 'uninitialized' = 'uninitialized';
+  private mode: 'mysql' | 'uninitialized' = 'uninitialized';
   private initPromise: Promise<void> | null = null;
 
   // MySQL: antrean berurutan
   private chain: Promise<unknown> = Promise.resolve();
   private pendingWrites = 0;
 
-  // JSON: tulis atomik + debounce
-  private jsonTimer: NodeJS.Timeout | null = null;
-  private jsonWriting: Promise<void> | null = null;
-  private jsonDirty = false;
-  private lastBackupAt = 0;
-
   private maintenanceTimer: NodeJS.Timeout | null = null;
   private runtimePersist = new Map<string, { at: number; status?: string }>();
 
   public lastWriteError?: { message: string; at: string };
   public failedWrites = 0;
-
-  private get dataDir() {
-    return config.dataDir;
-  }
-  private get dbFile() {
-    return path.join(this.dataDir, 'db.json');
-  }
 
   /* ----------------------------- init ----------------------------- */
 
@@ -180,30 +164,18 @@ class StorageManager {
   }
 
   private async doInit(): Promise<void> {
-    if (isMySQLEnabled()) {
-      const ok = await this.connectMySQLWithRetry();
-      if (ok) {
-        await initMySQLTables();
-        await this.loadFromMySQL();
-        this.mode = 'mysql';
-        logger.info(
-          `Terhubung ke MySQL. Memuat ${this.db.routers.length} router, ${this.db.users.length} pengguna, ${this.db.auditLogs.length} audit log.`
-        );
-      } else if (config.dbFallbackJson) {
-        logger.warn('MySQL tidak dapat dihubungi. DB_FALLBACK_JSON=true -> memakai file JSON lokal (data/db.json).');
-        this.mode = 'json';
-        this.loadJson();
-      } else {
-        throw new Error(
-          'Tidak dapat terhubung ke MySQL setelah beberapa percobaan. Periksa layanan MySQL & kredensial di .env ' +
-            '(atau set DB_TYPE=json / DB_FALLBACK_JSON=true bila memang ingin memakai file JSON).'
-        );
-      }
-    } else {
-      this.mode = 'json';
-      logger.info(`Mode penyimpanan: file JSON (${this.dbFile}). MySQL tidak dikonfigurasi.`);
-      this.loadJson();
+    const ok = await this.connectMySQLWithRetry();
+    if (!ok) {
+      throw new Error(
+        'Tidak dapat terhubung ke MySQL setelah beberapa percobaan. Periksa layanan MySQL & DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME di .env.'
+      );
     }
+    await initMySQLTables();
+    await this.loadFromMySQL();
+    this.mode = 'mysql';
+    logger.info(
+      `Terhubung ke MySQL. Memuat ${this.db.routers.length} router, ${this.db.users.length} pengguna, ${this.db.auditLogs.length} audit log.`
+    );
 
     await this.bootstrapAdminIfNeeded();
     await this.migrateRouterSecrets();
@@ -234,14 +206,14 @@ class StorageManager {
     return false;
   }
 
-  public getMode(): 'mysql' | 'json' | 'uninitialized' {
+  public getMode(): 'mysql' | 'uninitialized' {
     return this.mode;
   }
 
   public getHealth() {
     return {
       mode: this.mode,
-      pendingWrites: this.pendingWrites + (this.jsonDirty ? 1 : 0),
+      pendingWrites: this.pendingWrites,
       failedWrites: this.failedWrites,
       lastWriteError: this.lastWriteError,
     };
@@ -251,7 +223,6 @@ class StorageManager {
 
   private async loadFromMySQL(): Promise<void> {
     const pool = getMySQLPool();
-    if (!pool) return;
 
     const [userRows] = await pool.query('SELECT * FROM users');
     this.db.users = (userRows as any[]).map((r) => ({
@@ -335,60 +306,6 @@ class StorageManager {
     return role === 'superadmin' ? [...ALL_MENU_KEYS] : [...DEFAULT_OPERATOR_MENUS];
   }
 
-  private readJsonFile(file: string): AppDatabase | null {
-    try {
-      if (!fs.existsSync(file)) return null;
-      const raw = fs.readFileSync(file, 'utf-8');
-      const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== 'object') return null;
-      return parsed as AppDatabase;
-    } catch (err: any) {
-      logger.error(`Gagal membaca ${file}: ${err?.message}`);
-      return null;
-    }
-  }
-
-  private loadJson(): void {
-    fs.mkdirSync(this.dataDir, { recursive: true });
-
-    let loaded = this.readJsonFile(this.dbFile);
-    if (!loaded && fs.existsSync(this.dbFile)) {
-      // File ada tetapi rusak: JANGAN ditimpa. Simpan salinan lalu coba cadangan.
-      const quarantine = `${this.dbFile}.corrupt-${Date.now()}`;
-      try {
-        fs.copyFileSync(this.dbFile, quarantine);
-        logger.error(`db.json rusak. Salinan disimpan di ${quarantine}. Mencoba memulihkan dari db.json.bak ...`);
-      } catch {
-        /* abaikan */
-      }
-      loaded = this.readJsonFile(`${this.dbFile}.bak`);
-      if (loaded) logger.warn('Berhasil memulihkan data dari db.json.bak');
-    }
-
-    const db = loaded || { routers: [], users: [], auditLogs: [], recentEvents: [] };
-    this.db = {
-      routers: Array.isArray(db.routers) ? db.routers : [],
-      users: Array.isArray(db.users) ? db.users : [],
-      auditLogs: Array.isArray(db.auditLogs) ? db.auditLogs : [],
-      recentEvents: Array.isArray(db.recentEvents) ? db.recentEvents : [],
-      demoData: db.demoData && typeof db.demoData === 'object' ? db.demoData : {},
-      sessionTrends: Array.isArray(db.sessionTrends) ? db.sessionTrends : [],
-    };
-
-    let modified = false;
-    for (const u of this.db.users) {
-      if (!u.allowedMenus || u.allowedMenus.length === 0) {
-        u.allowedMenus = u.role === 'superadmin' ? [...ALL_MENU_KEYS] : [...DEFAULT_OPERATOR_MENUS];
-        modified = true;
-      }
-      if (!u.status) {
-        u.status = 'active';
-        modified = true;
-      }
-    }
-    if (modified) this.markJsonDirty();
-  }
-
   /* ------------------------ bootstrap & migrasi ------------------------ */
 
   private async bootstrapAdminIfNeeded(): Promise<void> {
@@ -461,7 +378,6 @@ class StorageManager {
   private sql<T>(fn: (pool: Pool) => Promise<T>): Promise<T> {
     const run = async (): Promise<T> => {
       const pool = getMySQLPool();
-      if (!pool) throw new Error('Pool MySQL tidak tersedia');
       for (let attempt = 0; ; attempt++) {
         try {
           return await fn(pool);
@@ -495,67 +411,8 @@ class StorageManager {
     });
   }
 
-  private markJsonDirty(): void {
-    if (this.mode === 'mysql') return;
-    this.jsonDirty = true;
-    if (this.jsonTimer) return;
-    this.jsonTimer = setTimeout(() => {
-      this.jsonTimer = null;
-      this.writeJson().catch(() => undefined);
-    }, 400);
-    this.jsonTimer.unref();
-  }
-
-  /** Tulis db.json secara atomik (tmp + fsync + rename). Tidak pernah menghasilkan file setengah jadi. */
-  private async writeJson(): Promise<void> {
-    if (this.mode === 'mysql') return;
-    if (this.jsonWriting) {
-      await this.jsonWriting;
-      if (!this.jsonDirty) return;
-    }
-    this.jsonDirty = false;
-    const task = (async () => {
-      const tmp = `${this.dbFile}.tmp`;
-      try {
-        await fs.promises.mkdir(this.dataDir, { recursive: true });
-        const payload = JSON.stringify(this.db);
-
-        if (Date.now() - this.lastBackupAt > 30 * 60 * 1000 && fs.existsSync(this.dbFile)) {
-          await fs.promises.copyFile(this.dbFile, `${this.dbFile}.bak`).catch(() => undefined);
-          this.lastBackupAt = Date.now();
-        }
-
-        const fh = await fs.promises.open(tmp, 'w', 0o600);
-        try {
-          await fh.writeFile(payload, 'utf-8');
-          await fh.sync();
-        } finally {
-          await fh.close();
-        }
-        await fs.promises.rename(tmp, this.dbFile);
-      } catch (err: any) {
-        this.jsonDirty = true;
-        this.failedWrites++;
-        this.lastWriteError = { message: `db.json: ${err?.message}`, at: new Date().toISOString() };
-        logger.error('Gagal menulis db.json', { message: err?.message });
-        throw err;
-      }
-    })();
-    this.jsonWriting = task.finally(() => {
-      this.jsonWriting = null;
-    });
-    await this.jsonWriting;
-  }
-
   /** Paksa tulis sekarang (dipakai untuk mutasi penting & saat shutdown). */
   public async flush(): Promise<void> {
-    if (this.jsonTimer) {
-      clearTimeout(this.jsonTimer);
-      this.jsonTimer = null;
-    }
-    if (this.mode !== 'mysql' && (this.jsonDirty || this.jsonWriting)) {
-      await this.writeJson();
-    }
     await this.chain;
   }
 
@@ -567,11 +424,6 @@ class StorageManager {
       logger.error('Flush saat shutdown gagal', { message: err?.message });
     }
     await closeMySQLPool();
-  }
-
-  /** Kompatibilitas lama. */
-  public save(): void {
-    this.markJsonDirty();
   }
 
   /** Untuk pengujian. */
@@ -591,20 +443,16 @@ class StorageManager {
     this.db.auditLogs = this.db.auditLogs.filter((l) => l.timestamp >= auditCutoff).slice(0, config.auditCacheSize);
     this.db.recentEvents = this.db.recentEvents.filter((e) => e.timestamp >= eventCutoff).slice(0, 50);
 
-    if (this.mode === 'mysql') {
-      await this.sql(async (pool) => {
-        for (let i = 0; i < 100; i++) {
-          const [res] = await pool.query('DELETE FROM audit_logs WHERE timestamp < ? LIMIT 5000', [auditCutoff]);
-          if (((res as any).affectedRows || 0) < 5000) break;
-        }
-        for (let i = 0; i < 100; i++) {
-          const [res] = await pool.query('DELETE FROM recent_events WHERE timestamp < ? LIMIT 5000', [eventCutoff]);
-          if (((res as any).affectedRows || 0) < 5000) break;
-        }
-      });
-    } else {
-      this.markJsonDirty();
-    }
+    await this.sql(async (pool) => {
+      for (let i = 0; i < 100; i++) {
+        const [res] = await pool.query('DELETE FROM audit_logs WHERE timestamp < ? LIMIT 5000', [auditCutoff]);
+        if (((res as any).affectedRows || 0) < 5000) break;
+      }
+      for (let i = 0; i < 100; i++) {
+        const [res] = await pool.query('DELETE FROM recent_events WHERE timestamp < ? LIMIT 5000', [eventCutoff]);
+        if (((res as any).affectedRows || 0) < 5000) break;
+      }
+    });
   }
 
   /* ------------------------------ routers ------------------------------ */
@@ -622,45 +470,39 @@ class StorageManager {
       throw conflict(`Router dengan nama '${router.name}' sudah terdaftar.`);
     }
 
-    if (this.mode === 'mysql') {
-      try {
-        await this.sql((pool) =>
-          pool.query(
-            `INSERT INTO routers (id, name, host, port, username, encryptedPassword, mode, notes, isDemo, status, lastSeen, lastError, identity, version, uptime, cpuLoad, freeMemory, totalMemory, boardName)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-              router.id,
-              router.name,
-              router.host,
-              router.port,
-              router.username,
-              router.encryptedPassword || null,
-              router.mode,
-              router.notes || '',
-              router.isDemo ? 1 : 0,
-              router.status || 'checking',
-              router.lastSeen || new Date().toISOString(),
-              router.lastError || null,
-              router.identity || null,
-              router.version || null,
-              router.uptime || null,
-              router.cpuLoad || 0,
-              router.freeMemory || 0,
-              router.totalMemory || 0,
-              router.boardName || null,
-            ]
-          )
-        );
-      } catch (err: any) {
-        if (isDuplicateEntryError(err)) throw conflict(`Router dengan nama '${router.name}' sudah terdaftar.`);
-        throw err;
-      }
-      this.db.routers.push(router);
-    } else {
-      this.db.routers.push(router);
-      this.markJsonDirty();
-      await this.flush();
+    try {
+      await this.sql((pool) =>
+        pool.query(
+          `INSERT INTO routers (id, name, host, port, username, encryptedPassword, mode, notes, isDemo, status, lastSeen, lastError, identity, version, uptime, cpuLoad, freeMemory, totalMemory, boardName)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            router.id,
+            router.name,
+            router.host,
+            router.port,
+            router.username,
+            router.encryptedPassword || null,
+            router.mode,
+            router.notes || '',
+            router.isDemo ? 1 : 0,
+            router.status || 'checking',
+            router.lastSeen || new Date().toISOString(),
+            router.lastError || null,
+            router.identity || null,
+            router.version || null,
+            router.uptime || null,
+            router.cpuLoad || 0,
+            router.freeMemory || 0,
+            router.totalMemory || 0,
+            router.boardName || null,
+          ]
+        )
+      );
+    } catch (err: any) {
+      if (isDuplicateEntryError(err)) throw conflict(`Router dengan nama '${router.name}' sudah terdaftar.`);
+      throw err;
     }
+    this.db.routers.push(router);
     return router;
   }
 
@@ -675,19 +517,13 @@ class StorageManager {
 
     const next: RouterConfig = { ...this.db.routers[idx], ...patch };
 
-    if (this.mode === 'mysql') {
-      try {
-        await this.persistRouterPatch(id, patch);
-      } catch (err: any) {
-        if (isDuplicateEntryError(err)) throw conflict(`Router dengan nama '${patch.name}' sudah terdaftar.`);
-        throw err;
-      }
-      this.db.routers[idx] = next;
-    } else {
-      this.db.routers[idx] = next;
-      this.markJsonDirty();
-      await this.flush();
+    try {
+      await this.persistRouterPatch(id, patch);
+    } catch (err: any) {
+      if (isDuplicateEntryError(err)) throw conflict(`Router dengan nama '${patch.name}' sudah terdaftar.`);
+      throw err;
     }
+    this.db.routers[idx] = next;
     return next;
   }
 
@@ -728,33 +564,23 @@ class StorageManager {
     if (!statusChanged && !due) return;
 
     this.runtimePersist.set(id, { at: Date.now(), status: patch.status });
-    if (this.mode === 'mysql') {
-      const persistable: Partial<RouterConfig> = {};
-      for (const k of Object.keys(patch)) {
-        if (ROUTER_COLUMN_SET.has(k)) (persistable as any)[k] = (patch as any)[k];
-      }
-      const q = this.buildRouterPatchQuery(id, persistable);
-      if (q) this.sqlQuiet('updateRouterRuntime', (pool) => pool.query(q.text, q.values));
-    } else {
-      this.markJsonDirty();
+    const persistable: Partial<RouterConfig> = {};
+    for (const k of Object.keys(patch)) {
+      if (ROUTER_COLUMN_SET.has(k)) (persistable as any)[k] = (patch as any)[k];
     }
+    const q = this.buildRouterPatchQuery(id, persistable);
+    if (q) this.sqlQuiet('updateRouterRuntime', (pool) => pool.query(q.text, q.values));
   }
 
   public async deleteRouter(id: string): Promise<boolean> {
     if (!this.getRouter(id)) return false;
-    if (this.mode === 'mysql') {
-      await this.sql(async (pool) => {
-        await pool.query('DELETE FROM routers WHERE id = ?', [id]);
-        await pool.query('DELETE FROM demo_data WHERE routerId = ?', [id]);
-      });
-    }
+    await this.sql(async (pool) => {
+      await pool.query('DELETE FROM routers WHERE id = ?', [id]);
+      await pool.query('DELETE FROM demo_data WHERE routerId = ?', [id]);
+    });
     this.db.routers = this.db.routers.filter((r) => r.id !== id);
     if (this.db.demoData) delete this.db.demoData[id];
     this.runtimePersist.delete(id);
-    if (this.mode !== 'mysql') {
-      this.markJsonDirty();
-      await this.flush();
-    }
     return true;
   }
 
@@ -771,26 +597,22 @@ class StorageManager {
       this.db.auditLogs.length = config.auditCacheSize;
     }
 
-    if (this.mode === 'mysql') {
-      this.sqlQuiet('addAuditLog', (pool) =>
-        pool.query(
-          'INSERT INTO audit_logs (id, timestamp, username, routerId, routerName, action, targetType, targetName, details) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          [
-            log.id,
-            log.timestamp,
-            log.username,
-            log.routerId,
-            log.routerName.slice(0, 128),
-            log.action,
-            log.targetType,
-            log.targetName.slice(0, 128),
-            log.details || null,
-          ]
-        )
-      );
-    } else {
-      this.markJsonDirty();
-    }
+    this.sqlQuiet('addAuditLog', (pool) =>
+      pool.query(
+        'INSERT INTO audit_logs (id, timestamp, username, routerId, routerName, action, targetType, targetName, details) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+          log.id,
+          log.timestamp,
+          log.username,
+          log.routerId,
+          log.routerName.slice(0, 128),
+          log.action,
+          log.targetType,
+          log.targetName.slice(0, 128),
+          log.details || null,
+        ]
+      )
+    );
   }
 
   public getRecentEvents(): RecentEvent[] {
@@ -802,16 +624,12 @@ class StorageManager {
     this.db.recentEvents.unshift(evt);
     if (this.db.recentEvents.length > 50) this.db.recentEvents.length = 50;
 
-    if (this.mode === 'mysql') {
-      this.sqlQuiet('addRecentEvent', (pool) =>
-        pool.query(
-          'INSERT INTO recent_events (id, timestamp, type, username, routerName, ipAddress) VALUES (?, ?, ?, ?, ?, ?)',
-          [evt.id, evt.timestamp, evt.type, evt.username.slice(0, 64), evt.routerName.slice(0, 128), evt.ipAddress.slice(0, 64)]
-        )
-      );
-    } else {
-      this.markJsonDirty();
-    }
+    this.sqlQuiet('addRecentEvent', (pool) =>
+      pool.query(
+        'INSERT INTO recent_events (id, timestamp, type, username, routerName, ipAddress) VALUES (?, ?, ?, ?, ?, ?)',
+        [evt.id, evt.timestamp, evt.type, evt.username.slice(0, 64), evt.routerName.slice(0, 128), evt.ipAddress.slice(0, 64)]
+      )
+    );
   }
 
   public getUserSessionEvents(username: string) {
@@ -887,33 +705,27 @@ class StorageManager {
       createdAt: new Date().toISOString(),
     };
 
-    if (this.mode === 'mysql') {
-      try {
-        await this.sql((pool) =>
-          pool.query(
-            'INSERT INTO users (id, username, name, role, passwordHash, allowedMenus, status, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [
-              newUser.id,
-              newUser.username,
-              newUser.name,
-              newUser.role,
-              newUser.passwordHash,
-              JSON.stringify(newUser.allowedMenus),
-              newUser.status,
-              newUser.createdAt,
-            ]
-          )
-        );
-      } catch (err: any) {
-        if (isDuplicateEntryError(err)) throw conflict(`Username '${newUser.username}' sudah digunakan.`);
-        throw err;
-      }
-      this.db.users.push(newUser);
-    } else {
-      this.db.users.push(newUser);
-      this.markJsonDirty();
-      await this.flush();
+    try {
+      await this.sql((pool) =>
+        pool.query(
+          'INSERT INTO users (id, username, name, role, passwordHash, allowedMenus, status, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [
+            newUser.id,
+            newUser.username,
+            newUser.name,
+            newUser.role,
+            newUser.passwordHash,
+            JSON.stringify(newUser.allowedMenus),
+            newUser.status,
+            newUser.createdAt,
+          ]
+        )
+      );
+    } catch (err: any) {
+      if (isDuplicateEntryError(err)) throw conflict(`Username '${newUser.username}' sudah digunakan.`);
+      throw err;
     }
+    this.db.users.push(newUser);
     return newUser;
   }
 
@@ -941,26 +753,19 @@ class StorageManager {
       throw conflict('Tidak dapat menonaktifkan/menurunkan superadmin aktif terakhir.');
     }
 
-    if (this.mode === 'mysql') {
-      const fields: string[] = [];
-      const values: unknown[] = [];
-      if (patch.name !== undefined) (fields.push('name = ?'), values.push(patch.name));
-      if (patch.role !== undefined) (fields.push('role = ?'), values.push(patch.role));
-      if (patch.passwordHash !== undefined) (fields.push('passwordHash = ?'), values.push(patch.passwordHash));
-      if (patch.allowedMenus !== undefined) (fields.push('allowedMenus = ?'), values.push(JSON.stringify(patch.allowedMenus)));
-      if (patch.status !== undefined) (fields.push('status = ?'), values.push(patch.status));
-      if (patch.lastLogin !== undefined) (fields.push('lastLogin = ?'), values.push(patch.lastLogin));
-      if (fields.length > 0) {
-        values.push(id);
-        await this.sql((pool) => pool.query(`UPDATE users SET ${fields.join(', ')} WHERE id = ?`, values));
-      }
-      this.db.users[idx] = next;
-    } else {
-      this.db.users[idx] = next;
-      this.markJsonDirty();
-      // lastLogin tidak perlu ditunggu; perubahan lain ditunggu.
-      if (Object.keys(patch).some((k) => k !== 'lastLogin')) await this.flush();
+    const fields: string[] = [];
+    const values: unknown[] = [];
+    if (patch.name !== undefined) (fields.push('name = ?'), values.push(patch.name));
+    if (patch.role !== undefined) (fields.push('role = ?'), values.push(patch.role));
+    if (patch.passwordHash !== undefined) (fields.push('passwordHash = ?'), values.push(patch.passwordHash));
+    if (patch.allowedMenus !== undefined) (fields.push('allowedMenus = ?'), values.push(JSON.stringify(patch.allowedMenus)));
+    if (patch.status !== undefined) (fields.push('status = ?'), values.push(patch.status));
+    if (patch.lastLogin !== undefined) (fields.push('lastLogin = ?'), values.push(patch.lastLogin));
+    if (fields.length > 0) {
+      values.push(id);
+      await this.sql((pool) => pool.query(`UPDATE users SET ${fields.join(', ')} WHERE id = ?`, values));
     }
+    this.db.users[idx] = next;
     return next;
   }
 
@@ -971,14 +776,8 @@ class StorageManager {
       throw conflict('Tidak dapat menghapus superadmin aktif terakhir.');
     }
 
-    if (this.mode === 'mysql') {
-      await this.sql((pool) => pool.query('DELETE FROM users WHERE id = ?', [id]));
-    }
+    await this.sql((pool) => pool.query('DELETE FROM users WHERE id = ?', [id]));
     this.db.users = this.db.users.filter((u) => u.id !== id);
-    if (this.mode !== 'mysql') {
-      this.markJsonDirty();
-      await this.flush();
-    }
     return true;
   }
 
@@ -999,16 +798,12 @@ class StorageManager {
     if (!this.db.demoData) this.db.demoData = {};
     this.db.demoData[routerId] = data;
 
-    if (this.mode === 'mysql') {
-      this.sqlQuiet('saveDemoData', (pool) =>
-        pool.query(
-          'INSERT INTO demo_data (routerId, dataJson) VALUES (?, ?) ON DUPLICATE KEY UPDATE dataJson = VALUES(dataJson)',
-          [routerId, JSON.stringify(data)]
-        )
-      );
-    } else {
-      this.markJsonDirty();
-    }
+    this.sqlQuiet('saveDemoData', (pool) =>
+      pool.query(
+        'INSERT INTO demo_data (routerId, dataJson) VALUES (?, ?) ON DUPLICATE KEY UPDATE dataJson = VALUES(dataJson)',
+        [routerId, JSON.stringify(data)]
+      )
+    );
   }
 
   /**
@@ -1018,14 +813,12 @@ class StorageManager {
   public async resetDemo(): Promise<void> {
     const demoIds = this.db.routers.filter((r) => r.isDemo).map((r) => r.id);
 
-    if (this.mode === 'mysql') {
-      await this.sql(async (pool) => {
-        if (demoIds.length > 0) {
-          await pool.query('DELETE FROM routers WHERE id IN (?)', [demoIds]);
-          await pool.query('DELETE FROM demo_data WHERE routerId IN (?)', [demoIds]);
-        }
-      });
-    }
+    await this.sql(async (pool) => {
+      if (demoIds.length > 0) {
+        await pool.query('DELETE FROM routers WHERE id IN (?)', [demoIds]);
+        await pool.query('DELETE FROM demo_data WHERE routerId IN (?)', [demoIds]);
+      }
+    });
     this.db.routers = this.db.routers.filter((r) => !r.isDemo);
     this.db.demoData = {};
 
@@ -1099,19 +892,13 @@ class StorageManager {
     for (const r of demoRouters) {
       if (taken.has(r.name.toLowerCase())) r.name = `${r.name}-Demo`;
       this.db.routers.push(r);
-      if (this.mode === 'mysql') {
-        await this.sql((pool) =>
-          pool.query(
-            `INSERT INTO routers (id, name, host, port, username, encryptedPassword, mode, notes, isDemo, status, lastSeen, identity, version, uptime, cpuLoad, freeMemory, totalMemory, boardName)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [r.id, r.name, r.host, r.port, r.username, r.encryptedPassword, r.mode, r.notes, 1, r.status, r.lastSeen, r.identity, r.version, r.uptime, r.cpuLoad, r.freeMemory, r.totalMemory, r.boardName]
-          )
-        );
-      }
-    }
-    if (this.mode !== 'mysql') {
-      this.markJsonDirty();
-      await this.flush();
+      await this.sql((pool) =>
+        pool.query(
+          `INSERT INTO routers (id, name, host, port, username, encryptedPassword, mode, notes, isDemo, status, lastSeen, identity, version, uptime, cpuLoad, freeMemory, totalMemory, boardName)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [r.id, r.name, r.host, r.port, r.username, r.encryptedPassword, r.mode, r.notes, 1, r.status, r.lastSeen, r.identity, r.version, r.uptime, r.cpuLoad, r.freeMemory, r.totalMemory, r.boardName]
+        )
+      );
     }
   }
 
@@ -1141,9 +928,6 @@ class StorageManager {
       this.db.sessionTrends.splice(0, this.db.sessionTrends.length - 20000);
     }
 
-    if (this.mode !== 'mysql') {
-      this.markJsonDirty();
-    }
   }
 
   public getSessionTrends(rangeStr: string = '24h') {
@@ -1288,9 +1072,6 @@ class StorageManager {
     }
 
     this.db.sessionTrends = seeded;
-    if (this.mode !== 'mysql') {
-      this.markJsonDirty();
-    }
   }
 }
 

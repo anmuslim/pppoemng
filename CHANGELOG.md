@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.0 — Hanya MySQL
+
+### Perubahan
+- **Penyimpanan hanya MySQL/MariaDB.** Mode file JSON (`DB_TYPE=json`, `DB_FALLBACK_JSON`, `DATA_DIR`) dihapus; server tidak lagi diam-diam memakai `data/db.json` / `data/olt.json`. DB_HOST/DB_USER/DB_NAME wajib diisi.
+- Data Aktivasi OLT dibaca ulang dari tabel `olt_data` setiap kali menu dibuka / terminal tersambung: perubahan lewat phpMyAdmin langsung tampil tanpa restart. Password OLT teks asli dienkripsi otomatis; isi tabel yang rusak ditampilkan sebagai pesan jelas dan bisa diperbaiki dengan menyimpan dari aplikasi.
+- Tabel `olt_data` ikut dibuat oleh `npm run db:init`.
+
+### Fitur baru
+- Menu **Status Database** (superadmin): koneksi, waktu respons, versi & uptime server, pool koneksi, jumlah baris & ukuran tiap tabel, penulisan gagal. Endpoint `GET /api/system/database`.
+- `npm run db:migrate-json` memindahkan data lama dari `data/db.json` & `data/olt.json` ke MySQL (aman dijalankan ulang).
+
+### Tes
+- Tes integrasi kini memakai database MySQL uji (`TEST_MYSQL=1`, `TEST_DB_*`).
+
 ## 1.2.0 — Modul Aktivasi OLT (gabungan aplikasi web-app-aktivasi)
 
 ### Fitur baru

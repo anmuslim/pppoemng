@@ -21,6 +21,7 @@ import auditRoutes from './routes/audit.js';
 import usersRoutes from './routes/users.js';
 import demoRoutes from './routes/demo.js';
 import oltRoutes from './routes/olt.js';
+import systemRoutes from './routes/system.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const projectRoot = path.resolve(__dirname, '..');
@@ -68,7 +69,7 @@ export function createApp(): Express {
       app: 'PPPoE Manager',
       time: new Date().toISOString(),
       uptimeSec: Math.round((Date.now() - startedAt) / 1000),
-      storage: { mode: h.mode, healthy: h.failedWrites === 0 || !h.lastWriteError },
+      storage: { mode: h.mode, database: 'mysql', healthy: h.failedWrites === 0 || !h.lastWriteError },
     });
   });
 
@@ -92,6 +93,7 @@ export function createApp(): Express {
   app.use('/api/users', requireAuth, requireSuperadmin, usersRoutes);
   app.use('/api/demo', requireAuth, requireSuperadmin, demoRoutes);
   app.use('/api/olt', requireAuth, requireMenu('olt', 'olt_settings'), oltRoutes);
+  app.use('/api/system', requireAuth, requireSuperadmin, systemRoutes);
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ success: false, error: 'Endpoint tidak ditemukan.' });

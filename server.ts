@@ -22,14 +22,14 @@ async function main() {
 
   // Storage HARUS siap sebelum menerima request (sebelumnya server sudah listen saat data belum dimuat).
   await storage.init();
-  await oltStore.init(storage.getMode() === 'mysql' ? 'mysql' : 'json');
+  await oltStore.init();
 
   const app = createApp();
   await attachFrontend(app);
   app.use(errorHandler);
 
   const server = app.listen(config.port, config.host, () => {
-    logger.info(`PPPoE Manager berjalan di http://${config.host}:${config.port} (${config.isProduction ? 'production' : 'development'}, storage: ${storage.getMode()})`);
+    logger.info(`PPPoE Manager berjalan di http://${config.host}:${config.port} (${config.isProduction ? 'production' : 'development'}, database: MySQL)`);
   });
 
   const oltTerminal = attachOltTerminal(server);

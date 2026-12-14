@@ -92,7 +92,33 @@ function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   return p;
 }
 
+export interface DatabaseStatus {
+  connected: boolean;
+  checkedAt: string;
+  latencyMs?: number;
+  error?: string;
+  server: { host: string; port: number; database: string; user: string };
+  version?: string;
+  uptimeSec?: number;
+  threadsConnected?: number;
+  maxConnections?: number;
+  charset?: string;
+  pool: { size: number; open: number; idle: number; queued: number };
+  tables: Array<{ name: string; exists: boolean; rows?: number; sizeBytes?: number; updatedAt?: string | null }>;
+  app: {
+    ready: boolean;
+    pendingWrites: number;
+    failedWrites: number;
+    lastWriteError?: { message: string; at: string };
+    cached: { users: number; routers: number; auditLogs: number };
+    oltLastLoadedAt: string | null;
+  };
+}
+
 export const api = {
+  system: {
+    database: () => request<{ success: boolean; data: DatabaseStatus }>('/api/system/database'),
+  },
   olt: {
     getData: () => request<{ success: boolean; data: OltData & { canEdit: boolean } }>('/api/olt/data'),
     saveData: (data: Partial<OltData>) =>

@@ -1,16 +1,13 @@
-import test, { before, after } from 'node:test';
+import nodeTest, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
 import type http from 'http';
 import { startMockRouteros, MockRouteros } from './helpers/mockRouteros.js';
+import { mysqlEnabled, skipReason, useTestDatabase, resetTestDatabase, dropTestDatabase, queryTestDatabase } from './helpers/testDb.js';
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pppoe-test-'));
+const test = (name: string, fn: () => Promise<void>) => nodeTest(name, { skip: skipReason }, fn);
+const dbName = useTestDatabase('api');
 Object.assign(process.env, {
   NODE_ENV: 'test',
-  DATA_DIR: tmp,
-  DB_TYPE: 'json',
   JWT_SECRET: 'j'.repeat(48),
   ENCRYPTION_KEY: 'e'.repeat(48),
   ADMIN_PASSWORD: 'AdminPass123',
@@ -47,6 +44,8 @@ async function login(username: string, password: string) {
 }
 
 before(async () => {
+  if (!mysqlEnabled) return;
+  await resetTestDatabase(dbName);
   mock = await startMockRouteros({ emptyReply: true, tables: { '/ppp/profile': [{ '.id': '*p1', name: 'default' }] } });
   mock2 = await startMockRouteros({ tables: { '/ppp/secret': [{ '.id': '*9', name: 'dupname', profile: 'default', disabled: 'false' }] } });
 
@@ -61,12 +60,13 @@ before(async () => {
 });
 
 after(async () => {
+  if (!mysqlEnabled) return;
   await new Promise((r) => server.close(r));
   await routerManager.shutdown();
   await mock.close();
   await mock2.close();
   await storage.close();
-  fs.rmSync(tmp, { recursive: true, force: true });
+  await dropTestDatabase(dbName);
 });
 
 test('health publik & endpoint terproteksi menolak tanpa token', async () => {
@@ -259,13 +259,17 @@ test('rate limit login: percobaan gagal beruntun dikunci (429)', async () => {
   assert.equal((await login('admin', 'BaruPass12345')).status, 429);
 });
 
-test('persistensi: restart memuat data, password router tetap terdekripsi, file bukan setengah jadi', async () => {
+test('persistensi MySQL: password router AES-GCM, hash scrypt; restart memuat data yang sama', async () => {
   await storage.flush();
-  const file = path.join(tmp, 'db.json');
-  const parsed = JSON.parse(fs.readFileSync(file, 'utf-8'));
-  assert.ok(parsed.routers.length >= 3);
-  assert.ok(parsed.routers.find((r: any) => r.name === 'R1').encryptedPassword.startsWith('v2:'), 'AES-GCM');
-  assert.ok(parsed.users[0].passwordHash.startsWith('scrypt$'));
-  assert.equal(fs.existsSync(`${file}.tmp`), false);
-  assert.equal((fs.statSync(file).mode & 0o077), 0, 'file hanya boleh dibaca pemilik');
+  const routers = await queryTestDatabase(dbName, 'SELECT name, encryptedPassword FROM routers');
+  assert.ok(routers.length >= 3);
+  assert.ok(routers.find((r: any) => r.name === 'R1').encryptedPassword.startsWith('v2:'), 'AES-GCM');
+  const users = await queryTestDatabase(dbName, 'SELECT passwordHash FROM users');
+  assert.ok(users.every((u: any) => u.passwordHash.startsWith('scrypt$')));
+
+  const count = storage.getRouters().length;
+  await storage.__resetForTests();
+  await storage.init();
+  assert.equal(storage.getRouters().length, count);
+  assert.equal(storage.getMode(), 'mysql');
 });

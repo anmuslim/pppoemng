@@ -1,19 +1,17 @@
-import fs from 'fs';
-import path from 'path';
-import { config } from '../config.js';
 import { logger } from '../logger.js';
 import { encrypt, decryptDetailed } from '../crypto.js';
 import { getMySQLPool } from '../mysql.js';
-import { badRequest } from '../errors.js';
+import { badRequest, HttpError } from '../errors.js';
 import type { OltData, OLTConfig, SubTabConfig, ShortcutItem } from './types.js';
 import { DEFAULT_SPEED_PROFILES, INITIAL_OLT_CONFIG, INITIAL_TEMPLATES, INITIAL_SHORTCUTS } from './defaults.js';
 
 /* ------------------------------------------------------------------ *
  *  Penyimpanan modul Aktivasi OLT
  *
- *  - Mengikuti mode penyimpanan utama (MySQL atau file JSON).
- *    MySQL : tabel `olt_data` (k, v) berisi 4 dokumen JSON.
- *    JSON  : file data/olt.json (ditulis atomik).
+ *  - Disimpan HANYA di MySQL: tabel `olt_data` (k, v) berisi 4 dokumen JSON.
+ *  - Data dibaca ulang dari database setiap kali halaman dibuka / terminal
+ *    tersambung (refresh), jadi perubahan langsung lewat phpMyAdmin ikut tampil.
+ *    Password boleh diisi teks asli lewat phpMyAdmin: akan dienkripsi otomatis.
  *  - Password CLI OLT disimpan TERENKRIPSI (AES-256-GCM, kunci ENCRYPTION_KEY),
  *    di memori dipegang dalam bentuk asli.
  *  - Perubahan ditulis ke penyimpanan DULU baru diterapkan ke memori.
@@ -190,62 +188,47 @@ function decryptFromDisk(data: OltData): { data: OltData; needsRewrite: boolean 
 
 /* ------------------------------ store ------------------------------ */
 
-const TABLE_SQL = `
-  CREATE TABLE IF NOT EXISTS \`olt_data\` (
-    \`k\` VARCHAR(64) NOT NULL PRIMARY KEY,
-    \`v\` LONGTEXT NOT NULL,
-    \`updated_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`;
+/** Isi tabel olt_data tidak valid (mis. salah ketik saat diubah lewat phpMyAdmin). */
+export class OltDataError extends HttpError {
+  constructor(message: string) {
+    super(500, message);
+    this.name = 'OltDataError';
+  }
+}
 
 class OltStore {
   private data: OltData = emptyData();
-  private mode: 'mysql' | 'json' = 'json';
   private chain: Promise<unknown> = Promise.resolve();
   private ready = false;
+  /** Penanda versi data di DB (updated_at terbaru + jumlah baris) untuk melewati parse ulang bila tidak berubah. */
+  private stamp = '';
+  public lastLoadedAt?: string;
 
-  private get file() {
-    return path.join(config.dataDir, 'olt.json');
-  }
-
-  /** Dipanggil setelah storage.init(); mode mengikuti storage utama. */
-  public async init(mode: 'mysql' | 'json'): Promise<void> {
-    this.mode = mode;
-    let loaded: Partial<Record<Key, unknown>> | null = null;
-
-    if (mode === 'mysql') {
-      const pool = getMySQLPool();
-      if (!pool) throw new Error('Pool MySQL tidak tersedia untuk modul OLT.');
-      await pool.query(TABLE_SQL);
-      const [rows] = await pool.query('SELECT k, v FROM olt_data');
-      if ((rows as any[]).length > 0) {
-        loaded = {};
-        for (const r of rows as any[]) {
-          try {
-            (loaded as any)[r.k] = JSON.parse(r.v);
-          } catch {
-            logger.warn(`olt_data.${r.k} rusak dan diabaikan`);
-          }
-        }
-      }
-    } else if (fs.existsSync(this.file)) {
-      try {
-        loaded = JSON.parse(await fs.promises.readFile(this.file, 'utf-8'));
-      } catch (err: any) {
-        throw new Error(`File ${this.file} rusak: ${err?.message}. Perbaiki atau pulihkan dari ${this.file}.bak`);
-      }
-    }
-
+  /** Dipanggil setelah storage.init() (tabel olt_data dibuat oleh initMySQLTables). */
+  public async init(): Promise<void> {
+    const loaded = await this.enqueue(() => this.load(true));
     if (!loaded) {
       this.data = defaultOltData();
-      await this.persist(this.data);
-      logger.info(`Modul OLT: data bawaan dimuat (${Object.keys(this.data.oltConfigs).length} OLT).`);
+      await this.enqueue(() => this.write(this.data));
+      logger.info(`Modul OLT: tabel olt_data kosong, data bawaan dimuat (${Object.keys(this.data.oltConfigs).length} OLT).`);
     } else {
-      const { data, needsRewrite } = decryptFromDisk(normalizeOltData(loaded));
-      this.data = data;
-      if (needsRewrite) await this.persist(this.data);
-      logger.info(`Modul OLT: ${Object.keys(this.data.oltConfigs).length} OLT, ${Object.keys(this.data.templates).length} template.`);
+      logger.info(`Modul OLT: ${Object.keys(this.data.oltConfigs).length} OLT, ${Object.keys(this.data.templates).length} template (MySQL).`);
     }
     this.ready = true;
+  }
+
+  /**
+   * Baca ulang dari MySQL. Bila database tidak dapat dihubungi, data terakhir di memori tetap dipakai.
+   * Bila isi tabel tidak valid (mis. salah ketik di phpMyAdmin), melempar OltDataError.
+   */
+  public async refresh(): Promise<void> {
+    if (!this.ready) throw new Error('Modul OLT belum siap.');
+    try {
+      await this.enqueue(() => this.load(false));
+    } catch (err) {
+      if (err instanceof OltDataError) throw err;
+      logger.warn('Modul OLT: gagal membaca ulang dari MySQL, memakai data terakhir.', { message: (err as any)?.message });
+    }
   }
 
   public get(): OltData {
@@ -260,55 +243,88 @@ class OltStore {
   /** Ganti seluruh data (sudah dinormalisasi). Ditulis dulu, baru diterapkan ke memori. */
   public async replace(next: OltData): Promise<void> {
     if (!this.ready) throw new Error('Modul OLT belum siap.');
-    await this.persist(next);
-    this.data = clone(next);
-  }
-
-  private persist(data: OltData): Promise<void> {
-    const run = async () => {
-      const disk = encryptForDisk(data);
-      if (this.mode === 'mysql') {
-        const pool = getMySQLPool();
-        if (!pool) throw new Error('Pool MySQL tidak tersedia.');
-        const conn = await pool.getConnection();
-        try {
-          await conn.beginTransaction();
-          for (const k of KEYS) {
-            await conn.query(
-              'INSERT INTO olt_data (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)',
-              [k, JSON.stringify(disk[k])]
-            );
-          }
-          await conn.commit();
-        } catch (err) {
-          await conn.rollback().catch(() => undefined);
-          throw err;
-        } finally {
-          conn.release();
-        }
-      } else {
-        await fs.promises.mkdir(config.dataDir, { recursive: true });
-        if (fs.existsSync(this.file)) {
-          await fs.promises.copyFile(this.file, `${this.file}.bak`).catch(() => undefined);
-        }
-        const tmp = `${this.file}.tmp`;
-        const fh = await fs.promises.open(tmp, 'w', 0o600);
-        try {
-          await fh.writeFile(JSON.stringify(disk, null, 2), 'utf-8');
-          await fh.sync();
-        } finally {
-          await fh.close();
-        }
-        await fs.promises.rename(tmp, this.file);
-      }
-    };
-    const p = this.chain.then(run, run);
-    this.chain = p.catch(() => undefined);
-    return p;
+    await this.enqueue(async () => {
+      await this.write(next);
+      this.data = clone(next);
+    });
   }
 
   public async flush(): Promise<void> {
     await this.chain;
+  }
+
+  /** Untuk pengujian. */
+  public __resetForTests(): void {
+    this.data = emptyData();
+    this.ready = false;
+    this.stamp = '';
+  }
+
+  private enqueue<T>(fn: () => Promise<T>): Promise<T> {
+    const p = this.chain.then(fn, fn);
+    this.chain = p.catch(() => undefined);
+    return p;
+  }
+
+  /** true bila tabel berisi data. */
+  private async load(initial: boolean): Promise<boolean> {
+    const pool = getMySQLPool();
+    const [meta] = await pool.query('SELECT COUNT(*) AS n, MAX(updated_at) AS t, SUM(LENGTH(v)) AS len FROM olt_data');
+    const m = (meta as any[])[0] || {};
+    if (!Number(m.n)) return false;
+    const stamp = `${m.n}|${m.t}|${m.len}`;
+    if (!initial && stamp === this.stamp) return true; // tidak berubah sejak dibaca terakhir
+
+    const [rows] = await pool.query('SELECT k, v FROM olt_data');
+    const loaded: Partial<Record<Key, unknown>> = {};
+    for (const r of rows as any[]) {
+      if (!(KEYS as readonly string[]).includes(r.k)) continue;
+      try {
+        (loaded as any)[r.k] = JSON.parse(r.v);
+      } catch {
+        const msg = `Isi olt_data.${r.k} bukan JSON yang valid.`;
+        if (initial) {
+          logger.warn(`${msg} Bagian ini diabaikan.`);
+          continue;
+        }
+        throw new OltDataError(`${msg} Perbaiki lewat phpMyAdmin.`);
+      }
+    }
+
+    let normalized: OltData;
+    try {
+      normalized = normalizeOltData(loaded);
+    } catch (err: any) {
+      throw new OltDataError(`Data OLT di database tidak valid: ${err?.message}`);
+    }
+    const { data, needsRewrite } = decryptFromDisk(normalized);
+    this.data = data;
+    this.stamp = stamp;
+    this.lastLoadedAt = new Date().toISOString();
+    // Password teks asli (diisi lewat phpMyAdmin / impor) langsung dienkripsi.
+    if (needsRewrite) await this.write(this.data);
+    return true;
+  }
+
+  private async write(data: OltData): Promise<void> {
+    const disk = encryptForDisk(data);
+    const conn = await getMySQLPool().getConnection();
+    try {
+      await conn.beginTransaction();
+      for (const k of KEYS) {
+        await conn.query('INSERT INTO olt_data (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)', [
+          k,
+          JSON.stringify(disk[k]),
+        ]);
+      }
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback().catch(() => undefined);
+      throw err;
+    } finally {
+      conn.release();
+    }
+    this.stamp = ''; // paksa baca ulang berikutnya (updated_at berubah)
   }
 }
 

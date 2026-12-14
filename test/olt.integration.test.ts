@@ -1,19 +1,16 @@
-import test, { before, after } from 'node:test';
+import nodeTest, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'fs';
-import os from 'os';
 import net from 'net';
-import path from 'path';
 import type http from 'http';
 import { WebSocket } from 'ws';
+import { mysqlEnabled, skipReason, useTestDatabase, resetTestDatabase, dropTestDatabase, queryTestDatabase } from './helpers/testDb.js';
 
 /** Modul Aktivasi OLT: API data, hak akses, enkripsi password, dan terminal WebSocket. */
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pppoe-olt-test-'));
+const test = (name: string, fn: () => Promise<void>) => nodeTest(name, { skip: skipReason }, fn);
+const dbName = useTestDatabase('olt');
 Object.assign(process.env, {
   NODE_ENV: 'test',
-  DATA_DIR: tmp,
-  DB_TYPE: 'json',
   JWT_SECRET: 'j'.repeat(48),
   ENCRYPTION_KEY: 'e'.repeat(48),
   ADMIN_PASSWORD: 'AdminPass123',
@@ -44,6 +41,8 @@ async function call(method: string, url: string, body?: unknown, token?: string)
 }
 
 before(async () => {
+  if (!mysqlEnabled) return;
+  await resetTestDatabase(dbName);
   // Server "OLT" palsu: menampilkan prompt login lalu menyimpan semua input.
   telnet = net.createServer((sock) => {
     sock.on('error', () => undefined);
@@ -58,7 +57,7 @@ before(async () => {
   const { attachOltTerminal } = await import('../server/olt/terminal.js');
   const { createApp, errorHandler } = await import('../server/app.js');
   await storage.init();
-  await oltStore.init('json');
+  await oltStore.init();
   const app = createApp();
   app.use(errorHandler);
   await new Promise<void>((r) => (server = app.listen(0, '127.0.0.1', r)));
@@ -81,12 +80,13 @@ before(async () => {
 });
 
 after(async () => {
+  if (!mysqlEnabled) return;
   terminal.close();
   await new Promise((r) => server.close(r));
   await new Promise((r) => telnet.close(r));
   await oltStore.flush();
   await storage.close();
-  fs.rmSync(tmp, { recursive: true, force: true });
+  await dropTestDatabase(dbName);
 });
 
 test('data bawaan OLT dimuat; tanpa login ditolak', async () => {
@@ -113,7 +113,7 @@ test('simpan OLT: password terenkripsi di disk, disembunyikan dari pengguna tanp
   assert.equal(saved.status, 200, JSON.stringify(saved.json));
   assert.equal(saved.json.data.oltConfigs['OLT-TEST'].password, 'RahasiaOLT!');
 
-  const disk = fs.readFileSync(path.join(tmp, 'olt.json'), 'utf-8');
+  const disk = JSON.stringify(await queryTestDatabase(dbName, "SELECT v FROM olt_data WHERE k = 'oltConfigs'"));
   assert.ok(!disk.includes('RahasiaOLT!'), 'password tidak boleh tersimpan sebagai teks asli');
   assert.ok(disk.includes('v2:'));
 
@@ -224,4 +224,39 @@ test('test-connection hanya untuk OLT terdaftar', async () => {
   assert.equal(ok.json.data.reachable, true);
   const nf = await call('GET', `/api/olt/test-connection?olt=NOPE&port=23`, undefined, techToken);
   assert.equal(nf.status, 404);
+});
+
+test('perubahan langsung di MySQL (phpMyAdmin) langsung tampil; password teks asli dienkripsi otomatis', async () => {
+  const rows = await queryTestDatabase(dbName, "SELECT v FROM olt_data WHERE k = 'oltConfigs'");
+  const cfgs = JSON.parse(rows[0].v);
+  cfgs['OLT-PMA'] = { code: 'OLT-PMA - 10.9.9.9', username: 'pma', password: 'PlainPass1', subtabs: {} };
+  await queryTestDatabase(dbName, "UPDATE olt_data SET v = ? WHERE k = 'oltConfigs'", [JSON.stringify(cfgs)]);
+
+  const r = await call('GET', '/api/olt/data', undefined, adminToken);
+  assert.equal(r.status, 200);
+  assert.equal(r.json.data.oltConfigs['OLT-PMA'].password, 'PlainPass1');
+  const stored = await queryTestDatabase(dbName, "SELECT v FROM olt_data WHERE k = 'oltConfigs'");
+  assert.ok(!stored[0].v.includes('PlainPass1'), 'password teks asli dienkripsi saat dibaca');
+
+  // Isi rusak -> pesan jelas; menyimpan dari aplikasi memperbaikinya.
+  await queryTestDatabase(dbName, "UPDATE olt_data SET v = '{rusak' WHERE k = 'templates'");
+  const bad = await call('GET', '/api/olt/data', undefined, adminToken);
+  assert.equal(bad.status, 500);
+  assert.match(bad.json.error, /olt_data\.templates/);
+  const fixed = await call('PUT', '/api/olt/data', { templates: r.json.data.templates }, adminToken);
+  assert.equal(fixed.status, 200, JSON.stringify(fixed.json));
+  assert.equal((await call('GET', '/api/olt/data', undefined, adminToken)).status, 200);
+});
+
+test('status database: superadmin melihat koneksi & tabel, tanpa password; pengguna lain ditolak', async () => {
+  const r = await call('GET', '/api/system/database', undefined, adminToken);
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(r.json.data.connected, true);
+  assert.equal(r.json.data.server.database, dbName);
+  const olt = r.json.data.tables.find((t: any) => t.name === 'olt_data');
+  assert.equal(olt.exists, true);
+  assert.equal(olt.rows, 4);
+  assert.equal(JSON.stringify(r.json).includes(process.env.DB_PASSWORD || '\u0000'), false, 'password DB tidak dikirim');
+  assert.equal((await call('GET', '/api/system/database', undefined, techToken)).status, 403);
+  assert.equal((await call('GET', '/api/system/database')).status, 401);
 });

@@ -14,6 +14,7 @@ const QueuesView = lazy(() => import('./views/QueuesView.tsx').then((m) => ({ de
 const PoolsView = lazy(() => import('./views/PoolsView.tsx').then((m) => ({ default: m.PoolsView })));
 const AuditLogView = lazy(() => import('./views/AuditLogView.tsx').then((m) => ({ default: m.AuditLogView })));
 const OltView = lazy(() => import('./views/olt/OltView.tsx').then((m) => ({ default: m.OltView })));
+const DatabaseView = lazy(() => import('./views/DatabaseView.tsx').then((m) => ({ default: m.DatabaseView })));
 const UsersView = lazy(() => import('./views/UsersView.tsx').then((m) => ({ default: m.UsersView })));
 import { LoginView } from './views/LoginView.tsx';
 import { ErrorBoundary } from './components/common/ErrorBoundary.tsx';
@@ -110,6 +111,7 @@ const MainLayout: React.FC = () => {
               {currentTab === 'olt' && canView('olt') && <OltView />}
               {currentTab === 'audit' && canView('audit') && <AuditLogView />}
               {currentTab === 'users' && canView('users') && <UsersView />}
+              {currentTab === 'database' && user.role === 'superadmin' && <DatabaseView />}
               </Suspense>
             </ErrorBoundary>
           </main>

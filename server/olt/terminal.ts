@@ -163,7 +163,7 @@ class TerminalSession {
     }
 
     this.touch();
-    if (msg.type === 'connect') this.connect(msg);
+    if (msg.type === 'connect') void this.connect(msg);
     else if (msg.type === 'input' && typeof msg.data === 'string') this.write(msg.data.slice(0, MAX_INPUT));
     else if (msg.type === 'autologin') this.autologin(msg);
   }
@@ -208,8 +208,13 @@ class TerminalSession {
     }
   }
 
-  private connect(msg: any) {
+  private async connect(msg: any) {
     const oltId = typeof msg.oltId === 'string' ? msg.oltId : '';
+    // Ambil data OLT terbaru dari MySQL (mis. IP/password baru diubah lewat phpMyAdmin).
+    await oltStore.refresh().catch((err: any) =>
+      logger.warn('Terminal OLT: data terbaru tidak dapat dibaca, memakai data terakhir.', { message: err?.message })
+    );
+    if (this.ws.readyState !== WebSocket.OPEN) return;
     const cfg = oltStore.getOlt(oltId);
     if (!cfg) {
       this.status('\r\n\x1b[1;31m[OLT tidak ditemukan di daftar. Pilih OLT yang terdaftar.]\x1b[0m\r\n');

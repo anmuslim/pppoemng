@@ -1,7 +1,7 @@
 {
   "name": "pppoe-manager",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -9,6 +9,7 @@
     "start": "node server.ts",
     "db:init": "tsx server/scripts/initDb.ts",
     "olt:import": "tsx server/scripts/importOltData.ts",
+    "db:migrate-json": "tsx server/scripts/migrateJsonToMysql.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
