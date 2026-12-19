@@ -67,6 +67,9 @@ export function authenticateToken(token: string): AuthPayload {
     throw unauthorized('Sesi login telah kedaluwarsa atau tidak valid.');
   }
 
+  // Token dengan audience (mis. tiket terminal OLT) bukan token login.
+  if (decoded.aud !== undefined) throw unauthorized('Sesi login tidak valid. Silakan login ulang.');
+
   const user = typeof decoded.sub === 'string' ? storage.getUserById(decoded.sub) : undefined;
   if (!user || decoded.tv !== tokenVersion(user)) {
     throw unauthorized('Sesi login tidak valid. Silakan login ulang.');
@@ -82,6 +85,37 @@ export function authenticateToken(token: string): AuthPayload {
     role: user.role,
     allowedMenus: user.role === 'superadmin' ? [...ALL_MENU_KEYS] : user.allowedMenus || [],
   };
+}
+
+/* ------------------------------------------------------------------ *
+ *  Tiket tab "Terminal Telnet" (modul OLT).
+ *  Didapat setelah pengguna memasukkan ulang username & password aplikasi;
+ *  wajib disertakan oleh WebSocket terminal mode 'interactive'.
+ *  Ikut tidak berlaku bila password diganti (tokenVersion berubah).
+ * ------------------------------------------------------------------ */
+const TERMINAL_TICKET_AUDIENCE = 'olt-terminal';
+export const TERMINAL_TICKET_TTL_SEC = 12 * 60 * 60;
+
+export function generateTerminalTicket(user: AdminUser): string {
+  return jwt.sign({ sub: user.id, tv: tokenVersion(user) }, config.jwtSecret, {
+    expiresIn: TERMINAL_TICKET_TTL_SEC,
+    algorithm: 'HS256',
+    audience: TERMINAL_TICKET_AUDIENCE,
+  });
+}
+
+export function verifyTerminalTicket(ticket: unknown, userId: string): boolean {
+  if (typeof ticket !== 'string' || !ticket) return false;
+  try {
+    const d = jwt.verify(ticket, config.jwtSecret, {
+      algorithms: ['HS256'],
+      audience: TERMINAL_TICKET_AUDIENCE,
+    }) as jwt.JwtPayload;
+    const user = storage.getUserById(userId);
+    return !!user && d.sub === userId && d.tv === tokenVersion(user);
+  } catch {
+    return false;
+  }
 }
 
 export function hasMenu(user: AuthPayload | undefined, menu: string): boolean {

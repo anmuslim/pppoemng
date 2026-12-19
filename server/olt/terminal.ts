@@ -1,9 +1,10 @@
 import type { Server as HttpServer, IncomingMessage } from 'http';
 import type { Duplex } from 'stream';
 import net from 'net';
+import { StringDecoder } from 'string_decoder';
 import { WebSocketServer, WebSocket } from 'ws';
 import { Client as SSHClient, ClientChannel } from 'ssh2';
-import { authenticateToken, hasMenu, AuthPayload } from '../auth.js';
+import { authenticateToken, hasMenu, AuthPayload, verifyTerminalTicket } from '../auth.js';
 import { storage } from '../storage.js';
 import { logger } from '../logger.js';
 import { config } from '../config.js';
@@ -13,11 +14,20 @@ import { oltStore, oltHost } from './store.js';
  *  Terminal OLT (Telnet / SSH) lewat WebSocket: /ws/olt-terminal
  *
  *  Protokol pesan (JSON):
- *    klien -> server : {type:'auth', token}            (wajib, pesan pertama, maks 10 dtk)
- *                      {type:'connect', oltId, protocol, port, user?, password?}
+ *    klien -> server : {type:'auth', token, mode?, ticket?}  (wajib, pesan pertama, maks 10 dtk)
+ *                      {type:'connect', oltId, protocol, port, user?, password?, cols?, rows?}
  *                      {type:'autologin', user?, password?}
  *                      {type:'input', data}
- *    server -> klien : {type:'status'|'data'|'state'|'connection_status'|'auth_ok'|'error', ...}
+ *                      {type:'resize', cols, rows}                (mode interactive)
+ *    server -> klien : {type:'status'|'data'|'state'|'connection_status'|'auth_ok'|'echo'|'error', ...}
+ *
+ *  Mode:
+ *    - 'script' (bawaan)  : terminal di Generator; negosiasi Telnet sederhana, echo lokal oleh klien.
+ *    - 'interactive'      : tab "Terminal Telnet"; Telnet penuh seperti klien telnet/PuTTY
+ *                           (remote echo, SGA, NAWS, TTYPE). Wajib tiket dari POST /api/olt/terminal/unlock
+ *                           (pengguna memasukkan ulang login aplikasi).
+ *
+ *  Sesi diputus otomatis setelah 3 menit tanpa aksi pengguna (input/connect/autologin).
  *
  *  Keamanan:
  *    - Wajib token login PPPoE Manager + hak menu 'olt'.
@@ -29,7 +39,7 @@ import { oltStore, oltHost } from './store.js';
 export const OLT_TERMINAL_PATH = '/ws/olt-terminal';
 
 const AUTH_TIMEOUT_MS = 10_000;
-const IDLE_TIMEOUT_MS = 15 * 60_000;
+export const IDLE_TIMEOUT_MS = 3 * 60_000;
 const CONNECT_TIMEOUT_MS = 10_000;
 const MAX_INPUT = 64 * 1024;
 const MAX_SESSIONS = 50;
@@ -41,6 +51,11 @@ const DO = 253;
 const DONT = 254;
 const ECHO = 1;
 const SUPPRESS_GO_AHEAD = 3;
+const WONT = 252;
+const SB = 250;
+const SE = 240;
+const TTYPE = 24;
+const NAWS = 31;
 
 const PATTERNS = {
   USERNAME: /(?:username|login|user name|user):\s*$/i,
@@ -84,8 +99,146 @@ function processTelnet(socket: net.Socket, chunk: Buffer): string {
   return clean.length ? Buffer.from(clean).toString('utf8') : '';
 }
 
+/**
+ * Codec Telnet lengkap untuk mode interaktif: state machine lintas-chunk (IAC/SB terpotong aman),
+ * menerima remote echo & SGA (mode karakter seperti PuTTY), melaporkan ukuran jendela (NAWS)
+ * dan tipe terminal (TTYPE), menolak opsi lain. Teks didekode UTF-8 secara streaming.
+ */
+export class TelnetCodec {
+  private state: 'data' | 'iac' | 'cmd' | 'sb' | 'sbIac' = 'data';
+  private cmd = 0;
+  private sb: number[] = [];
+  private decoder = new StringDecoder('utf8');
+  private replied = new Map<number, number>();
+  private naws = false;
+  remoteEcho = false;
+
+  constructor(
+    private socket: net.Socket,
+    private size: () => { cols: number; rows: number },
+    private onEcho: (remote: boolean) => void
+  ) {}
+
+  private send(bytes: number[]) {
+    if (!this.socket.destroyed) this.socket.write(Buffer.from(bytes));
+  }
+
+  /** Balas sekali per opsi+arah agar tidak terjadi loop negosiasi. */
+  private reply(cmd: number, opt: number) {
+    const key = (cmd === DO || cmd === DONT ? 0 : 1) * 256 + opt;
+    if (this.replied.get(key) === cmd) return;
+    this.replied.set(key, cmd);
+    this.send([IAC, cmd, opt]);
+  }
+
+  private negotiate(cmd: number, opt: number) {
+    if (cmd === WILL) {
+      if (opt === ECHO || opt === SUPPRESS_GO_AHEAD) {
+        this.reply(DO, opt);
+        if (opt === ECHO && !this.remoteEcho) {
+          this.remoteEcho = true;
+          this.onEcho(true);
+        }
+      } else this.reply(DONT, opt);
+    } else if (cmd === WONT) {
+      this.reply(DONT, opt);
+      if (opt === ECHO && this.remoteEcho) {
+        this.remoteEcho = false;
+        this.onEcho(false);
+      }
+    } else if (cmd === DO) {
+      if (opt === NAWS) {
+        this.reply(WILL, opt);
+        this.naws = true;
+        this.sendSize();
+      } else if (opt === TTYPE || opt === SUPPRESS_GO_AHEAD) this.reply(WILL, opt);
+      else this.reply(WONT, opt);
+    } else if (cmd === DONT) {
+      if (opt === NAWS) this.naws = false;
+      this.reply(WONT, opt);
+    }
+  }
+
+  private subnegotiation(data: number[]) {
+    // TTYPE SEND -> TTYPE IS "XTERM"
+    if (data[0] === TTYPE && data[1] === 1) {
+      this.send([IAC, SB, TTYPE, 0, ...Buffer.from('XTERM'), IAC, SE]);
+    }
+  }
+
+  sendSize() {
+    if (!this.naws) return;
+    const { cols, rows } = this.size();
+    const body: number[] = [];
+    for (const b of [cols >> 8, cols & 0xff, rows >> 8, rows & 0xff]) {
+      body.push(b);
+      if (b === IAC) body.push(IAC);
+    }
+    this.send([IAC, SB, NAWS, ...body, IAC, SE]);
+  }
+
+  decode(chunk: Buffer): string {
+    const out: number[] = [];
+    for (const b of chunk) {
+      switch (this.state) {
+        case 'data':
+          if (b === IAC) this.state = 'iac';
+          else out.push(b);
+          break;
+        case 'iac':
+          if (b === IAC) {
+            out.push(IAC);
+            this.state = 'data';
+          } else if (b >= WILL && b <= DONT) {
+            this.cmd = b;
+            this.state = 'cmd';
+          } else if (b === SB) {
+            this.sb = [];
+            this.state = 'sb';
+          } else this.state = 'data'; // NOP, GA, dsb.
+          break;
+        case 'cmd':
+          this.negotiate(this.cmd, b);
+          this.state = 'data';
+          break;
+        case 'sb':
+          if (b === IAC) this.state = 'sbIac';
+          else if (this.sb.length < 512) this.sb.push(b);
+          break;
+        case 'sbIac':
+          if (b === SE) {
+            this.subnegotiation(this.sb);
+            this.state = 'data';
+          } else {
+            if (b === IAC && this.sb.length < 512) this.sb.push(IAC);
+            this.state = 'sb';
+          }
+          break;
+      }
+    }
+    return out.length ? this.decoder.write(Buffer.from(out)) : '';
+  }
+
+  /** Enter (CR dari xterm) dikirim sebagai Telnet New Line (CR LF) seperti PuTTY; byte 0xFF di-escape. */
+  encode(input: string): Buffer {
+    const buf = Buffer.from(input.replace(/\r\n|\r/g, '\r\n'), 'utf8');
+    if (!buf.includes(IAC)) return buf;
+    const out: number[] = [];
+    for (const b of buf) {
+      out.push(b);
+      if (b === IAC) out.push(IAC);
+    }
+    return Buffer.from(out);
+  }
+}
+
+const clampInt = (v: unknown, min: number, max: number, def: number) => {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def;
+};
+
 type Remote =
-  | { kind: 'telnet'; socket: net.Socket }
+  | { kind: 'telnet'; socket: net.Socket; codec?: TelnetCodec }
   | { kind: 'ssh'; client: SSHClient; stream?: ClientChannel };
 
 const sessionsByUser = new Map<string, number>();
@@ -100,6 +253,9 @@ class TerminalSession {
   private idleTimer?: NodeJS.Timeout;
   private authTimer?: NodeJS.Timeout;
   private counted = false;
+  private mode: 'script' | 'interactive' = 'script';
+  private cols = 100;
+  private rows = 30;
 
   constructor(private ws: WebSocket, private ip: string) {
     this.authTimer = setTimeout(() => this.fail('Autentikasi terminal tidak diterima.'), AUTH_TIMEOUT_MS);
@@ -116,15 +272,16 @@ class TerminalSession {
     this.send({ type: 'status', data: text });
   }
 
-  private fail(message: string) {
+  /** 4001 = ditolak (login/akses/batas sesi); 4003 = tiket terminal interaktif tidak berlaku (klien mengunci tab). */
+  private fail(message: string, code = 4001) {
     this.send({ type: 'error', message });
-    this.ws.close(4001, 'unauthorized');
+    this.ws.close(code, code === 4003 ? 'ticket' : 'unauthorized');
   }
 
   private touch() {
     if (this.idleTimer) clearTimeout(this.idleTimer);
     this.idleTimer = setTimeout(() => {
-      this.status('\r\n\x1b[33m[SESI DITUTUP: tidak ada aktivitas 15 menit]\x1b[0m\r\n');
+      this.status('\r\n\x1b[33m[SESI DITUTUP: tidak ada aktivitas 3 menit]\x1b[0m\r\n');
       this.ws.close(1000, 'idle');
     }, IDLE_TIMEOUT_MS);
     this.idleTimer.unref();
@@ -145,6 +302,12 @@ class TerminalSession {
       try {
         const u = authenticateToken(msg.token);
         if (!hasMenu(u, 'olt')) return this.fail('Anda tidak memiliki akses ke menu Aktivasi OLT.');
+        if (msg.mode === 'interactive') {
+          if (!verifyTerminalTicket(msg.ticket, u.userId)) {
+            return this.fail('Verifikasi login terminal diperlukan. Masukkan ulang login aplikasi.', 4003);
+          }
+          this.mode = 'interactive';
+        }
         const mine = sessionsByUser.get(u.userId) || 0;
         if (totalSessions >= MAX_SESSIONS || mine >= MAX_SESSIONS_PER_USER) {
           return this.fail('Terlalu banyak sesi terminal terbuka. Tutup sesi lain terlebih dahulu.');
@@ -162,17 +325,36 @@ class TerminalSession {
       return;
     }
 
-    this.touch();
-    if (msg.type === 'connect') void this.connect(msg);
-    else if (msg.type === 'input' && typeof msg.data === 'string') this.write(msg.data.slice(0, MAX_INPUT));
-    else if (msg.type === 'autologin') this.autologin(msg);
+    // Hanya aksi pengguna yang memperpanjang sesi (bukan resize / keluaran OLT).
+    if (msg.type === 'connect') {
+      this.touch();
+      void this.connect(msg);
+    } else if (msg.type === 'input' && typeof msg.data === 'string') {
+      this.touch();
+      this.write(msg.data.slice(0, MAX_INPUT));
+    } else if (msg.type === 'autologin') {
+      this.touch();
+      this.autologin(msg);
+    } else if (msg.type === 'resize') {
+      this.resize(msg.cols, msg.rows);
+    }
+  }
+
+  private resize(cols: unknown, rows: unknown) {
+    this.cols = clampInt(cols, 20, 500, this.cols);
+    this.rows = clampInt(rows, 5, 300, this.rows);
+    const r = this.remote;
+    if (!r) return;
+    if (r.kind === 'telnet') r.codec?.sendSize();
+    else r.stream?.setWindow(this.rows, this.cols, 0, 0);
   }
 
   private write(data: string) {
     const r = this.remote;
     if (!r) return;
-    if (r.kind === 'telnet') r.socket.write(data);
-    else r.stream?.write(data);
+    if (r.kind === 'telnet') {
+      if (!r.socket.destroyed) r.socket.write(r.codec ? r.codec.encode(data) : data);
+    } else r.stream?.write(data);
   }
 
   private autologin(msg: any) {
@@ -233,6 +415,11 @@ class TerminalSession {
       password: (typeof msg.password === 'string' && msg.password.slice(0, 255)) || cfg.password || '',
     };
 
+    if (msg.cols !== undefined || msg.rows !== undefined) {
+      this.cols = clampInt(msg.cols, 20, 500, this.cols);
+      this.rows = clampInt(msg.rows, 5, 300, this.rows);
+    }
+
     this.disconnectRemote();
     this.oltId = oltId;
     this.state = 'NORMAL';
@@ -255,7 +442,14 @@ class TerminalSession {
 
   private connectTelnet(host: string, port: number) {
     const socket = new net.Socket();
-    const remote: Remote = { kind: 'telnet', socket };
+    const remote: Extract<Remote, { kind: 'telnet' }> = { kind: 'telnet', socket };
+    if (this.mode === 'interactive') {
+      remote.codec = new TelnetCodec(
+        socket,
+        () => ({ cols: this.cols, rows: this.rows }),
+        (r) => isCurrent() && this.send({ type: 'echo', remote: r })
+      );
+    }
     this.remote = remote;
     const isCurrent = () => this.remote === remote;
 
@@ -275,10 +469,15 @@ class TerminalSession {
       socket.setKeepAlive(true, 30_000);
       this.send({ type: 'connection_status', connected: true, mode: 'telnet' });
       this.status(`\r\n\x1b[1;32m[TELNET TERHUBUNG KE ${host}:${port}]\x1b[0m\r\n`);
-      socket.write(Buffer.from([IAC, DONT, ECHO, IAC, WILL, SUPPRESS_GO_AHEAD]));
+      if (remote.codec) this.send({ type: 'echo', remote: false });
+      else socket.write(Buffer.from([IAC, DONT, ECHO, IAC, WILL, SUPPRESS_GO_AHEAD]));
     });
     socket.on('data', (chunk: Buffer) => {
-      if (isCurrent()) this.onData(processTelnet(socket, chunk));
+      if (!isCurrent()) return;
+      if (remote.codec) {
+        const text = remote.codec.decode(chunk);
+        if (text) this.send({ type: 'data', data: text });
+      } else this.onData(processTelnet(socket, chunk));
     });
     socket.on('error', (err: any) => {
       if (!isCurrent()) return;
@@ -307,7 +506,7 @@ class TerminalSession {
         if (!isCurrent()) return client.end();
         this.send({ type: 'connection_status', connected: true, mode: 'ssh' });
         this.status(`\r\n\x1b[1;32m[SSH TERHUBUNG KE ${host}:${port}]\x1b[0m\r\n`);
-        client.shell({ term: 'xterm-256color' }, (err, stream) => {
+        client.shell({ term: 'xterm-256color', cols: this.cols, rows: this.rows }, (err, stream) => {
           if (!isCurrent()) return;
           if (err) {
             this.status(`[SSH SHELL ERROR: ${err.message}]`);

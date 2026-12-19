@@ -218,6 +218,59 @@ test('terminal WS: hanya OLT terdaftar, host diambil dari server; auto-login mem
   ws.close();
 });
 
+test('buka kunci Terminal Telnet: wajib login aplikasi akun sendiri; tiket bukan token login', async () => {
+  const wrong = await call('POST', '/api/olt/terminal/unlock', { username: 'teknisi1', password: 'salah' }, techToken);
+  assert.equal(wrong.status, 400, 'password salah -> 400 (bukan 401 yang membuat klien logout)');
+  const other = await call('POST', '/api/olt/terminal/unlock', { username: 'admin', password: 'AdminPass123' }, techToken);
+  assert.equal(other.status, 400, 'tidak boleh memakai login akun lain');
+  const ok = await call('POST', '/api/olt/terminal/unlock', { username: 'Teknisi1', password: 'Teknisi12345' }, techToken);
+  assert.equal(ok.status, 200, JSON.stringify(ok.json));
+  assert.ok(ok.json.data.ticket);
+  assert.equal((await call('GET', '/api/olt/data', undefined, ok.json.data.ticket)).status, 401);
+});
+
+test('terminal WS interaktif: tanpa tiket ditolak (4003); dengan tiket Telnet penuh (echo, NAWS, CR LF)', async () => {
+  const denied = await openWs();
+  const deniedClose = new Promise<number>((r) => denied.ws.once('close', (code) => r(code)));
+  denied.ws.send(JSON.stringify({ type: 'auth', token: techToken, mode: 'interactive', ticket: 'palsu' }));
+  assert.equal(await deniedClose, 4003);
+
+  // OLT palsu yang bernegosiasi seperti OLT sungguhan: WILL ECHO, WILL SGA, DO NAWS.
+  const got: number[] = [];
+  const fake = net.createServer((sock) => {
+    sock.on('error', () => undefined);
+    sock.write(Buffer.from([255, 251, 1, 255, 251, 3, 255, 253, 31]));
+    sock.write('Username:');
+    sock.on('data', (d) => got.push(...d));
+  });
+  await new Promise<void>((r) => fake.listen(0, '127.0.0.1', r));
+  const fakePort = (fake.address() as any).port;
+  try {
+    const ticket = (await call('POST', '/api/olt/terminal/unlock', { username: 'teknisi1', password: 'Teknisi12345' }, techToken)).json
+      .data.ticket;
+    const { ws, waitFor } = await openWs();
+    ws.send(JSON.stringify({ type: 'auth', token: techToken, mode: 'interactive', ticket }));
+    await waitFor((m) => m.type === 'auth_ok');
+    ws.send(JSON.stringify({ type: 'connect', oltId: 'OLT-TEST', protocol: 'telnet', port: fakePort, cols: 120, rows: 40 }));
+    await waitFor((m) => m.type === 'connection_status' && m.connected === true);
+    await waitFor((m) => m.type === 'echo' && m.remote === true);
+    const data = await waitFor((m) => m.type === 'data' && String(m.data).includes('Username:'));
+    assert.ok(!String(data.data).includes('\xff'), 'byte negosiasi Telnet tidak bocor ke layar');
+
+    ws.send(JSON.stringify({ type: 'input', data: 'admin\r' }));
+    const deadline = Date.now() + 3000;
+    while (Date.now() < deadline && !Buffer.from(got).includes(Buffer.from('admin\r\n'))) await new Promise((r) => setTimeout(r, 30));
+    const buf = Buffer.from(got);
+    assert.ok(buf.includes(Buffer.from([255, 253, 1])), 'membalas DO ECHO');
+    assert.ok(buf.includes(Buffer.from([255, 253, 3])), 'membalas DO SGA');
+    assert.ok(buf.includes(Buffer.from([255, 250, 31, 0, 120, 0, 40, 255, 240])), 'mengirim ukuran jendela 120x40');
+    assert.ok(buf.includes(Buffer.from('admin\r\n')), 'Enter dikirim sebagai CR LF');
+    ws.close();
+  } finally {
+    await new Promise((r) => fake.close(r));
+  }
+});
+
 test('test-connection hanya untuk OLT terdaftar', async () => {
   const ok = await call('GET', `/api/olt/test-connection?olt=OLT-TEST&port=${telnetPort}`, undefined, techToken);
   assert.equal(ok.status, 200);

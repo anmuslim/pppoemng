@@ -27,6 +27,13 @@ const MainLayout: React.FC = () => {
   const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [tabLoading, setTabLoading] = useState(false);
+  // Halaman Aktivasi OLT tetap ter-mount (hanya disembunyikan) setelah pertama kali dibuka:
+  // input form, tab aktif, dan sesi Telnet tidak hilang saat pengguna pindah menu lalu kembali.
+  const [oltKeptAlive, setOltKeptAlive] = useState(false);
+  React.useEffect(() => {
+    if (!user) setOltKeptAlive(false);
+    else if (currentTab === 'olt') setOltKeptAlive(true);
+  }, [user, currentTab]);
 
   const handleSelectTab = (tab: NavTab) => {
     if (tab !== currentTab) {
@@ -117,12 +124,26 @@ const MainLayout: React.FC = () => {
               {currentTab === 'profiles' && canView('profiles') && <ProfilesView />}
               {currentTab === 'queues' && canView('queues') && <QueuesView />}
               {currentTab === 'pools' && canView('pools') && <PoolsView />}
-              {currentTab === 'olt' && canView('olt') && <OltView />}
               {currentTab === 'audit' && canView('audit') && <AuditLogView />}
               {currentTab === 'users' && canView('users') && <UsersView />}
               {currentTab === 'database' && user.role === 'superadmin' && <DatabaseView />}
               </Suspense>
             </ErrorBoundary>
+            {(oltKeptAlive || currentTab === 'olt') && canView('olt') && (
+              <div className={currentTab === 'olt' ? '' : 'hidden'}>
+                <ErrorBoundary>
+                  <Suspense
+                    fallback={
+                      <div className="flex items-center justify-center py-24">
+                        <Loader2 className="w-6 h-6 text-sky-500 animate-spin" />
+                      </div>
+                    }
+                  >
+                    <OltView />
+                  </Suspense>
+                </ErrorBoundary>
+              </div>
+            )}
           </main>
         </div>
       </div>

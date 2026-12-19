@@ -1,8 +1,11 @@
 import { Router, Response } from 'express';
 import net from 'net';
-import { AuthenticatedRequest, hasMenu } from '../auth.js';
+import { AuthenticatedRequest, hasMenu, generateTerminalTicket, TERMINAL_TICKET_TTL_SEC } from '../auth.js';
 import { storage } from '../storage.js';
-import { badRequest, forbidden, notFound } from '../errors.js';
+import { badRequest, forbidden, notFound, HttpError, unauthorized } from '../errors.js';
+import { verifyPassword, burnPasswordCheck, MAX_PASSWORD_LENGTH } from '../crypto.js';
+import { loginGuard } from '../rateLimit.js';
+import { logger } from '../logger.js';
 import { asyncHandler, bodyOf, actor } from './helpers.js';
 import { oltStore, normalizeOltData, defaultOltData, oltHost } from '../olt/store.js';
 import type { OltData } from '../olt/types.js';
@@ -159,6 +162,41 @@ router.get(
       sock.connect(port, host);
     });
     res.json({ success: true, data: { host, port, ...result } });
+  })
+);
+
+// POST buka kunci tab "Terminal Telnet": pengguna memasukkan ulang login aplikasi.
+// Gagal -> 400 (bukan 401) agar klien tidak menganggap sesi login utama berakhir.
+router.post(
+  '/terminal/unlock',
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    if (!hasMenu(req.user, 'olt')) throw forbidden('Anda tidak memiliki akses ke terminal OLT.');
+    const b = bodyOf(req);
+    const username = typeof b.username === 'string' ? b.username.trim().toLowerCase() : '';
+    const password = typeof b.password === 'string' ? b.password : '';
+    if (!username || !password) throw badRequest('Username dan password wajib diisi.');
+
+    const ip = req.ip || 'unknown';
+    const self = req.user!.username.toLowerCase();
+    const lockedFor = loginGuard.check(ip, self);
+    if (lockedFor > 0) {
+      res.setHeader('Retry-After', String(lockedFor));
+      throw new HttpError(429, `Terlalu banyak percobaan gagal. Coba lagi dalam ${Math.ceil(lockedFor / 60)} menit.`);
+    }
+
+    const user = storage.getUserById(req.user!.userId);
+    if (!user) throw unauthorized();
+    const ok =
+      username === self && password.length <= MAX_PASSWORD_LENGTH
+        ? (await verifyPassword(password, user.passwordHash)).ok
+        : (await burnPasswordCheck(password.slice(0, MAX_PASSWORD_LENGTH)), false);
+    if (!ok) {
+      loginGuard.fail(ip, self);
+      logger.warn(`Buka terminal OLT gagal untuk '${self}' dari ${ip}`);
+      throw badRequest('Username atau password salah.');
+    }
+    loginGuard.success(ip, self);
+    res.json({ success: true, data: { ticket: generateTerminalTicket(user), expiresInSec: TERMINAL_TICKET_TTL_SEC } });
   })
 );
 

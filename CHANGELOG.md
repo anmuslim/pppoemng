@@ -1,5 +1,15 @@
 # Changelog
 
+## Belum dirilis — Terminal Telnet OLT
+
+### Fitur baru
+- **Tab "Terminal Telnet"** di menu Aktivasi OLT: terminal CLI interaktif penuh, input langsung dari keyboard seperti telnet/PuTTY (Enter, Tab, panah, Ctrl+C/Ctrl+Z, tempel). Negosiasi Telnet lengkap (remote echo, SGA, ukuran jendela NAWS, TTYPE), ukuran terminal mengikuti layar; SSH juga tersedia.
+- Membuka tab ini **wajib memasukkan ulang login aplikasi** (akun yang sedang login). Server memberi tiket (`POST /api/olt/terminal/unlock`) yang diwajibkan WebSocket mode `interactive`; salah password ikut dibatasi seperti login.
+
+### Perubahan
+- **Halaman Aktivasi OLT tidak direset** saat pengguna pindah menu lalu kembali: input form generator, tab aktif, isi layar terminal, dan sesi Telnet/SSH yang aktif tetap utuh (juga saat pindah sub-tab OLT).
+- **Sesi terminal OLT diputus otomatis setelah 3 menit tanpa aksi pengguna** (sebelumnya 5 menit di browser / 15 menit di server). Keluaran OLT tidak dihitung sebagai aktivitas. Tab Terminal Telnet sekaligus terkunci kembali dan menampilkan hitung mundur idle.
+
 ## 1.3.0 — Hanya MySQL
 
 ### Perubahan

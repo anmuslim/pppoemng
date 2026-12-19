@@ -25,6 +25,7 @@ import { useAuth } from '../../context/AuthContext.tsx';
 import { useToast } from '../../components/common/Toast.tsx';
 import { api, getStoredToken } from '../../api/client.ts';
 import type { OltData, OLTConfig, SubTabConfig, ScriptData, OltShortcut } from './types.ts';
+import { OltTelnetTerminal } from './OltTelnetTerminal.tsx';
 
 /**
  * Modul Aktivasi OLT (dipindahkan dari aplikasi web-app-aktivasi):
@@ -34,7 +35,7 @@ import type { OltData, OLTConfig, SubTabConfig, ScriptData, OltShortcut } from '
  */
 
 type TerminalState = 'NORMAL' | 'PASSWORD' | 'NOECHO' | 'USERNAME';
-type OltNav = 'generator' | 'olt' | 'area' | 'template' | 'shortcut' | 'speed';
+type OltNav = 'generator' | 'terminal' | 'olt' | 'area' | 'template' | 'shortcut' | 'speed';
 
 const EMPTY_DATA: OltData = { oltConfigs: {}, templates: {}, terminalShortcuts: {}, speedProfiles: [] };
 
@@ -74,7 +75,7 @@ export const OltView: React.FC = () => {
   // UI States
   const [activeNav, setActiveNavRaw] = useState<OltNav>('generator');
   const setActiveNav = (nav: OltNav) => {
-    if (nav !== 'generator' && !canEdit) {
+    if (nav !== 'generator' && nav !== 'terminal' && !canEdit) {
       toast.info('Pengaturan OLT hanya untuk pengguna dengan akses "Pengaturan OLT".');
       return;
     }
@@ -220,7 +221,7 @@ export const OltView: React.FC = () => {
     }
   };
 
-  // Timer idle sisi browser (server juga menutup sesi yang diam 15 menit).
+  // Timer idle sisi browser: 3 menit tanpa aksi pengguna -> disconnect (server juga menegakkan 3 menit).
   const isConnectedRef = useRef(false);
   useEffect(() => { isConnectedRef.current = isTelnetConnected; }, [isTelnetConnected]);
 
@@ -228,9 +229,9 @@ export const OltView: React.FC = () => {
     if (idleTimeoutRef.current) clearTimeout(idleTimeoutRef.current);
     idleTimeoutRef.current = setTimeout(() => {
       if (!isConnectedRef.current) return;
-      xtermRef.current?.writeln("\r\n\x1b[33m[SESSION TIMEOUT: 5 MENIT TANPA AKTIVITAS]\x1b[0m");
+      xtermRef.current?.writeln("\r\n\x1b[33m[SESSION TIMEOUT: 3 MENIT TANPA AKTIVITAS]\x1b[0m");
       disconnectTerminal();
-    }, 300000);
+    }, 3 * 60_000);
   }, []);
 
   const applyData = useCallback((data: OltData) => {
@@ -685,7 +686,6 @@ export const OltView: React.FC = () => {
           } else if (d.type === 'error') {
             xtermRef.current?.writeln(`\r\n\x1b[1;31m[DITOLAK: ${d.message}]\x1b[0m\r\n`);
           }
-          resetIdleTimer();
         } catch {
           /* abaikan pesan tidak dikenal */
         }
@@ -736,7 +736,8 @@ export const OltView: React.FC = () => {
 
   const paramList = ['slot', 'port', 'onu', 'sn', 'odp', 'pppoe', 'profile', 'vlan', 'vlanProfile', 'locks'];
   const navItems: { id: OltNav; label: string; icon: React.ReactNode; count?: number; settings: boolean }[] = [
-    { id: 'generator', label: 'Generator & Terminal', icon: <Terminal className="w-3.5 h-3.5" />, settings: false },
+    { id: 'generator', label: 'Generator & Terminal', icon: <FileCode2 className="w-3.5 h-3.5" />, settings: false },
+    { id: 'terminal', label: 'Terminal Telnet', icon: <Terminal className="w-3.5 h-3.5" />, settings: false },
     { id: 'olt', label: 'Node OLT', icon: <Server className="w-3.5 h-3.5" />, count: Object.keys(oltConfigs).length, settings: true },
     { id: 'area', label: 'Area & VLAN', icon: <FolderTree className="w-3.5 h-3.5" />, count: Object.values(oltConfigs).reduce((acc, o) => acc + Object.keys(o?.subtabs || {}).length, 0), settings: true },
     { id: 'template', label: 'Template', icon: <FileCode2 className="w-3.5 h-3.5" />, count: Object.keys(templates).length, settings: true },
@@ -746,6 +747,7 @@ export const OltView: React.FC = () => {
 
   const navTitle: Record<OltNav, { title: string; subtitle: string }> = {
     generator: { title: 'Aktivasi OLT', subtitle: 'Generator script GPON & terminal CLI OLT (Telnet/SSH)' },
+    terminal: { title: 'Terminal Telnet OLT', subtitle: 'Terminal CLI interaktif ke OLT — ketik langsung dari keyboard' },
     olt: { title: 'Manajemen Node OLT', subtitle: 'Kelola data OLT, IP address, username & password koneksi' },
     area: { title: 'Manajemen Area & VLAN', subtitle: 'Pemetaan area, VLAN ID, PPP prefix dan template OLT' },
     template: { title: 'Template Script Designer', subtitle: 'Template script GPON dengan placeholder parameter otomatis' },
@@ -804,8 +806,8 @@ export const OltView: React.FC = () => {
 
       <div>
           {/* 1. GENERATOR & LIVE TERMINAL VIEW */}
-          {activeNav === 'generator' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-auto">
+          {/* Disembunyikan (bukan dilepas) agar input form & sesi Live Terminal tetap utuh saat pindah tab. */}
+            <div className={`grid grid-cols-1 lg:grid-cols-12 gap-6 h-auto ${activeNav !== 'generator' ? 'hidden' : ''}`}>
               {/* Left Column: Configuration & Parameters */}
               <div className="lg:col-span-5 space-y-6 overflow-y-auto lg:custom-scrollbar pr-0 lg:pr-2">
                 {/* Node OLT Selector */}
@@ -1528,7 +1530,11 @@ export const OltView: React.FC = () => {
                 </section>
               </div>
             </div>
-          )}
+
+          {/* 1b. TERMINAL TELNET INTERAKTIF (selalu ter-mount; sesi tetap hidup saat pindah tab/menu) */}
+          <div className={activeNav !== 'terminal' ? 'hidden' : ''}>
+            <OltTelnetTerminal active={activeNav === 'terminal'} oltConfigs={oltConfigs} />
+          </div>
 
           {/* 2. MANAJEMEN OLT VIEW */}
           {activeNav === 'olt' && (

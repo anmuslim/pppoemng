@@ -132,6 +132,12 @@ export const api = {
       request<{ success: boolean; data: { host: string; port: number; reachable: boolean; latency?: number; message: string } }>(
         `/api/olt/test-connection?olt=${encodeURIComponent(oltId)}&port=${encodeURIComponent(String(port))}`
       ),
+    /** Masukkan ulang login aplikasi untuk membuka tab Terminal Telnet; menghasilkan tiket WebSocket. */
+    unlockTerminal: (credentials: { username: string; password: string }) =>
+      request<{ success: boolean; data: { ticket: string; expiresInSec: number } }>('/api/olt/terminal/unlock', {
+        method: 'POST',
+        body: JSON.stringify(credentials),
+      }),
   },
 
   auth: {
