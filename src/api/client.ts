@@ -12,7 +12,7 @@ import {
   SessionTrafficInfo,
   SessionTrendResponse,
 } from '../types/index.ts';
-import type { OltData } from '../views/olt/types.ts';
+import type { OltData, OltTerminalSession } from '../views/olt/types.ts';
 
 const TOKEN_KEY = 'pppoe_manager_jwt';
 
@@ -138,6 +138,26 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(credentials),
       }),
+    /** Log sesi Terminal Telnet (butuh tiket dari unlockTerminal). */
+    terminalSessions: (
+      ticket: string,
+      params: { limit?: number; offset?: number; q?: string; source?: 'terminal' | 'generator' } = {}
+    ) => {
+      const qs = new URLSearchParams();
+      if (params.limit) qs.set('limit', String(params.limit));
+      if (params.offset) qs.set('offset', String(params.offset));
+      if (params.q) qs.set('q', params.q);
+      if (params.source) qs.set('source', params.source);
+      return request<{ success: boolean; data: { items: OltTerminalSession[]; total: number; canSeeAll: boolean } }>(
+        `/api/olt/terminal/sessions?${qs.toString()}`,
+        { headers: { 'X-Terminal-Ticket': ticket } }
+      );
+    },
+    terminalSession: (ticket: string, id: string) =>
+      request<{ success: boolean; data: OltTerminalSession & { transcript: string } }>(
+        `/api/olt/terminal/sessions/${encodeURIComponent(id)}`,
+        { headers: { 'X-Terminal-Ticket': ticket } }
+      ),
   },
 
   auth: {

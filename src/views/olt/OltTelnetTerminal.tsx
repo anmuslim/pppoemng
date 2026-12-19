@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext.tsx';
 import { useToast } from '../../components/common/Toast.tsx';
 import { api, getStoredToken } from '../../api/client.ts';
 import type { OLTConfig } from './types.ts';
+import { OltTerminalLogs } from './OltTerminalLogs.tsx';
 
 /**
  * Tab "Terminal Telnet": terminal CLI OLT interaktif penuh (ketik langsung dari keyboard,
@@ -15,6 +16,7 @@ import type { OLTConfig } from './types.ts';
  * Komponen ini selalu tetap ter-mount selama halaman OLT pernah dibuka (disembunyikan saja),
  * sehingga sesi Telnet & isi layar tidak hilang saat pindah tab / menu.
  * 3 menit tanpa aksi pengguna -> sesi diputus & tab dikunci kembali (server juga menegakkan 3 menit).
+ * Setiap sesi direkam di server; daftar & isi layarnya bisa dilihat di "Log Sesi".
  */
 
 const IDLE_MS = 3 * 60_000;
@@ -59,6 +61,7 @@ export const OltTelnetTerminal: React.FC<Props> = ({ active, oltConfigs }) => {
   const [status, setStatus] = useState<ConnStatus>('offline');
   const [fontSize, setFontSize] = useState(13);
   const [idleLeft, setIdleLeft] = useState(IDLE_MS);
+  const [view, setView] = useState<'terminal' | 'logs'>('terminal');
 
   const statusRef = useRef<ConnStatus>('offline');
   const remoteEchoRef = useRef(true);
@@ -209,13 +212,13 @@ export const OltTelnetTerminal: React.FC<Props> = ({ active, oltConfigs }) => {
 
   // Saat tab tampil kembali: ukur ulang & fokuskan keyboard ke terminal.
   useEffect(() => {
-    if (!active || !ticket) return;
+    if (!active || !ticket || view !== 'terminal') return;
     const id = requestAnimationFrame(() => {
       doFit();
       termRef.current?.focus();
     });
     return () => cancelAnimationFrame(id);
-  }, [active, ticket, doFit]);
+  }, [active, ticket, view, doFit]);
 
   // ---- Batas idle 3 menit (tetap berjalan walau pengguna pindah menu) ----
   useEffect(() => {
@@ -334,7 +337,7 @@ export const OltTelnetTerminal: React.FC<Props> = ({ active, oltConfigs }) => {
       if (ev.code === 4003) {
         lock(lastErrorRef.current || 'Verifikasi terminal tidak berlaku lagi. Masukkan ulang login aplikasi.');
       } else if (ev.reason === 'idle') {
-        lock('Sesi Telnet diputus otomatis oleh server karena 3 menit tanpa aktivitas.');
+        termRef.current?.writeln('\x1b[33m[Sesi Telnet diputus otomatis: 3 menit tanpa ketikan di terminal]\x1b[0m\r\n');
       } else {
         termRef.current?.writeln('\r\n\x1b[33m[SESI TERMINAL DITUTUP]\x1b[0m\r\n');
       }
@@ -436,9 +439,43 @@ export const OltTelnetTerminal: React.FC<Props> = ({ active, oltConfigs }) => {
         </div>
       )}
 
-      {/* Terminal: tetap ter-mount (disembunyikan saat terkunci) agar xterm tidak dibuat ulang */}
+      {ticket && (
+        <div className="flex items-center gap-1 p-1 w-fit bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg">
+          {(
+            [
+              ['terminal', 'Terminal'],
+              ['logs', 'Log Sesi'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                markActivity();
+                setView(id);
+              }}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 ${
+                view === id
+                  ? 'bg-white dark:bg-zinc-800 text-sky-600 dark:text-sky-400 shadow-2xs'
+                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <span>{label}</span>
+              {id === 'terminal' && connected && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {ticket && view === 'logs' && (
+        <OltTerminalLogs ticket={ticket} visible={active && view === 'logs'} onActivity={markActivity} />
+      )}
+
+      {/* Terminal: tetap ter-mount (disembunyikan saat terkunci / melihat log) agar xterm & sesi tidak hilang */}
       <section
-        className={`olt-terminal rounded-xl border border-zinc-800 bg-[#050505] overflow-hidden flex flex-col ${ticket ? '' : 'hidden'}`}
+        className={`olt-terminal rounded-xl border border-zinc-800 bg-[#050505] overflow-hidden flex flex-col ${
+          ticket && view === 'terminal' ? '' : 'hidden'
+        }`}
       >
         <div className="p-2.5 border-b border-zinc-800 bg-zinc-950 flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-2 mr-auto min-w-0">
@@ -580,7 +617,8 @@ export const OltTelnetTerminal: React.FC<Props> = ({ active, oltConfigs }) => {
         <div className="px-3 py-1.5 border-t border-zinc-800 bg-zinc-950 text-[10px] text-zinc-500 flex items-center gap-1.5">
           <Terminal className="w-3 h-3" />
           <span>
-            Input langsung dari keyboard (Enter, Tab, panah, Ctrl+C, Ctrl+Z). Ctrl+Shift+C salin · Ctrl+V tempel.
+            Input langsung dari keyboard (Enter, Tab, panah, Ctrl+C, Ctrl+Z). Ctrl+Shift+C salin · Ctrl+V tempel. Seluruh
+            isi layar sesi direkam di Log Sesi.
           </span>
         </div>
       </section>

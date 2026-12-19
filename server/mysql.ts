@@ -200,6 +200,51 @@ export async function initMySQLTables(): Promise<void> {
     ) ${TABLE_OPTS};
   `);
 
+  // Log sesi Terminal Telnet OLT: satu baris per koneksi, isi layar disimpan bertahap per potongan (append-only).
+  await p.query(`
+    CREATE TABLE IF NOT EXISTS \`olt_terminal_sessions\` (
+      \`id\` VARCHAR(64) NOT NULL PRIMARY KEY,
+      \`user_id\` VARCHAR(64) NOT NULL,
+      \`username\` VARCHAR(64) NOT NULL,
+      \`olt_id\` VARCHAR(128) NOT NULL,
+      \`olt_host\` VARCHAR(128) NOT NULL,
+      \`port\` INT NOT NULL,
+      \`protocol\` VARCHAR(16) NOT NULL,
+      \`source\` VARCHAR(16) NOT NULL DEFAULT 'terminal',
+      \`client_ip\` VARCHAR(64) NULL,
+      \`started_at\` VARCHAR(64) NOT NULL,
+      \`connected\` TINYINT(1) NOT NULL DEFAULT 0,
+      \`ended_at\` VARCHAR(64) NULL,
+      \`end_reason\` VARCHAR(255) NULL,
+      \`bytes\` INT NOT NULL DEFAULT 0,
+      \`truncated\` TINYINT(1) NOT NULL DEFAULT 0,
+      \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      INDEX \`idx_oltterm_started\` (\`started_at\`),
+      INDEX \`idx_oltterm_user\` (\`user_id\`),
+      INDEX \`idx_oltterm_olt\` (\`olt_id\`)
+    ) ${TABLE_OPTS};
+  `);
+  await p.query(`
+    CREATE TABLE IF NOT EXISTS \`olt_terminal_chunks\` (
+      \`session_id\` VARCHAR(64) NOT NULL,
+      \`seq\` INT NOT NULL,
+      \`data\` MEDIUMTEXT NOT NULL,
+      PRIMARY KEY (\`session_id\`, \`seq\`)
+    ) ${TABLE_OPTS};
+  `);
+
+  // Migrasi aman: kolom sumber log terminal (tabel dari versi sebelumnya belum punya).
+  const [srcCol] = await p.query(
+    `SELECT COUNT(*) AS n FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'olt_terminal_sessions' AND COLUMN_NAME = 'source'`
+  );
+  if (Number((srcCol as any[])[0]?.n || 0) === 0) {
+    await p.query(
+      "ALTER TABLE `olt_terminal_sessions` ADD COLUMN `source` VARCHAR(16) NOT NULL DEFAULT 'terminal' AFTER `protocol`"
+    );
+    logger.info('Migrasi skema: kolom olt_terminal_sessions.source ditambahkan');
+  }
+
   // Migrasi aman: kolom passwordHash lama VARCHAR(128) -> 255 (hash scrypt lebih panjang dari SHA-256).
   const [cols] = await p.query(
     `SELECT CHARACTER_MAXIMUM_LENGTH AS len FROM information_schema.COLUMNS
@@ -216,7 +261,16 @@ export async function initMySQLTables(): Promise<void> {
  *  Status database (halaman Pengaturan > Status Database)
  * ------------------------------------------------------------------ */
 
-export const APP_TABLES = ['users', 'routers', 'audit_logs', 'recent_events', 'demo_data', 'olt_data'] as const;
+export const APP_TABLES = [
+  'users',
+  'routers',
+  'audit_logs',
+  'recent_events',
+  'demo_data',
+  'olt_data',
+  'olt_terminal_sessions',
+  'olt_terminal_chunks',
+] as const;
 
 export interface DatabaseStatus {
   connected: boolean;

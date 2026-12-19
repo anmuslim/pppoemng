@@ -97,3 +97,34 @@ CREATE TABLE IF NOT EXISTS `olt_data` (
   `v` LONGTEXT NOT NULL,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Log sesi Terminal Telnet OLT (menu Aktivasi OLT > Terminal Telnet): siapa login ke OLT mana, kapan,
+-- dan seluruh isi layar terminal selama sesi (disimpan per potongan di olt_terminal_chunks, urut seq).
+CREATE TABLE IF NOT EXISTS `olt_terminal_sessions` (
+  `id` VARCHAR(64) NOT NULL PRIMARY KEY,
+  `user_id` VARCHAR(64) NOT NULL,
+  `username` VARCHAR(64) NOT NULL,
+  `olt_id` VARCHAR(128) NOT NULL,
+  `olt_host` VARCHAR(128) NOT NULL,
+  `port` INT NOT NULL,
+  `protocol` VARCHAR(16) NOT NULL,
+  `source` VARCHAR(16) NOT NULL DEFAULT 'terminal', -- 'terminal' (tab Terminal Telnet) / 'generator' (Live Terminal)
+  `client_ip` VARCHAR(64) NULL,
+  `started_at` VARCHAR(64) NOT NULL,
+  `connected` TINYINT(1) NOT NULL DEFAULT 0,
+  `ended_at` VARCHAR(64) NULL,
+  `end_reason` VARCHAR(255) NULL,
+  `bytes` INT NOT NULL DEFAULT 0,
+  `truncated` TINYINT(1) NOT NULL DEFAULT 0,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX `idx_oltterm_started` (`started_at`),
+  INDEX `idx_oltterm_user` (`user_id`),
+  INDEX `idx_oltterm_olt` (`olt_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `olt_terminal_chunks` (
+  `session_id` VARCHAR(64) NOT NULL,
+  `seq` INT NOT NULL,
+  `data` MEDIUMTEXT NOT NULL,
+  PRIMARY KEY (`session_id`, `seq`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

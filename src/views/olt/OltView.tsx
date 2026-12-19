@@ -1237,6 +1237,12 @@ export const OltView: React.FC = () => {
                             <Server className="w-2.5 h-2.5" />
                             <span>Direct</span>
                           </span>
+                          <span
+                            title="Setiap sesi terminal (siapa, OLT, waktu & seluruh isi layar) direkam. Lihat di tab Terminal Telnet > Log Sesi."
+                            className="text-[10px] px-1.5 py-0.5 rounded-md font-semibold bg-rose-950/60 text-rose-300 border border-rose-900/60"
+                          >
+                            ● Direkam
+                          </span>
                         </div>
                       </div>
 

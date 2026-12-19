@@ -216,6 +216,24 @@ test('terminal WS: hanya OLT terdaftar, host diambil dari server; auto-login mem
   const log = storage.getAuditLogs().find((l: any) => l.action === 'CONNECT' && l.targetName === 'OLT-TEST');
   assert.ok(log, 'koneksi terminal tercatat di audit log');
   ws.close();
+
+  // Sesi Live Terminal Generator ikut direkam (sumber 'generator'); kredensial auto-login tidak direkam.
+  const ticket = (await call('POST', '/api/olt/terminal/unlock', { username: 'teknisi1', password: 'Teknisi12345' }, techToken)).json.data
+    .ticket;
+  const h = { Authorization: `Bearer ${techToken}`, 'X-Terminal-Ticket': ticket };
+  let item: any;
+  const until = Date.now() + 5000;
+  while (Date.now() < until && !item) {
+    const r = (await (await fetch(`${base}/api/olt/terminal/sessions?source=generator`, { headers: h })).json()) as any;
+    item = r.data.items.find((x: any) => x.oltId === 'OLT-TEST' && x.endedAt);
+    if (!item) await new Promise((r) => setTimeout(r, 100));
+  }
+  assert.ok(item, 'sesi generator tercatat');
+  assert.equal(item.source, 'generator');
+  const det = (await (await fetch(`${base}/api/olt/terminal/sessions/${item.id}`, { headers: h })).json()) as any;
+  assert.ok(det.data.transcript.includes('Username:'), det.data.transcript);
+  assert.ok(det.data.transcript.includes('>> show gpon onu state'), 'perintah yang dikirim ikut terekam');
+  assert.ok(!det.data.transcript.includes('RahasiaOLT!'), 'password auto-login tidak terekam');
 });
 
 test('buka kunci Terminal Telnet: wajib login aplikasi akun sendiri; tiket bukan token login', async () => {
@@ -266,6 +284,36 @@ test('terminal WS interaktif: tanpa tiket ditolak (4003); dengan tiket Telnet pe
     assert.ok(buf.includes(Buffer.from([255, 250, 31, 0, 120, 0, 40, 255, 240])), 'mengirim ukuran jendela 120x40');
     assert.ok(buf.includes(Buffer.from('admin\r\n')), 'Enter dikirim sebagai CR LF');
     ws.close();
+
+    // Log sesi: tercatat siapa/OLT mana, dan isi layar tersimpan.
+    const headers = (t: string, tk: string) => ({ Authorization: `Bearer ${t}`, 'X-Terminal-Ticket': tk });
+    assert.equal((await call('GET', '/api/olt/terminal/sessions', undefined, techToken)).status, 403, 'tanpa tiket ditolak');
+    let item: any;
+    const until = Date.now() + 5000;
+    while (Date.now() < until) {
+      const r = await fetch(`${base}/api/olt/terminal/sessions?source=terminal`, { headers: headers(techToken, ticket) });
+      item = ((await r.json()) as any).data.items.find((x: any) => x.oltId === 'OLT-TEST' && x.endedAt);
+      if (item) break;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    assert.ok(item, 'sesi tercatat & ditutup');
+    assert.equal(item.username, 'teknisi1');
+    assert.equal(item.connected, true);
+    assert.equal(item.port, fakePort);
+    assert.equal(item.source, 'terminal');
+    const det = (await (await fetch(`${base}/api/olt/terminal/sessions/${item.id}`, { headers: headers(techToken, ticket) })).json()) as any;
+    assert.ok(det.data.transcript.includes('Username:'), det.data.transcript);
+    assert.ok(det.data.transcript.includes('TELNET TERHUBUNG'), 'pesan status ikut terekam');
+
+    // Admin (Pengaturan OLT) melihat sesi pengguna lain; pengguna tanpa hak itu hanya miliknya.
+    const adminTicket = (await call('POST', '/api/olt/terminal/unlock', { username: 'admin', password: 'AdminPass123' }, adminToken)).json
+      .data.ticket;
+    const adminList = (await (await fetch(`${base}/api/olt/terminal/sessions`, { headers: headers(adminToken, adminTicket) })).json()) as any;
+    assert.equal(adminList.data.canSeeAll, true);
+    assert.ok(adminList.data.items.some((x: any) => x.id === item.id));
+    const techList = (await (await fetch(`${base}/api/olt/terminal/sessions`, { headers: headers(techToken, ticket) })).json()) as any;
+    assert.equal(techList.data.canSeeAll, false);
+    assert.ok(techList.data.items.every((x: any) => x.username === 'teknisi1'));
   } finally {
     await new Promise((r) => fake.close(r));
   }

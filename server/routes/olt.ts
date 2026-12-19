@@ -1,6 +1,14 @@
 import { Router, Response } from 'express';
 import net from 'net';
-import { AuthenticatedRequest, hasMenu, generateTerminalTicket, TERMINAL_TICKET_TTL_SEC } from '../auth.js';
+import {
+  AuthenticatedRequest,
+  hasMenu,
+  generateTerminalTicket,
+  verifyTerminalTicket,
+  TERMINAL_TICKET_TTL_SEC,
+} from '../auth.js';
+import { getMySQLPool } from '../mysql.js';
+import { isLiveSession, flushLiveSession } from '../olt/sessionLog.js';
 import { storage } from '../storage.js';
 import { badRequest, forbidden, notFound, HttpError, unauthorized } from '../errors.js';
 import { verifyPassword, burnPasswordCheck, MAX_PASSWORD_LENGTH } from '../crypto.js';
@@ -197,6 +205,97 @@ router.post(
     }
     loginGuard.success(ip, self);
     res.json({ success: true, data: { ticket: generateTerminalTicket(user), expiresInSec: TERMINAL_TICKET_TTL_SEC } });
+  })
+);
+
+/* ------------------------------------------------------------------ *
+ *  Log sesi Terminal Telnet.
+ *  Hanya bisa dibuka dari tab Terminal Telnet yang sudah dibuka kuncinya (header X-Terminal-Ticket).
+ *  Superadmin & pengguna "Pengaturan OLT" melihat semua sesi; pengguna lain hanya sesi miliknya.
+ * ------------------------------------------------------------------ */
+function requireTerminalTicket(req: AuthenticatedRequest) {
+  if (!hasMenu(req.user, 'olt')) throw forbidden('Anda tidak memiliki akses ke terminal OLT.');
+  if (!verifyTerminalTicket(req.headers['x-terminal-ticket'], req.user!.userId)) {
+    throw forbidden('Buka kunci Terminal Telnet terlebih dahulu (masukkan ulang login aplikasi).');
+  }
+}
+
+const sessionRow = (r: any) => ({
+  id: r.id,
+  userId: r.user_id,
+  username: r.username,
+  oltId: r.olt_id,
+  host: r.olt_host,
+  port: Number(r.port),
+  protocol: r.protocol,
+  source: r.source === 'generator' ? 'generator' : 'terminal',
+  clientIp: r.client_ip || '',
+  startedAt: r.started_at,
+  endedAt: r.ended_at || null,
+  endReason: r.end_reason || null,
+  connected: Boolean(r.connected),
+  bytes: Number(r.bytes) || 0,
+  truncated: Boolean(r.truncated),
+  active: isLiveSession(r.id),
+});
+
+router.get(
+  '/terminal/sessions',
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    requireTerminalTicket(req);
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
+    const offset = Math.max(0, Math.min(1_000_000, Number(req.query.offset) || 0));
+    const q = String(req.query.q || '').trim().slice(0, 64);
+    const where: string[] = [];
+    const params: unknown[] = [];
+    if (!canEdit(req)) {
+      where.push('user_id = ?');
+      params.push(req.user!.userId);
+    }
+    const source = String(req.query.source || '');
+    if (source === 'terminal' || source === 'generator') {
+      where.push('source = ?');
+      params.push(source);
+    }
+    if (q) {
+      where.push('(username LIKE ? OR olt_id LIKE ? OR olt_host LIKE ?)');
+      const like = `%${q.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
+      params.push(like, like, like);
+    }
+    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+    const pool = getMySQLPool();
+    const [[count]]: any = await pool.query(`SELECT COUNT(*) AS n FROM olt_terminal_sessions ${whereSql}`, params);
+    const [rows] = await pool.query(
+      `SELECT * FROM olt_terminal_sessions ${whereSql} ORDER BY started_at DESC LIMIT ? OFFSET ?`,
+      [...params, limit, offset]
+    );
+    res.json({
+      success: true,
+      data: { items: (rows as any[]).map(sessionRow), total: Number(count?.n) || 0, canSeeAll: canEdit(req) },
+    });
+  })
+);
+
+router.get(
+  '/terminal/sessions/:id',
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    requireTerminalTicket(req);
+    const id = String(req.params.id || '').slice(0, 64);
+    const pool = getMySQLPool();
+    const [rows] = await pool.query('SELECT * FROM olt_terminal_sessions WHERE id = ?', [id]);
+    const row = (rows as any[])[0];
+    if (!row || (!canEdit(req) && row.user_id !== req.user!.userId)) throw notFound('Log sesi tidak ditemukan.');
+    // Sesi yang masih berjalan: tulis dulu isi layar yang masih di buffer agar detail selalu terbaru.
+    await flushLiveSession(id);
+    const [chunks] = await pool.query('SELECT data FROM olt_terminal_chunks WHERE session_id = ? ORDER BY seq', [id]);
+    const [fresh] = await pool.query('SELECT * FROM olt_terminal_sessions WHERE id = ?', [id]);
+    res.json({
+      success: true,
+      data: {
+        ...sessionRow((fresh as any[])[0] || row),
+        transcript: (chunks as any[]).map((c) => c.data).join(''),
+      },
+    });
   })
 );
 

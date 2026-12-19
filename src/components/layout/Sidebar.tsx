@@ -342,7 +342,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       {/* Desktop sidebar */}
       <aside
-        className={`hidden lg:block shrink-0 bg-white dark:bg-zinc-900 border-r border-slate-200 dark:border-zinc-800 h-[calc(100vh-3.5rem)] sticky top-14 overflow-y-auto transition-[width] duration-200 ${
+        className={`hidden lg:block shrink-0 bg-white dark:bg-zinc-900 border-r border-slate-200 dark:border-zinc-800 h-full overflow-y-auto transition-[width] duration-200 ${
           isCollapsed ? 'w-16' : 'w-60'
         }`}
       >

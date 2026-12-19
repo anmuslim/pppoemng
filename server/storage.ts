@@ -1,4 +1,5 @@
 import type { Pool } from 'mysql2/promise';
+import { pruneTerminalLogs } from './olt/sessionLog.js';
 import { RouterConfig } from './drivers/types.js';
 import { config } from './config.js';
 import { logger } from './logger.js';
@@ -502,6 +503,7 @@ class StorageManager {
         if (((res as any).affectedRows || 0) < 5000) break;
       }
     });
+    await pruneTerminalLogs().catch((e) => logger.warn('Pruning log terminal OLT gagal', { message: e?.message }));
   }
 
   /* ------------------------------ routers ------------------------------ */

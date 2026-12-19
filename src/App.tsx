@@ -81,7 +81,9 @@ const MainLayout: React.FC = () => {
 
   return (
     <RouterProvider>
-      <div className="min-h-dvh bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 flex flex-col font-sans transition-colors">
+      {/* Tinggi tetap = layar: hanya area konten yang menggulir, header & sidebar diam
+          (sebelumnya seluruh halaman menggulir sehingga sidebar ikut bergeser saat tinggi konten berubah). */}
+      <div className="h-dvh overflow-hidden bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 flex flex-col font-sans transition-colors">
         <Header onToggleMobileMenu={() => setMobileMenuOpen((prev) => !prev)} />
 
         {/* Global Menu Loading Progress Bar */}
@@ -98,7 +100,7 @@ const MainLayout: React.FC = () => {
         <DbStatusBanner />
         <PasswordWarningBanner />
 
-        <div className="flex-1 flex overflow-hidden">
+        <div className="flex-1 min-h-0 flex overflow-hidden">
           <Sidebar
             currentTab={currentTab}
             onSelectTab={handleSelectTab}
@@ -106,7 +108,9 @@ const MainLayout: React.FC = () => {
             onCloseMobile={() => setMobileMenuOpen(false)}
           />
 
-          <main className="flex-1 min-w-0 p-3 sm:p-6 lg:p-8 overflow-y-auto max-w-[1600px] w-full mx-auto">
+          {/* scrollbar-gutter: ruang scrollbar selalu disediakan -> lebar konten tidak meloncat saat scrollbar muncul/hilang */}
+          <main className="flex-1 min-w-0 overflow-y-auto [scrollbar-gutter:stable]">
+          <div className="p-3 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto">
             {/* key=currentTab: error boundary di-reset saat pindah halaman. Menu yang tidak diizinkan tidak dirender
                 (tidak memicu request yang pasti ditolak server). */}
             <ErrorBoundary key={currentTab}>
@@ -144,6 +148,7 @@ const MainLayout: React.FC = () => {
                 </ErrorBoundary>
               </div>
             )}
+          </div>
           </main>
         </div>
       </div>

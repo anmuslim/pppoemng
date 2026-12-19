@@ -67,6 +67,9 @@ export const config = {
   auditRetentionDays: int('AUDIT_RETENTION_DAYS', 180, 1, 3650),
   eventRetentionDays: int('EVENT_RETENTION_DAYS', 30, 1, 3650),
   auditCacheSize: int('AUDIT_CACHE_SIZE', 1000, 100, 20000),
+  /** Log sesi Terminal Telnet OLT: lama simpan (hari) & batas isi layar per sesi (KB). */
+  oltTerminalLogDays: int('OLT_TERMINAL_LOG_DAYS', 90, 1, 3650),
+  oltTerminalLogMaxKb: int('OLT_TERMINAL_LOG_MAX_KB', 5120, 64, 102400),
 
   loginMaxFailuresPerIp: int('LOGIN_MAX_FAILURES_PER_IP', 8, 1, 1000),
   loginMaxFailuresPerUser: int('LOGIN_MAX_FAILURES_PER_USER', 20, 1, 1000),

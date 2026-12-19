@@ -4,6 +4,8 @@
 
 ### Fitur baru
 - **Tab "Terminal Telnet"** di menu Aktivasi OLT: terminal CLI interaktif penuh, input langsung dari keyboard seperti telnet/PuTTY (Enter, Tab, panah, Ctrl+C/Ctrl+Z, tempel). Negosiasi Telnet lengkap (remote echo, SGA, ukuran jendela NAWS, TTYPE), ukuran terminal mengikuti layar; SSH juga tersedia.
+- **Log sesi Terminal Telnet** (tab Terminal Telnet → *Log Sesi*): setiap koneksi ke OLT tercatat (pengguna, IP, OLT, protokol/port, mulai, selesai, durasi, alasan selesai, berhasil/gagal) beserta **seluruh isi layar terminal** selama sesi. Klik baris untuk memutar ulang isi layar (warna tetap), salin, atau unduh `.txt`; sesi yang masih berjalan bisa dilihat langsung. Superadmin & pengguna *Pengaturan OLT* melihat semua sesi, pengguna lain hanya sesinya sendiri. Tabel baru `olt_terminal_sessions` & `olt_terminal_chunks` (dibuat otomatis). Pengaturan: `OLT_TERMINAL_LOG_DAYS` (bawaan 90 hari), `OLT_TERMINAL_LOG_MAX_KB` (bawaan 5120 KB per sesi). Ketikan password tidak terekam (OLT tidak menampilkannya), dan kredensial dari tombol *Login OLT* tidak pernah direkam.
+- **Live Terminal di Generator ikut direkam** ke Log Sesi yang sama (kolom *Sumber*: Terminal Telnet / Generator, bisa difilter), termasuk baris `>> perintah` dari Kirim Script & shortcut. Bilah terminal Generator menampilkan tanda **● Direkam**. Kolom baru `olt_terminal_sessions.source` ditambahkan otomatis pada tabel lama.
 - Membuka tab ini **wajib memasukkan ulang login aplikasi** (akun yang sedang login). Server memberi tiket (`POST /api/olt/terminal/unlock`) yang diwajibkan WebSocket mode `interactive`; salah password ikut dibatasi seperti login.
 
 ### Perubahan

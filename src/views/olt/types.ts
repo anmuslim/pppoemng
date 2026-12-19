@@ -45,3 +45,27 @@ export interface ScriptData {
   vlanLines: string;
   [key: string]: any;
 }
+
+/** Satu log sesi Terminal Telnet (koneksi ke OLT dari tab Terminal Telnet). */
+export interface OltTerminalSession {
+  id: string;
+  userId: string;
+  username: string;
+  oltId: string;
+  host: string;
+  port: number;
+  protocol: string;
+  /** 'terminal' = tab Terminal Telnet, 'generator' = Live Terminal di Generator. */
+  source: 'terminal' | 'generator';
+  clientIp: string;
+  startedAt: string;
+  endedAt: string | null;
+  endReason: string | null;
+  /** true bila koneksi ke OLT sempat berhasil. */
+  connected: boolean;
+  /** Jumlah karakter isi layar yang terekam. */
+  bytes: number;
+  truncated: boolean;
+  /** Sesi masih berjalan. */
+  active: boolean;
+}

@@ -9,6 +9,7 @@ import { storage } from '../storage.js';
 import { logger } from '../logger.js';
 import { config } from '../config.js';
 import { oltStore, oltHost } from './store.js';
+import { TerminalRecorder } from './sessionLog.js';
 
 /* ------------------------------------------------------------------ *
  *  Terminal OLT (Telnet / SSH) lewat WebSocket: /ws/olt-terminal
@@ -28,6 +29,11 @@ import { oltStore, oltHost } from './store.js';
  *                           (pengguna memasukkan ulang login aplikasi).
  *
  *  Sesi diputus otomatis setelah 3 menit tanpa aksi pengguna (input/connect/autologin).
+ *
+ *  Kedua mode direkam: setiap koneksi ke OLT menjadi satu log sesi (siapa, OLT, waktu, alasan selesai,
+ *  sumber 'terminal' / 'generator') beserta seluruh teks yang tampil di layar terminal (lihat sessionLog.ts).
+ *  Mode 'script' juga merekam yang digambar browser sendiri: Enter, ketikan di prompt username,
+ *  dan baris ">> perintah" dari Kirim Script / shortcut.
  *
  *  Keamanan:
  *    - Wajib token login PPPoE Manager + hak menu 'olt'.
@@ -232,6 +238,14 @@ export class TelnetCodec {
   }
 }
 
+/** Echo lokal (sama seperti di browser) untuk merekam ketikan bila OLT tidak meng-echo sendiri. */
+const localEchoText = (d: string) =>
+  d
+    .replace(/\x7f/g, '\b \b')
+    .replace(/\r/g, '\r\n')
+    .replace(/\x1b\[[0-9;]*[A-Za-z~]/g, '')
+    .replace(/[\x00-\x07\x0b\x0c\x0e-\x1f]/g, '');
+
 const clampInt = (v: unknown, min: number, max: number, def: number) => {
   const n = Math.floor(Number(v));
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def;
@@ -256,6 +270,11 @@ class TerminalSession {
   private mode: 'script' | 'interactive' = 'script';
   private cols = 100;
   private rows = 30;
+  private recorder?: TerminalRecorder;
+  /** Alasan penutupan WebSocket (dipakai sebagai alasan akhir log sesi). */
+  private closeReason = '';
+  /** Ekor keluaran terakhir: mendeteksi prompt password agar ketikan password tidak ikut direkam. */
+  private outputTail = '';
 
   constructor(private ws: WebSocket, private ip: string) {
     this.authTimer = setTimeout(() => this.fail('Autentikasi terminal tidak diterima.'), AUTH_TIMEOUT_MS);
@@ -264,8 +283,49 @@ class TerminalSession {
     ws.on('error', () => this.cleanup());
   }
 
-  private send(obj: unknown) {
+  private send(obj: any) {
+    this.record(obj);
     if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(obj));
+  }
+
+  /** Rekam semua yang tampil di layar + status koneksi ke log sesi. */
+  private record(obj: any) {
+    const rec = this.recorder;
+    if (!rec) return;
+    if ((obj.type === 'data' || obj.type === 'status') && typeof obj.data === 'string') {
+      this.recordText(obj.data);
+    } else if (obj.type === 'connection_status') {
+      if (obj.connected) rec.markConnected();
+      else {
+        // Ditunda sesaat agar pesan status/tips yang dikirim tepat setelahnya ikut terekam.
+        const reason = obj.error ? `Gagal / terputus: ${obj.error}` : 'Koneksi ditutup oleh OLT / jaringan';
+        setImmediate(() => this.endRecording(reason, rec));
+      }
+    }
+  }
+
+  private recordText(text: string) {
+    if (!this.recorder || !text) return;
+    // Terminal Generator memakai convertEol (LF saja = baris baru); samakan agar pemutaran ulang rapi.
+    const shown = this.mode === 'script' ? text.replace(/\r?\n/g, '\r\n') : text;
+    this.recorder.append(shown);
+    this.outputTail = (this.outputTail + shown).slice(-200);
+  }
+
+  /** Mode 'script': tiru yang digambar browser Generator sendiri untuk input pengguna. */
+  private recordScriptInput(data: string) {
+    if (data === '\r') this.recordText('\r\n');
+    else if (data.length > 1 && data.endsWith('\r') && !data.slice(0, -1).includes('\r')) {
+      // Satu baris dari Kirim Script / shortcut (browser menampilkan ">> baris").
+      this.recordText(`\x1b[1;36m>> ${data.slice(0, -1)}\x1b[0m\r\n`);
+    } else if (this.state === 'USERNAME') this.recordText(data);
+  }
+
+  private endRecording(reason: string, only?: TerminalRecorder) {
+    const rec = this.recorder;
+    if (!rec || (only && rec !== only)) return;
+    this.recorder = undefined;
+    void rec.end(reason);
   }
 
   private status(text: string) {
@@ -282,6 +342,7 @@ class TerminalSession {
     if (this.idleTimer) clearTimeout(this.idleTimer);
     this.idleTimer = setTimeout(() => {
       this.status('\r\n\x1b[33m[SESI DITUTUP: tidak ada aktivitas 3 menit]\x1b[0m\r\n');
+      this.closeReason = 'Diputus otomatis: 3 menit tanpa aktivitas';
       this.ws.close(1000, 'idle');
     }, IDLE_TIMEOUT_MS);
     this.idleTimer.unref();
@@ -349,9 +410,16 @@ class TerminalSession {
     else r.stream?.setWindow(this.rows, this.cols, 0, 0);
   }
 
-  private write(data: string) {
+  private write(data: string, record = true) {
     const r = this.remote;
     if (!r) return;
+    // OLT tanpa remote echo: ketikan tampil lewat echo lokal browser -> ikut direkam (kecuali di prompt password).
+    if (record && this.recorder) {
+      if (this.mode === 'script') this.recordScriptInput(data);
+      else if (r.kind === 'telnet' && r.codec && !r.codec.remoteEcho && !PATTERNS.PASSWORD.test(this.outputTail)) {
+        this.recordText(localEchoText(data));
+      }
+    }
     if (r.kind === 'telnet') {
       if (!r.socket.destroyed) r.socket.write(r.codec ? r.codec.encode(data) : data);
     } else r.stream?.write(data);
@@ -362,9 +430,9 @@ class TerminalSession {
     const user = (typeof msg.user === 'string' && msg.user) || this.creds.user || 'admin';
     const password = (typeof msg.password === 'string' && msg.password) || this.creds.password;
     this.status(`\r\n\x1b[1;33m[AUTO LOGIN: Mengirim kredensial ${user}]...\x1b[0m\r\n`);
-    this.write(user + '\r');
+    this.write(user + '\r', false);
     if (password) {
-      setTimeout(() => this.write(password + '\r'), 500).unref();
+      setTimeout(() => this.write(password + '\r', false), 500).unref();
     }
   }
 
@@ -421,6 +489,18 @@ class TerminalSession {
     }
 
     this.disconnectRemote();
+    this.endRecording('Pengguna membuka koneksi baru');
+    this.outputTail = '';
+    this.recorder = new TerminalRecorder({
+      userId: this.user!.userId,
+      username: this.user!.username,
+      oltId,
+      host,
+      port,
+      protocol,
+      clientIp: this.ip,
+      source: this.mode === 'interactive' ? 'terminal' : 'generator',
+    });
     this.oltId = oltId;
     this.state = 'NORMAL';
     this.status(`\r\n\x1b[1;36m[MENGHUBUNGKAN KE OLT ${oltId} ${host}:${port} VIA ${protocol.toUpperCase()}...]\x1b[0m\r\n`);
@@ -543,6 +623,7 @@ class TerminalSession {
   }
 
   public close() {
+    this.closeReason = 'Server dihentikan';
     this.ws.close(1001, 'server shutdown');
   }
 
@@ -550,6 +631,7 @@ class TerminalSession {
     if (this.authTimer) clearTimeout(this.authTimer);
     if (this.idleTimer) clearTimeout(this.idleTimer);
     this.disconnectRemote();
+    this.endRecording(this.closeReason || 'Ditutup pengguna (disconnect / kunci / tutup halaman)');
     if (this.counted && this.user) {
       this.counted = false;
       totalSessions = Math.max(0, totalSessions - 1);
