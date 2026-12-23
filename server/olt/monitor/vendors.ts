@@ -109,6 +109,8 @@ interface PollCtx {
   optical: boolean;
   /** Baca kolom deskriptif yang mahal (nama/tipe ONU VSOL GPON)? */
   details: boolean;
+  /** Batas waktu polling (epoch ms): pembacaan panjang berhenti sebelumnya agar hasil parsial tetap terkirim. */
+  deadline: number;
 }
 /** OID kolom optik: kosong (dilewati walkCols) pada polling ringan. */
 const opt = (ctx: PollCtx, oid: string) => (ctx.optical ? oid : '');
@@ -184,6 +186,121 @@ async function walkCol(
  */
 const serialHosts = new Map<string, number>();
 const isTimeout = (err: unknown) => /timeout|timed out/i.test(String((err as any)?.message || err));
+const isGenErr = (err: unknown) => /GeneralError|genErr/i.test(String((err as any)?.message || err));
+
+const cmpOidKey = (a: string, b: string) => {
+  const x = a.split('.');
+  const y = b.split('.');
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = Number(x[i] ?? -1) - Number(y[i] ?? -1);
+    if (d) return d;
+  }
+  return 0;
+};
+
+/** ONU yang membuat agen gagal (genErr/timeout) saat kolomnya dibaca, per OLT+kolom; dilewati 30 menit. */
+const badRows = new Map<string, Map<string, number>>();
+const BAD_ROW_TTL_MS = 30 * 60_000;
+/** Baris yang dilewati karena timeout (bukan genErr) bisa jadi hanya karena OLT sibuk: diingat lebih singkat. */
+const BAD_ROW_TIMEOUT_TTL_MS = 5 * 60_000;
+
+/**
+ * Walk satu kolom yang tahan ONU bermasalah. Di ZTE C300 (V2.1) ada ONU online yang membuat agen
+ * menjawab GeneralError setelah ±12 detik untuk setiap permintaan yang menyentuh baris Rx-nya; walk biasa
+ * berhenti total di situ sehingga Rx semua ONU kosong. Di sini paket yang gagal dipersempit ke satu baris
+ * (GETBULK 1), baris itu dilewati, lalu walk berlanjut. Baris bermasalah diingat agar polling berikutnya
+ * langsung melompatinya. `rows` = index baris (mis. `ifIndex.onuId`) urut OID, dari kolom lain yang sudah dibaca.
+ */
+async function walkColSkipping(
+  c: SnmpClient,
+  col: string,
+  rows: string[],
+  label: string,
+  warnings: string[],
+  opts: { maxRep?: number; maxBad?: number; budgetMs?: number; deadline?: number; describe?: (row: string) => string } = {}
+): Promise<Map<string, SnmpValue>> {
+  const maxRep = opts.maxRep ?? 25;
+  const maxBad = opts.maxBad ?? 25;
+  const deadline = Math.min(Date.now() + (opts.budgetMs ?? 135_000), opts.deadline ?? Infinity);
+  const cacheKey = `${c.id}|${col}`;
+  const known = badRows.get(cacheKey) || new Map<string, number>();
+  // Nilai negatif = ditandai karena timeout (TTL lebih pendek), positif = karena genErr.
+  for (const [k, at] of known) {
+    if (Date.now() - Math.abs(at) > (at < 0 ? BAD_ROW_TIMEOUT_TTL_MS : BAD_ROW_TTL_MS)) known.delete(k);
+  }
+  badRows.set(cacheKey, known);
+
+  const sorted = [...new Set(rows)].sort(cmpOidKey);
+  const prefix = col + '.';
+  const out = new Map<string, SnmpValue>();
+  // Timeout panjang: agen butuh ±12 detik untuk menjawab genErr; timeout pendek membuat permintaan menumpuk.
+  const s = c.withOptions({ timeoutMs: 15_000, retries: 0 });
+  let cursor = col;
+  let idx = 0; // index `sorted` pertama yang belum terlewati cursor
+  let probe = 0; // sisa baris yang dibaca satu per satu setelah paket gagal
+  let timeoutStrike = ''; // baris yang baru sekali timeout: diulang sekali sebelum dilewati
+  const skipped: string[] = [];
+  const rowOf = (oid: string) => {
+    const suffix = oid.slice(prefix.length);
+    const r = sorted.find((k) => suffix === k || suffix.startsWith(k + '.'));
+    return { suffix, row: r };
+  };
+  try {
+    while (Date.now() < deadline) {
+      while (idx < sorted.length && known.has(sorted[idx])) {
+        // Baris bermasalah yang sudah diketahui: lompati semua sub-index-nya.
+        skipped.push(sorted[idx]);
+        cursor = `${prefix}${sorted[idx]}.4294967295`;
+        idx++;
+      }
+      let rep = probe > 0 ? 1 : maxRep;
+      const nextBad = sorted.findIndex((k, i) => i >= idx && known.has(k));
+      if (nextBad >= idx) rep = Math.max(1, Math.min(rep, nextBad - idx));
+      let vbs: Array<{ oid: string; value: SnmpValue }>;
+      try {
+        vbs = await s.bulkFrom(cursor, rep);
+      } catch (err) {
+        if (!isGenErr(err) && !isTimeout(err)) throw err;
+        if (rep > 1) {
+          probe = maxRep;
+          continue;
+        }
+        const bad = sorted[idx];
+        if (!bad) break;
+        if (!isGenErr(err) && timeoutStrike !== bad) {
+          // Timeout pertama di baris ini: bisa jadi OLT sedang sibuk, ulangi sekali.
+          timeoutStrike = bad;
+          continue;
+        }
+        timeoutStrike = '';
+        known.set(bad, isGenErr(err) ? Date.now() : -Date.now());
+        if (known.size > maxBad) {
+          warnings.push(`${label}: terlalu banyak ONU gagal dibaca (${known.size}), pembacaan dihentikan.`);
+          break;
+        }
+        continue;
+      }
+      const inCol = vbs.filter((v) => v.oid.startsWith(prefix));
+      for (const v of inCol) out.set(v.oid.slice(prefix.length), v.value);
+      if (!inCol.length || inCol.length < vbs.length) break;
+      cursor = inCol[inCol.length - 1].oid;
+      const { suffix, row } = rowOf(cursor);
+      while (idx < sorted.length && cmpOidKey(sorted[idx], row ?? suffix) <= 0) idx++;
+      if (probe > 0) probe = Math.max(0, probe - inCol.length);
+    }
+    if (Date.now() >= deadline) warnings.push(`${label}: dihentikan karena melebihi batas waktu (${out.size} baris terbaca).`);
+  } finally {
+    s.close();
+  }
+  const bads = [...new Set([...skipped, ...known.keys()])];
+  if (bads.length) {
+    warnings.push(
+      `${label}: ${bads.length} ONU dilewati karena OLT gagal membacanya (GeneralError/timeout; dicoba lagi 5–30 menit): ` +
+        `${bads.slice(0, 10).map(opts.describe ?? ((x) => x)).join(', ')}${bads.length > 10 ? ', …' : ''}.`
+    );
+  }
+  return out;
+}
 
 /** Walk beberapa kolom sekaligus (paralel terbatas) — jauh lebih cepat pada agen SNMP yang lambat. */
 type ColSpec = { oid: string; label: string; required?: boolean };
@@ -349,12 +466,11 @@ async function pollZte(
   opts: { ztePhaseBase?: ZtePhaseBase },
   ctx: PollCtx
 ): Promise<OnuRow[]> {
-  const { sn, name, desc, type, phase, rxRaw } = await walkCols(
+  const { sn, name, desc, type, phase } = await walkCols(
     c,
     {
       sn: { oid: ZTE.sn, label: 'SN ONU', required: true },
       phase: { oid: ZTE.phase, label: 'Status ONU' },
-      rxRaw: { oid: opt(ctx, ZTE.rx), label: 'Rx Power ONU' },
       name: { oid: ZTE.name, label: 'Nama ONU' },
       desc: { oid: ZTE.desc, label: 'Deskripsi ONU' },
       type: { oid: ZTE.type, label: 'Tipe ONU' },
@@ -363,17 +479,27 @@ async function pollZte(
     CONCURRENCY
   );
 
+  const keys = new Set<string>([...sn.keys(), ...name.keys(), ...phase.keys()].map((k) => headKey(k, 2)));
+  const ponIdx = [...new Set([...keys].map((k) => k.split('.')[0]))];
+  const ponName = await zteResolvePonNames(c, ponIdx, 'gpon-olt_');
+
+  // Rx dibaca setelah daftar ONU diketahui: walk yang bisa melompati ONU yang membuat agen genErr.
+  const rxRaw = ctx.optical
+    ? await walkColSkipping(c, ZTE.rx, [...keys], 'Rx Power ONU', warnings, {
+        deadline: ctx.deadline,
+        describe: (k) => {
+          const [i, o] = k.split('.');
+          return `${ponName.get(i) || ztePonFromIfIndex(Number(i))}:${o}`;
+        },
+      })
+    : new Map<string, SnmpValue>();
   const rx = new Map<string, number | null>();
   for (const [suffix, v] of rxRaw) {
     rx.set(headKey(suffix, 2), aniLevelToDbm(v));
   }
 
-  const keys = new Set<string>([...sn.keys(), ...name.keys(), ...phase.keys()].map((k) => headKey(k, 2)));
   const phaseVals = [...phase.values()].map(asInt).filter((x): x is number => x !== null);
   const mapPhase = ztePhaseMapper(phaseVals, opts.ztePhaseBase || 'auto');
-
-  const ponIdx = [...new Set([...keys].map((k) => k.split('.')[0]))];
-  const ponName = await zteResolvePonNames(c, ponIdx, 'gpon-olt_');
 
   const rows: OnuRow[] = [];
   for (const k of keys) {
@@ -1262,7 +1388,7 @@ export function summarize(onus: OnuRow[]): Pick<PollResult, 'pons' | 'totals'> {
 export async function pollVendor(
   c: SnmpClient,
   vendor: OltVendor,
-  opts: { ztePhaseBase?: ZtePhaseBase; optical?: boolean; details?: boolean; knownDriver?: OnuDriver } = {}
+  opts: { ztePhaseBase?: ZtePhaseBase; optical?: boolean; details?: boolean; knownDriver?: OnuDriver; deadline?: number } = {}
 ): Promise<PollResult> {
   const started = Date.now();
   const warnings: string[] = [];
@@ -1271,6 +1397,7 @@ export async function pollVendor(
     driver: vendor === 'zte' || vendor === 'zte6' ? vendor : 'none',
     optical,
     details: opts.details ?? optical,
+    deadline: opts.deadline ?? Date.now() + 140_000,
   };
   const known = opts.knownDriver || 'none';
   // Info sistem dibaca bersamaan dengan tabel ONU, kecuali agen yang tidak kuat permintaan paralel (VSOL).

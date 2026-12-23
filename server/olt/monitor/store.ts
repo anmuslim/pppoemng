@@ -191,6 +191,9 @@ const sigHash = (sig: string) => crypto.createHash('sha256').update(sig).digest(
 /** Kolom optik (Rx/Tx/suhu/jarak) dibaca ulang paling cepat tiap N menit; di antaranya polling ringan. */
 const OPTICAL_MS = Math.max(0, Number(process.env.OLT_MONITOR_OPTICAL_MIN ?? 5)) * 60_000;
 
+/** Jeda coba ulang optik bila pembacaan sebelumnya tidak menghasilkan Rx sama sekali. */
+const RETRY_OPTICAL_MS = 60_000;
+
 /** Interval baca ulang kolom deskriptif mahal (nama ONU VSOL GPON). */
 const DETAILS_MS = Math.max(5, Number(process.env.OLT_MONITOR_NAMES_MIN ?? 30)) * 60_000;
 
@@ -240,14 +243,28 @@ function mergeOptical(next: PollResult, prev: PollResult): PollResult {
 async function runPoll(d: MonitorDevice, opts: { ztePhaseBase?: ZtePhaseBase }, prev: PollResult | undefined, full: boolean) {
   const client = new SnmpClient({ host: d.host, port: d.port, community: d.community, version: d.version });
   // Polling pertama (tanpa data lama) sengaja ringan agar daftar ONU cepat tampil; optik menyusul di latar.
+  const sinceOptical = prev?.opticalAt ? Date.now() - Date.parse(prev.opticalAt) : Infinity;
+  // Pembacaan optik terakhir tidak menghasilkan Rx sama sekali padahal ada ONU online (gagal/timeout, atau
+  // snapshot lama dari versi sebelumnya): coba lagi setelah 1 menit, jangan menunggu interval optik penuh.
+  const noRx =
+    !!prev && prev.onus.some((o) => o.status === 'online') && !prev.onus.some((o) => o.rxPower !== null);
   const optical =
-    full || OPTICAL_MS === 0 || (!!prev && (!prev.opticalAt || Date.now() - Date.parse(prev.opticalAt) >= OPTICAL_MS));
+    full ||
+    OPTICAL_MS === 0 ||
+    (!!prev && (sinceOptical >= OPTICAL_MS || (noRx && sinceOptical >= RETRY_OPTICAL_MS)));
   // Kolom deskriptif mahal (nama ONU VSOL GPON): polling pertama, Sinkron, atau bersama optik tiap 30 menit.
   const details =
     !prev || full || (optical && (!prev.detailsAt || Date.now() - Date.parse(prev.detailsAt) >= DETAILS_MS));
   try {
     const res = await withTimeout(
-      pollVendor(client, d.vendor, { ...opts, optical, details, knownDriver: prev?.driver }),
+      // deadline sedikit sebelum batas polling: walk panjang (Rx) berhenti dan hasil parsialnya tetap dipakai.
+      pollVendor(client, d.vendor, {
+        ...opts,
+        optical,
+        details,
+        knownDriver: prev?.driver,
+        deadline: Date.now() + POLL_BUDGET_MS - 10_000,
+      }),
       POLL_BUDGET_MS
     );
     return !prev ? res : optical && res.detailed !== false ? res : mergeOptical(res, prev);

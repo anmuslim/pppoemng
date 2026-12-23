@@ -34,8 +34,10 @@ export class SnmpClient {
   private closed = false;
   /** host:port, untuk mengingat karakter agen SNMP per OLT. */
   readonly id: string;
+  private readonly target: SnmpTarget;
 
   constructor(target: SnmpTarget) {
+    this.target = target;
     this.id = `${target.host}:${target.port ?? 161}`;
     this.session = snmp.createSession(target.host, target.community, {
       port: target.port,
@@ -89,6 +91,24 @@ export class SnmpClient {
         if (!vb || snmp.isVarbindError(vb)) return resolve(null);
         resolve({ oid: vb.oid, value: vb.value ?? null });
       });
+    });
+  }
+
+  /** Sesi baru ke OLT yang sama dengan timeout/retry lain (wajib di-close pemanggil). */
+  withOptions(opts: { timeoutMs?: number; retries?: number }): SnmpClient {
+    return new SnmpClient({ ...this.target, ...opts });
+  }
+
+  /** Satu GETBULK dari `oid` (tanpa walk otomatis). Varbind akhir-MIB dibuang. */
+  bulkFrom(oid: string, maxRepetitions: number): Promise<Array<{ oid: string; value: SnmpValue }>> {
+    return new Promise((resolve, reject) => {
+      const done = (err: any, varbinds: any[]) => {
+        if (err) return reject(normalizeError(err));
+        const flat = (varbinds || []).flat();
+        resolve(flat.filter((vb: any) => vb && !snmp.isVarbindError(vb)).map((vb: any) => ({ oid: vb.oid, value: vb.value ?? null })));
+      };
+      if (this.target.version === '1') this.session.getNext([oid], done);
+      else this.session.getBulk([oid], 0, Math.max(1, maxRepetitions), done);
     });
   }
 
