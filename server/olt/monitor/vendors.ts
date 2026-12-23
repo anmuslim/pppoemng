@@ -93,6 +93,13 @@ export interface PollResult {
   optical: boolean;
   /** Waktu kolom optik terakhir benar-benar dibaca dari OLT. */
   opticalAt: string;
+  /**
+   * false = kolom deskriptif yang mahal & jarang berubah (nama/tipe ONU VSOL GPON) tidak dibaca;
+   * nilainya diambil dari polling sebelumnya. undefined/true = dibaca.
+   */
+  detailed?: boolean;
+  /** Waktu kolom deskriptif terakhir dibaca (kosong = belum di polling ini). */
+  detailsAt?: string;
 }
 
 /** Konteks polling per vendor. */
@@ -100,6 +107,8 @@ interface PollCtx {
   driver: OnuDriver;
   /** Baca kolom optik (Rx/Tx/suhu/jarak)? Kolom ini paling berat; polling ringan melewatinya. */
   optical: boolean;
+  /** Baca kolom deskriptif yang mahal (nama/tipe ONU VSOL GPON)? */
+  details: boolean;
 }
 /** OID kolom optik: kosong (dilewati walkCols) pada polling ringan. */
 const opt = (ctx: PollCtx, oid: string) => (ctx.optical ? oid : '');
@@ -160,7 +169,7 @@ async function walkCol(
       }
     }
     const sec = (Date.now() - started) / 1000;
-    if (sec > 15) warnings.push(`${label}: lambat (${sec.toFixed(0)} detik, ${m.size} baris)`);
+    if (sec > 30) warnings.push(`${label}: lambat (${sec.toFixed(0)} detik, ${m.size} baris)`);
     return m;
   } catch (err: any) {
     if (required) throw err;
@@ -168,6 +177,13 @@ async function walkCol(
     return new Map();
   }
 }
+
+/**
+ * OLT yang ketahuan timeout bila diberi beberapa walk sekaligus (agen SNMP lemah, mis. VSOL V1600G).
+ * Diingat per host: polling berikutnya langsung membaca kolom satu per satu.
+ */
+const serialHosts = new Map<string, number>();
+const isTimeout = (err: unknown) => /timeout|timed out/i.test(String((err as any)?.message || err));
 
 /** Walk beberapa kolom sekaligus (paralel terbatas) — jauh lebih cepat pada agen SNMP yang lambat. */
 type ColSpec = { oid: string; label: string; required?: boolean };
@@ -181,25 +197,54 @@ export async function walkCols<K extends string>(
   const entries = (Object.entries(cols) as Array<[K, ColSpec]>).filter(([, col]) => !!col.oid);
   const out = {} as Record<K, Map<string, SnmpValue>>;
   for (const k of Object.keys(cols) as K[]) out[k] = new Map();
+  const serial = Date.now() - (serialHosts.get(c.id) || 0) < SMALL_PDU_TTL_MS;
+  const conc = serial ? 1 : Math.max(1, Math.min(concurrency, entries.length));
+  const deferred: Array<[K, ColSpec]> = [];
   let next = 0;
   let fatal: unknown = null;
   const worker = async () => {
     while (next < entries.length && !fatal) {
       const [key, col] = entries[next++];
       try {
-        out[key] = await walkCol(c, col.oid, col.label, warnings, !!col.required);
-      } catch (err) {
-        fatal = err;
+        out[key] = await walkCol(c, col.oid, col.label, warnings, true);
+      } catch (err: any) {
+        // Timeout saat paralel: kemungkinan agen kewalahan, ulangi nanti satu per satu.
+        if (conc > 1 && isTimeout(err)) deferred.push([key, col]);
+        else if (col.required) fatal = err;
+        else warnings.push(`${col.label}: ${err?.message || err}`);
       }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(concurrency, entries.length) }, worker));
+  await Promise.all(Array.from({ length: conc }, worker));
   if (fatal) throw fatal;
+  if (deferred.length) {
+    serialHosts.set(c.id, Date.now());
+    smallPduHosts.set(c.id, Date.now());
+    warnings.push('OLT tidak kuat menerima pembacaan SNMP paralel: kolom dibaca berurutan (diingat 6 jam).');
+    let dead = false;
+    for (const [key, col] of deferred.sort((a, b) => entries.indexOf(a) - entries.indexOf(b))) {
+      if (dead) {
+        if (col.required) throw new Error(`${col.label}: SNMP timeout`);
+        warnings.push(`${col.label}: dilewati (OLT tidak merespons)`);
+        continue;
+      }
+      try {
+        out[key] = await walkCol(c, col.oid, col.label, warnings, true);
+      } catch (err: any) {
+        if (col.required) throw err;
+        warnings.push(`${col.label}: ${err?.message || err}`);
+        // OLT benar-benar tidak menjawab: jangan habiskan waktu menunggu timeout kolom lain.
+        if (isTimeout(err)) dead = true;
+      }
+    }
+  }
   return out;
 }
 
-/** Jumlah kolom yang dibaca paralel. ZTE & C-Data kuat; VSOL lebih rentan, tetap 4. */
+/** Jumlah kolom yang dibaca paralel. ZTE & C-Data kuat. */
 const CONCURRENCY = Math.min(8, Math.max(1, Number(process.env.OLT_MONITOR_SNMP_PARALLEL) || 6));
+/** Agen SNMP VSOL (V1600G/V1600D) timeout bila diberi walk paralel: bawaan berurutan. */
+const VSOL_CONCURRENCY = Math.min(8, Math.max(1, Number(process.env.OLT_MONITOR_VSOL_PARALLEL) || 1));
 
 /** Kunci index "a.b.c" pertama n bagian. */
 const headKey = (suffix: string, n: number) => suffix.split('.').slice(0, n).join('.');
@@ -865,36 +910,107 @@ const vsolOptic = (v: SnmpValue | undefined) => {
   return n === null || n === 0 ? null : sane(n);
 };
 
+/**
+ * Jumlah PON VSOL yang dibaca bersamaan. Diukur di V1600G (310 ONU): agen memproses semua permintaan
+ * berurutan, paralel tidak mempercepat (59,6 vs 59,9 dtk) — bawaan 1 agar tidak membebani OLT.
+ */
+const VSOL_PON_PARALLEL = Math.min(8, Math.max(1, Number(process.env.OLT_MONITOR_VSOL_PON_PARALLEL) || 1));
+/** ONU per PDU GET: tiap ONU ±100–350 ms di agen VSOL, jaga di bawah timeout SNMP. */
+const VSOL_GET_BATCH = 4;
+
+/**
+ * GET per ONU, dikelompokkan per PON: PON berbeda dibaca paralel, ONU dalam satu PON berurutan.
+ * Diukur di V1600G: kolom optik dibaca agen langsung dari ONU (±160 ms/ONU/kolom bila di-walk),
+ * tetapi Rx+Tx+suhu satu ONU dalam satu PDU biayanya sama dengan satu kolom — jauh lebih cepat dari walk.
+ */
+async function vsolPerPonGet(
+  c: SnmpClient,
+  items: Array<{ pon: string; oids: string[] }>,
+  warnings: string[],
+  label: string
+): Promise<Map<string, SnmpValue>> {
+  const out = new Map<string, SnmpValue>();
+  const byPon = new Map<string, string[][]>();
+  for (const it of items) {
+    const list = byPon.get(it.pon) || [];
+    list.push(it.oids);
+    byPon.set(it.pon, list);
+  }
+  let failed = 0;
+  const fetch = async (oids: string[], split = true): Promise<void> => {
+    try {
+      for (const [k, v] of await c.get(oids)) out.set(k, v);
+    } catch (err) {
+      // PDU terlalu lama diproses: pecah dua lalu ulangi sekali.
+      if (split && oids.length > 1 && isTimeout(err)) {
+        const mid = Math.ceil(oids.length / 2);
+        await fetch(oids.slice(0, mid), false);
+        await fetch(oids.slice(mid), false);
+      } else failed += oids.length;
+    }
+  };
+  const queues = [...byPon.values()];
+  let next = 0;
+  const worker = async () => {
+    while (next < queues.length) {
+      const q = queues[next++];
+      for (let i = 0; i < q.length; i += VSOL_GET_BATCH) await fetch(q.slice(i, i + VSOL_GET_BATCH).flat());
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(VSOL_PON_PARALLEL, queues.length) }, worker));
+  if (failed) warnings.push(`${label}: ${failed} nilai tidak terbaca (timeout).`);
+  return out;
+}
+
 async function pollVsolGpon(c: SnmpClient, warnings: string[], ctx: PollCtx): Promise<OnuRow[]> {
   // Cek cepat: pohon GPON ada? (1 baris saja, agar OLT EPON tidak menunggu walk penuh.)
   const probe = await c.walk(VSOL_G.status, 1, 1).catch(() => new Map<string, SnmpValue>());
   if (!probe.size) return [];
-  const { status, sn, type, name, rx, tx, temp } = await walkCols(
+  // Status, SN, tipe & nama di-walk (nama ±60 ms/ONU: walk lebih cepat dari GET per ONU).
+  // Optik dibaca per ONU (lihat vsolPerPonGet): ±240 ms/ONU untuk Rx+Tx+suhu, vs ±480 ms bila 3 kolom di-walk.
+  const { status, sn, type, name } = await walkCols(
     c,
     {
       status: { oid: VSOL_G.status, label: 'Status ONU (GPON)' },
-      name: { oid: VSOL_G.name, label: 'Nama ONU' },
       sn: { oid: VSOL_G.sn, label: 'SN ONU' },
-      rx: { oid: opt(ctx, VSOL_G.rx), label: 'Rx Power ONU' },
-      type: { oid: VSOL_G.type, label: 'Tipe ONU' },
-      tx: { oid: opt(ctx, VSOL_G.tx), label: 'Tx Power ONU' },
-      temp: { oid: opt(ctx, VSOL_G.temp), label: 'Suhu ONU' },
+      name: { oid: ctx.details ? VSOL_G.name : '', label: 'Nama ONU' },
+      // Tipe (murah, ±5 dtk) ikut polling optik; polling pertama dibiarkan secepat mungkin.
+      type: { oid: ctx.optical ? VSOL_G.type : '', label: 'Tipe ONU' },
     },
-    warnings
+    warnings,
+    VSOL_CONCURRENCY
   );
   if (!status.size) {
     warnings.push('Status ONU GPON VSOL tidak terbaca (lihat peringatan lain).');
     return [];
   }
+  const keys = [...status.keys()].filter((k) => k.split('.').length === 2);
+  const isOnline = (k: string) => asInt(status.get(k)) === 1;
+
+  let vals = new Map<string, SnmpValue>();
+  const items: Array<{ pon: string; oids: string[] }> = [];
+  for (const k of keys) {
+    const oids: string[] = [];
+    if (ctx.optical && isOnline(k)) oids.push(`${VSOL_G.rx}.${k}`, `${VSOL_G.tx}.${k}`, `${VSOL_G.temp}.${k}`);
+    if (oids.length) items.push({ pon: k.split('.')[0], oids });
+  }
+  if (items.length) vals = await vsolPerPonGet(c, items, warnings, 'Redaman ONU');
+  const val = (col: string, k: string) => vals.get(`${col}.${k}`);
+
+  // Cadangan: agen menolak GET per ONU -> walk kolom seperti biasa.
+  const anyOnline = keys.some(isOnline);
+  if (ctx.optical && anyOnline && !keys.some((k) => val(VSOL_G.rx, k) != null)) {
+    const rx = await walkCol(c, VSOL_G.rx, 'Rx Power ONU', warnings);
+    for (const [k, v] of rx) vals.set(`${VSOL_G.rx}.${k}`, v);
+  }
 
   const rows: OnuRow[] = [];
-  for (const [k, v] of status) {
+  for (const k of keys) {
     const [p, o] = k.split('.');
-    if (o === undefined) continue;
-    const s = asInt(v);
+    const s = asInt(status.get(k));
     const st: OnuStatus = s === 1 ? 'online' : s === 2 ? 'offline' : 'unknown';
     const online = st === 'online';
-    const tRaw = asFloatFromText(temp.get(k));
+    const tRaw = asFloatFromText(val(VSOL_G.temp, k));
     const t = tRaw === null || tRaw === 0 || tRaw < -40 || tRaw > 120 ? null : tRaw;
     const typ = asString(type.get(k));
     rows.push({
@@ -907,8 +1023,8 @@ async function pollVsolGpon(c: SnmpClient, warnings: string[], ctx: PollCtx): Pr
       type: typ && typ !== 'unknown' ? typ : '',
       status: st,
       statusText: online ? 'online' : st === 'offline' ? 'offline' : String(s ?? '-'),
-      rxPower: online ? vsolOptic(rx.get(k)) : null,
-      txPower: online ? vsolOptic(tx.get(k)) : null,
+      rxPower: online ? vsolOptic(val(VSOL_G.rx, k)) : null,
+      txPower: online ? vsolOptic(val(VSOL_G.tx, k)) : null,
       oltRxPower: null,
       temperature: online ? t : null,
       distance: null,
@@ -942,7 +1058,8 @@ async function pollVsol(c: SnmpClient, warnings: string[], ctx: PollCtx, known: 
       tx: { oid: opt(ctx, VSOL.tx), label: 'Tx Power ONU' },
       temp: { oid: opt(ctx, VSOL.temp), label: 'Suhu ONU' },
     },
-    warnings
+    warnings,
+    VSOL_CONCURRENCY
   );
   if (!pon.size && known === 'vsol-epon') {
     // Profil tersimpan ternyata salah (mis. firmware diganti): coba GPON juga.
@@ -1006,7 +1123,8 @@ async function pollVsol(c: SnmpClient, warnings: string[], ctx: PollCtx, known: 
       lStatus: { oid: VSOL.listStatus, label: 'Status ONU' },
       lMac: { oid: VSOL.listMac, label: 'MAC ONU' },
     },
-    warnings
+    warnings,
+    VSOL_CONCURRENCY
   );
   for (const [idx, ponV] of lPon) {
     const p = asInt(ponV) ?? 0;
@@ -1074,14 +1192,21 @@ export function summarize(onus: OnuRow[]): Pick<PollResult, 'pons' | 'totals'> {
 export async function pollVendor(
   c: SnmpClient,
   vendor: OltVendor,
-  opts: { ztePhaseBase?: ZtePhaseBase; optical?: boolean; knownDriver?: OnuDriver } = {}
+  opts: { ztePhaseBase?: ZtePhaseBase; optical?: boolean; details?: boolean; knownDriver?: OnuDriver } = {}
 ): Promise<PollResult> {
   const started = Date.now();
   const warnings: string[] = [];
-  const ctx: PollCtx = { driver: vendor === 'zte' || vendor === 'zte6' ? vendor : 'none', optical: opts.optical !== false };
+  const optical = opts.optical !== false;
+  const ctx: PollCtx = {
+    driver: vendor === 'zte' || vendor === 'zte6' ? vendor : 'none',
+    optical,
+    details: opts.details ?? optical,
+  };
   const known = opts.knownDriver || 'none';
-  // Info sistem dibaca bersamaan dengan tabel ONU (bukan sebelum).
-  const sysP = readSystem(c);
+  // Info sistem dibaca bersamaan dengan tabel ONU, kecuali agen yang tidak kuat permintaan paralel (VSOL).
+  const serialAgent =
+    (vendor === 'vsol' && VSOL_CONCURRENCY === 1) || Date.now() - (serialHosts.get(c.id) || 0) < SMALL_PDU_TTL_MS;
+  const sysP = serialAgent ? Promise.resolve(await readSystem(c)) : readSystem(c);
   sysP.catch(() => undefined);
   let onus: OnuRow[];
   if (vendor === 'zte') onus = await pollZte(c, warnings, opts, ctx);
@@ -1106,7 +1231,11 @@ export async function pollVendor(
     polledAt: new Date().toISOString(),
     durationMs: Date.now() - started,
     optical: ctx.optical,
-    opticalAt: new Date().toISOString(),
+    // Kosong = optik belum dibaca di polling ini (polling ringan menyalin nilai & waktunya dari hasil sebelumnya).
+    opticalAt: ctx.optical ? new Date().toISOString() : '',
+    // Hanya VSOL GPON yang melewati kolom deskriptif; vendor lain selalu membacanya.
+    detailed: ctx.driver === 'vsol-gpon' ? ctx.details : true,
+    detailsAt: ctx.driver !== 'vsol-gpon' || ctx.details ? new Date().toISOString() : '',
   };
 }
 
@@ -1288,7 +1417,8 @@ async function unregVsolEpon(c: SnmpClient, w: string[]): Promise<UnregisteredOn
       timeout: { oid: `${VSOL_AUTOFIND}.4`, label: 'Timeout' },
       loid: { oid: `${VSOL_AUTOFIND}.5`, label: 'LOID' },
     },
-    w
+    w,
+    VSOL_CONCURRENCY
   );
   return [...col.mac].map(([k, v]) => {
     const t = asInt(col.timeout.get(k));

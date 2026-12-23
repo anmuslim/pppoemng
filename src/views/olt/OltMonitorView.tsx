@@ -1501,6 +1501,11 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
                       redaman {fmtAgo(status.opticalAt)}
                     </span>
                   )}
+                  {status && status.optical === false && !status.opticalAt && (
+                    <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                      <Loader2 className="w-3 h-3 animate-spin" /> redaman (Rx/Tx) sedang dibaca...
+                    </span>
+                  )}
                 </div>
               </div>
             </div>

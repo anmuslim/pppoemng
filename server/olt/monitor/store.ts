@@ -191,6 +191,9 @@ const sigHash = (sig: string) => crypto.createHash('sha256').update(sig).digest(
 /** Kolom optik (Rx/Tx/suhu/jarak) dibaca ulang paling cepat tiap N menit; di antaranya polling ringan. */
 const OPTICAL_MS = Math.max(0, Number(process.env.OLT_MONITOR_OPTICAL_MIN ?? 5)) * 60_000;
 
+/** Interval baca ulang kolom deskriptif mahal (nama ONU VSOL GPON). */
+const DETAILS_MS = Math.max(5, Number(process.env.OLT_MONITOR_NAMES_MIN ?? 30)) * 60_000;
+
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return new Promise((resolve, reject) => {
     const t = setTimeout(() => reject(new Error(`Polling SNMP melebihi ${Math.round(ms / 1000)} detik.`)), ms);
@@ -201,15 +204,22 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   });
 }
 
-/** Polling ringan: salin nilai optik dari hasil sebelumnya untuk ONU yang masih online. */
+/**
+ * Polling ringan: salin nilai optik dari hasil sebelumnya untuk ONU yang masih online,
+ * dan kolom deskriptif (nama/tipe) bila polling ini tidak membacanya (VSOL GPON).
+ */
 function mergeOptical(next: PollResult, prev: PollResult): PollResult {
   const old = new Map(prev.onus.map((o) => [o.key, o]));
+  const keepDetails = next.detailed === false;
   const onus = next.onus.map((o) => {
     const p = old.get(o.key);
     if (!p) return o;
     const online = o.status === 'online';
+    // ONU diganti (SN berubah) di index yang sama: jangan warisi nama/tipe lama.
+    const sameOnu = !o.serial || !p.serial || o.serial === p.serial;
     return {
       ...o,
+      ...(keepDetails && sameOnu ? { name: o.name || p.name, type: o.type || p.type, description: o.description || p.description } : {}),
       rxPower: online ? o.rxPower ?? p.rxPower : null,
       txPower: online ? o.txPower ?? p.txPower : null,
       oltRxPower: online ? o.oltRxPower ?? p.oltRxPower : null,
@@ -217,19 +227,30 @@ function mergeOptical(next: PollResult, prev: PollResult): PollResult {
       distance: o.distance ?? p.distance,
     };
   });
-  return { ...next, onus, ...summarize(onus), opticalAt: prev.opticalAt };
+  return {
+    ...next,
+    onus,
+    ...summarize(onus),
+    opticalAt: next.optical ? next.opticalAt : prev.opticalAt,
+    detailed: keepDetails ? prev.detailed !== false : next.detailed,
+    detailsAt: keepDetails ? prev.detailsAt : next.detailsAt,
+  };
 }
 
 async function runPoll(d: MonitorDevice, opts: { ztePhaseBase?: ZtePhaseBase }, prev: PollResult | undefined, full: boolean) {
   const client = new SnmpClient({ host: d.host, port: d.port, community: d.community, version: d.version });
+  // Polling pertama (tanpa data lama) sengaja ringan agar daftar ONU cepat tampil; optik menyusul di latar.
   const optical =
-    full || !prev || !prev.opticalAt || OPTICAL_MS === 0 || Date.now() - Date.parse(prev.opticalAt) >= OPTICAL_MS;
+    full || OPTICAL_MS === 0 || (!!prev && (!prev.opticalAt || Date.now() - Date.parse(prev.opticalAt) >= OPTICAL_MS));
+  // Kolom deskriptif mahal (nama ONU VSOL GPON): polling pertama, Sinkron, atau bersama optik tiap 30 menit.
+  const details =
+    !prev || full || (optical && (!prev.detailsAt || Date.now() - Date.parse(prev.detailsAt) >= DETAILS_MS));
   try {
     const res = await withTimeout(
-      pollVendor(client, d.vendor, { ...opts, optical, knownDriver: prev?.driver }),
+      pollVendor(client, d.vendor, { ...opts, optical, details, knownDriver: prev?.driver }),
       POLL_BUDGET_MS
     );
-    return optical || !prev ? res : mergeOptical(res, prev);
+    return !prev ? res : optical && res.detailed !== false ? res : mergeOptical(res, prev);
   } finally {
     client.close();
   }
@@ -259,7 +280,9 @@ async function loadSnapshot(id: string, sig: string): Promise<PollResult | null>
     const r = (rows as Array<{ sig: string; data: string }>)[0];
     if (!r || r.sig !== sigHash(sig)) return null;
     const res = JSON.parse(r.data) as PollResult;
-    return res && Array.isArray(res.onus) ? { ...res, opticalAt: res.opticalAt || res.polledAt, optical: res.optical ?? true } : null;
+    return res && Array.isArray(res.onus)
+      ? { ...res, opticalAt: res.opticalAt ?? res.polledAt, optical: res.optical ?? true }
+      : null;
   } catch {
     return null;
   }
@@ -278,6 +301,10 @@ function beginPoll(d: MonitorDevice, sig: string, opts: { ztePhaseBase?: ZtePhas
       entry.at = Date.now();
       void recordPoll(d.id, result);
       void saveSnapshot(d.id, sig, result);
+      // Polling pertama yang ringan: langsung lanjut baca optik (Rx/Tx) di latar.
+      // (bukan mode penuh: nama baru saja dibaca, opticalAt kosong membuat optik otomatis dibaca).
+      // Dimulai langsung (bukan setTimeout) agar permintaan berikutnya langsung melihatnya sebagai "sedang berjalan".
+      if (!result.opticalAt && OPTICAL_MS > 0) beginPoll(d, sig, opts, false).catch(() => undefined);
       return result;
     })
     .catch((err: any) => {
@@ -340,7 +367,8 @@ export async function pollDevice(
     }
   }
   const result = await beginPoll(d, sig, opts, force);
-  return { result, cached: false, refreshing: false, refreshError: null };
+  // Optik belum pernah terbaca: pembacaan lanjutan sudah dijadwalkan, beri tahu klien agar memantau.
+  return { result, cached: false, refreshing: !result.opticalAt, refreshError: null };
 }
 
 /** Hasil polling terakhir di cache (tanpa memicu polling). */

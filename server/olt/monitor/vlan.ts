@@ -221,7 +221,7 @@ const vsolReader: Reader = async (c, _deviceId, warnings) => {
       untag: { oid: `${base}.13.2.1.6`, label: 'VLAN untagged per port' },
     },
     w,
-    4
+    1
   );
   if (!m.name.size && !m.pname.size && !m.vtag.size) return null;
   warnings.push(...w);
