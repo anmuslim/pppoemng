@@ -962,6 +962,61 @@ async function vsolPerPonGet(
   return out;
 }
 
+/** VSOL `ponPortTable` (kolom 1 = nomor PON), dipakai untuk mengetahui PON mana saja yang ada. */
+const VSOL_PON_NO = '1.3.6.1.4.1.37950.1.1.5.10.1.2.1.1.1';
+const vsolPonList = new Map<string, { at: number; pons: number[] }>();
+
+async function vsolPonNumbers(c: SnmpClient): Promise<number[]> {
+  const hit = vsolPonList.get(c.id);
+  if (hit && Date.now() - hit.at < 30 * 60_000) return hit.pons;
+  const m = await c.walk(VSOL_PON_NO, 16, 64).catch(() => new Map<string, SnmpValue>());
+  const pons = [...m.values()].map((v) => asInt(v)).filter((n): n is number => n !== null && n >= 1 && n <= 64);
+  vsolPonList.set(c.id, { at: Date.now(), pons });
+  return pons;
+}
+
+/**
+ * Agen V1600GT (index `slot.pon.onu`) menghentikan walk di akhir PON pertama: GETNEXT tidak melompat
+ * dari `0.1.x` ke `0.2.x`, padahal PON berikutnya ada. Walk dilanjutkan per PON untuk PON yang terlewat.
+ * Daftar PON dari `ponPortTable`; bila tidak ada, PON berikutnya dicoba sampai 2 berturut-turut kosong.
+ */
+async function vsolWalkMissingPons(
+  c: SnmpClient,
+  cols: Record<string, { oid: string; map: Map<string, SnmpValue>; label: string }>,
+  warnings: string[]
+): Promise<void> {
+  const status = cols.status.map;
+  const first = status.keys().next().value as string | undefined;
+  if (!first || first.split('.').length !== 3) return;
+  const slot = first.split('.')[0];
+  const seen = new Set([...status.keys()].map((k) => Number(k.split('.')[1])));
+  const walkPon = async (p: number): Promise<boolean> => {
+    let found = false;
+    for (const col of Object.values(cols)) {
+      if (!col.oid) continue;
+      try {
+        const m = await c.walk(`${col.oid}.${slot}.${p}`);
+        for (const [k, v] of m) col.map.set(`${slot}.${p}.${k}`, v);
+        if (col === cols.status) {
+          found = m.size > 0;
+          if (!found) return false;
+        }
+      } catch (err: any) {
+        warnings.push(`${col.label} PON ${p}: ${err?.message || err}`);
+        if (col === cols.status) return false;
+      }
+    }
+    return found;
+  };
+  const listed = await vsolPonNumbers(c);
+  if (listed.length) {
+    for (const p of listed) if (!seen.has(p)) await walkPon(p);
+    return;
+  }
+  let empty = 0;
+  for (let p = Math.max(...seen) + 1; p <= 64 && empty < 2; p++) empty = (await walkPon(p)) ? 0 : empty + 1;
+}
+
 async function pollVsolGpon(c: SnmpClient, warnings: string[], ctx: PollCtx): Promise<OnuRow[]> {
   // Cek cepat: pohon GPON ada? (1 baris saja, agar OLT EPON tidak menunggu walk penuh.)
   const probe = await c.walk(VSOL_G.status, 1, 1).catch(() => new Map<string, SnmpValue>());
@@ -984,7 +1039,19 @@ async function pollVsolGpon(c: SnmpClient, warnings: string[], ctx: PollCtx): Pr
     warnings.push('Status ONU GPON VSOL tidak terbaca (lihat peringatan lain).');
     return [];
   }
-  const keys = [...status.keys()].filter((k) => k.split('.').length === 2);
+  await vsolWalkMissingPons(
+    c,
+    {
+      status: { oid: VSOL_G.status, map: status, label: 'Status ONU (GPON)' },
+      sn: { oid: VSOL_G.sn, map: sn, label: 'SN ONU' },
+      name: { oid: ctx.details ? VSOL_G.name : '', map: name, label: 'Nama ONU' },
+      type: { oid: ctx.optical ? VSOL_G.type : '', map: type, label: 'Tipe ONU' },
+    },
+    warnings
+  );
+  // Index ONU: `pon.onu` (V1600G/V1600G0B) atau `slot.pon.onu` (V1600GT, mis. 0.1.3).
+  const keys = [...status.keys()].filter((k) => /^\d+(\.\d+){1,2}$/.test(k));
+  const ponOf = (k: string) => k.slice(0, k.lastIndexOf('.'));
   const isOnline = (k: string) => asInt(status.get(k)) === 1;
 
   let vals = new Map<string, SnmpValue>();
@@ -992,7 +1059,7 @@ async function pollVsolGpon(c: SnmpClient, warnings: string[], ctx: PollCtx): Pr
   for (const k of keys) {
     const oids: string[] = [];
     if (ctx.optical && isOnline(k)) oids.push(`${VSOL_G.rx}.${k}`, `${VSOL_G.tx}.${k}`, `${VSOL_G.temp}.${k}`);
-    if (oids.length) items.push({ pon: k.split('.')[0], oids });
+    if (oids.length) items.push({ pon: ponOf(k), oids });
   }
   if (items.length) vals = await vsolPerPonGet(c, items, warnings, 'Redaman ONU');
   const val = (col: string, k: string) => vals.get(`${col}.${k}`);
@@ -1006,7 +1073,10 @@ async function pollVsolGpon(c: SnmpClient, warnings: string[], ctx: PollCtx): Pr
 
   const rows: OnuRow[] = [];
   for (const k of keys) {
-    const [p, o] = k.split('.');
+    const parts = k.split('.');
+    const o = parts[parts.length - 1];
+    const p = parts[parts.length - 2];
+    const slot = parts.length === 3 ? parts[0] : '0';
     const s = asInt(status.get(k));
     const st: OnuStatus = s === 1 ? 'online' : s === 2 ? 'offline' : 'unknown';
     const online = st === 'online';
@@ -1015,7 +1085,7 @@ async function pollVsolGpon(c: SnmpClient, warnings: string[], ctx: PollCtx): Pr
     const typ = asString(type.get(k));
     rows.push({
       key: k,
-      pon: `GPON0/${p}`,
+      pon: `GPON${slot}/${p}`,
       onuId: Number(o),
       name: asString(name.get(k)),
       description: '',
