@@ -1,0 +1,133 @@
+ZTE-AN-OTDR-PERF-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY                       FROM SNMPv2-SMI
+        OBJECT-TYPE                           FROM SNMPv2-SMI
+        Integer32                             FROM SNMPv2-SMI
+        TruthValue,DateAndTime                FROM SNMPv2-TC
+        OBJECT-GROUP, MODULE-COMPLIANCE       FROM SNMPv2-CONF
+        ifIndex                               FROM IF-MIB        
+        zxAnOfd                               FROM ZTE-AN-OFD-SMI;
+
+    zxAnOtdrPerfMib MODULE-IDENTITY
+        LAST-UPDATED    "201704261200Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Bai Yuxuan     ZTE Corporation
+                         Mail: bai.yuxuan@zte.com.cn
+                         Tel : +86-021-68897846"
+        DESCRIPTION     "The MIB module for the management of the OTDR 
+                         performance."
+        REVISION        "201704261200Z"
+        DESCRIPTION     "Initial version of this MIB module."
+        ::= { zxAnOfd 6 }
+
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. OTDR Performance Objects
+--  1.1 OTDR Link Performance Objects
+--   1.1.1 OTDR Link History 1 Day Performance Table
+
+-- Following conformance information is defined.
+-- 2. zxAnOtdrPerfConformances
+--------------------------------------------------------------------------------
+zxAnOtdrPerfObjects            OBJECT IDENTIFIER ::= { zxAnOtdrPerfMib 2 }
+zxAnOtdrPerfConformances       OBJECT IDENTIFIER ::= { zxAnOtdrPerfMib 4 }
+
+zxAnOtdrLinkPerfObjects        OBJECT IDENTIFIER ::= { zxAnOtdrPerfObjects 1 }
+
+-- 1. OTDR Performance Objects ------------------------------------------------       
+--  1.1 OTDR Link Performance Objects -----------------------------------------
+-------------------------------------------------------------------------------
+--   1.1.1 OTDR Link History 1 Day Performance Table
+-------------------------------------------------------------------------------
+    zxAnOtdrLinkHis1DayPerfTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnOtdrLinkHis1DayPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The 1-day interval historical performance data table of the 
+            OTDR module."
+        ::= { zxAnOtdrLinkPerfObjects 2 }
+        
+    zxAnOtdrLinkHis1DayPerfEntry OBJECT-TYPE
+        SYNTAX      ZxAnOtdrLinkHis1DayPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry of zxAnOtdrLinkHis1DayPerfTable."
+        INDEX  { ifIndex, zxAnOtdrLinkH1DIntervalNo }
+        ::= { zxAnOtdrLinkHis1DayPerfTable 1 }      
+
+    ZxAnOtdrLinkHis1DayPerfEntry ::= SEQUENCE {
+        zxAnOtdrLinkH1DIntervalNo           Integer32,
+        zxAnOtdrLinkH1DIntervalValidData    TruthValue,
+        zxAnOtdrLinkH1DDateTime             DateAndTime,
+        zxAnOtdrLinkH1DLoss                 Integer32
+        }
+    
+    zxAnOtdrLinkH1DIntervalNo  OBJECT-TYPE 
+        SYNTAX      Integer32(1..7)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+             "The performance data interval number."
+        ::= { zxAnOtdrLinkHis1DayPerfEntry 1 }
+        
+    zxAnOtdrLinkH1DIntervalValidData  OBJECT-TYPE 
+        SYNTAX      TruthValue
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION     
+            "Performance data vaild flag. 
+             true(1) means vaild.
+             false(2) means invalid and the performance data is useless."
+        ::= { zxAnOtdrLinkHis1DayPerfEntry 2 }     
+        
+    zxAnOtdrLinkH1DDateTime  OBJECT-TYPE   
+        SYNTAX      DateAndTime
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+             "The 1-day interval performance data generation time."
+        ::= { zxAnOtdrLinkHis1DayPerfEntry 3 }         
+         
+    zxAnOtdrLinkH1DLoss  OBJECT-TYPE 
+        SYNTAX      Integer32
+        UNITS       "0.001dB"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+             "The OTDR link loss value in historical 1-day interval." 
+        ::= { zxAnOtdrLinkHis1DayPerfEntry 4 }
+
+--------------------------------------------------------------------------------
+-- 2. zxAnOtdrPerfConformances
+--------------------------------------------------------------------------------
+    zxAnOtdrPerfCompliances  OBJECT IDENTIFIER 
+                                        ::= { zxAnOtdrPerfConformances 1 }
+    zxAnOtdrPerfGroups       OBJECT IDENTIFIER 
+                                        ::= { zxAnOtdrPerfConformances 2 }
+
+    zxAnOtdrPerfCompliance  MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION
+            "The compliance statement for support of the OTDR MIB module."
+        MODULE -- this module
+        MANDATORY-GROUPS {
+            zxAnOtdrPerfHis1DayGroup
+        }
+        ::= { zxAnOtdrPerfCompliances 1 }
+        
+    zxAnOtdrPerfHis1DayGroup  OBJECT-GROUP
+        OBJECTS {
+            zxAnOtdrLinkH1DIntervalValidData,
+            zxAnOtdrLinkH1DDateTime,
+            zxAnOtdrLinkH1DLoss
+        }
+        STATUS  current
+        DESCRIPTION
+            "A collection of objects providing for history 1-day interval
+             performance data of the OTDR module."
+        ::= { zxAnOtdrPerfGroups 1 }
+                       
+END

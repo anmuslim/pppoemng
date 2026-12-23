@@ -1,0 +1,223 @@
+ZTE-AN-ZINTERFACE-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY,NOTIFICATION-TYPE,OBJECT-TYPE,
+        Integer32, IpAddress                                 FROM SNMPv2-SMI
+        TEXTUAL-CONVENTION, RowStatus, DisplayString         FROM SNMPv2-TC;   
+
+    zxAnZinterfaceMib MODULE-IDENTITY
+        LAST-UPDATED    "201801121017Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Shi qingfan
+                         Mail: Shi.qingfan@zte.com.cn
+                         Tel : +86-021-68897489"
+        DESCRIPTION     "The MIB module for the management of Z interface."
+        REVISION        "201801121017Z"
+        DESCRIPTION
+            "Initial version of this MIB module."
+        ::= { zxAn 5200}
+        
+    zte OBJECT IDENTIFIER ::= { enterprises 3902 }
+    zxAn OBJECT IDENTIFIER ::= { zte 1015 }      
+        
+    zxAnZinterfaceGlobalObjects OBJECT IDENTIFIER ::= { zxAnZinterfaceMib 1 }
+    zxAnVoiceMgmt OBJECT IDENTIFIER ::= { zxAnZinterfaceMib 3 }
+    zxAnZinterfaceMgmt OBJECT IDENTIFIER ::= { zxAnVoiceMgmt 60 }           
+    
+--------------------------------------------------------------------------------
+-- 1. Global Objects
+--------------------------------------------------------------------------------
+
+    zxAnZinterfaceCapabilities  OBJECT-TYPE
+        SYNTAX  BITS {
+            batchOperation(0)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The management capabilities of Z interface.
+             The bit value 1 means the function represented by this bit is
+             supported by this equipment.
+             batchOperation(0): value 1 means zxAnZifConfOperNum and
+             zxAnZifConfRemotePortStep are supported.
+
+             NOTE: No recommended to display it in NMS."
+        ::= { zxAnZinterfaceGlobalObjects 1 }
+
+--------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 1. Z Interface Configuration Table
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 1. Z Interface Table
+--------------------------------------------------------------------------------
+    zxAnZinterfaceObjects OBJECT IDENTIFIER ::= { zxAnZinterfaceMgmt 2 }  
+    
+    zxAnZinterfaceConfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnZinterfaceConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Z interface configuration table."
+        ::= { zxAnZinterfaceObjects 1 }
+    
+    zxAnZinterfaceConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnZinterfaceConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Z interface configuration entry."
+        INDEX { zxAnZifConfRack, zxAnZifConfShelf, zxAnZifConfSlot, 
+                zxAnZifConfIndex }
+        ::= { zxAnZinterfaceConfTable 1 }
+   
+    ZxAnZinterfaceConfEntry ::=
+        SEQUENCE{
+            zxAnZifConfRack              Integer32,
+            zxAnZifConfShelf             Integer32, 
+            zxAnZifConfSlot              Integer32,     
+            zxAnZifConfIndex             Integer32, 
+            zxAnZifConfLocalIpAddr       IpAddress,
+            zxAnZifConfLocalPort         Integer32,
+            zxAnZifConfRemoteIpAddr      IpAddress,
+            zxAnZifConfRemotePort        Integer32,   
+            zxAnZifConfVoiceCodec        INTEGER,
+            zxAnZifConfPacketTime        INTEGER,
+            zxAnZifConfOperNum           Integer32,
+            zxAnZifConfRemotePortStep    Integer32,
+            zxAnZifConfRowStatus         RowStatus
+        }
+    
+    zxAnZifConfRack  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "Rack number."
+        ::={zxAnZinterfaceConfEntry 1}
+       
+    zxAnZifConfShelf  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Shelf number."
+        ::={zxAnZinterfaceConfEntry 2}
+    
+    zxAnZifConfSlot  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "Slot number."
+        ::={zxAnZinterfaceConfEntry 3}
+    
+    zxAnZifConfIndex  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "Index number."
+        ::={zxAnZinterfaceConfEntry 4}
+
+    zxAnZifConfLocalIpAddr   OBJECT-TYPE
+        SYNTAX      IpAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "Local IP address."             
+        ::={zxAnZinterfaceConfEntry 5}
+    
+    zxAnZifConfLocalPort  OBJECT-TYPE
+        SYNTAX      Integer32(2..65534)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "Local port."
+        ::={zxAnZinterfaceConfEntry 6}
+    
+    zxAnZifConfRemoteIpAddr   OBJECT-TYPE
+        SYNTAX      IpAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Remote IP address."             
+        ::={zxAnZinterfaceConfEntry 7}
+    
+    zxAnZifConfRemotePort   OBJECT-TYPE
+        SYNTAX      Integer32(2..65534)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "Remote port."
+        ::={zxAnZinterfaceConfEntry 8}
+    
+    zxAnZifConfVoiceCodec  OBJECT-TYPE
+        SYNTAX      INTEGER {
+          g117a(1),
+          g117u(2)
+          }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "Voice codec."
+        DEFVAL { g117a }
+        ::={zxAnZinterfaceConfEntry 9}
+    
+    zxAnZifConfPacketTime   OBJECT-TYPE
+        SYNTAX       INTEGER {
+           ptime_10ms(1),
+           ptime_20ms(2),
+           ptime_30ms(3),
+           ptime_40ms(4)
+           }       
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+           "Packet time.
+            ptime_10ms(1): 10 milliseconds.
+            ptime_20ms(2): 20 milliseconds.
+            ptime_30ms(3): 30 milliseconds.
+            ptime_40ms(4): 40 milliseconds."
+        DEFVAL { ptime_20ms }
+        ::={zxAnZinterfaceConfEntry 10}
+  
+    zxAnZifConfOperNum  OBJECT-TYPE
+        SYNTAX      Integer32(1..64)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Z interface operation number."
+        DEFVAL { 1 }
+        ::= { zxAnZinterfaceConfEntry 11 }
+
+    zxAnZifConfRemotePortStep   OBJECT-TYPE
+        SYNTAX      Integer32(1..1000)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Remote port step."
+        DEFVAL { 2 }
+        ::= { zxAnZinterfaceConfEntry 12 }
+
+    zxAnZifConfRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4).
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns active(1)."
+        ::={zxAnZinterfaceConfEntry 50} 
+
+END

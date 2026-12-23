@@ -1,0 +1,109 @@
+ZTE-AN-NS-MIB DEFINITIONS ::= BEGIN 
+
+    IMPORTS 
+        OBJECT-TYPE, MODULE-IDENTITY, Integer32      FROM SNMPv2-SMI        
+        RowStatus                                    FROM SNMPv2-TC
+        zxAnSubIfIndex                               FROM ZTE-AN-IF-MIB
+        zxAnServiceSecurity                          FROM ZTE-AN-SMI;
+    
+    zxAnNsMib   MODULE-IDENTITY 
+        LAST-UPDATED    "201212281000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Yu Xiaoxing  ZTE Corporation
+                         Mail: yu.xiaoxing@zte.com.cn"
+        DESCRIPTION     "This MIB defines managed objects of NS."
+        ::= { zxAnServiceSecurity 70 }
+    
+    zxAnNsObjects                  OBJECT IDENTIFIER  ::= { zxAnNsMib 2 } 
+    zxAnNsAntiSpoofingObjects      OBJECT IDENTIFIER  ::= { zxAnNsObjects 2 }  
+
+--------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 1. NS Anti-spoofing
+-- 1.1 NS Anti-spoofing VLAN Table
+------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------
+-- 1. NS Anti-spoofing
+------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------
+-- 1.1 NS Anti-spoofing VLAN Table
+------------------------------------------------------------------------------         
+
+    zxAnNsAntiSpoofingVlanTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnNsAntiSpoofingVlanEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Neighbor solicitation(NS) anti-spoofing VLAN table." 
+        ::= { zxAnNsAntiSpoofingObjects 2 }
+
+    zxAnNsAntiSpoofingVlanEntry OBJECT-TYPE
+        SYNTAX      ZxAnNsAntiSpoofingVlanEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Neighbor solicitation(NS) anti-spoofing VLAN entry."
+        INDEX       
+        {  
+            zxAnNsAntiSpoofingVid 
+        }
+        ::= { zxAnNsAntiSpoofingVlanTable 1 }
+    
+    ZxAnNsAntiSpoofingVlanEntry ::= SEQUENCE {
+        zxAnNsAntiSpoofingVid                       Integer32,
+        zxAnNsAntiSpoofingVlanDirection             INTEGER,
+        zxAnNsAntiSpoofingVlanRowStatus             RowStatus
+    }
+
+    zxAnNsAntiSpoofingVid  OBJECT-TYPE
+        SYNTAX      Integer32(1..4094)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "This object indicates the VLAN number on which NS anti-spoofing
+             feature is configured. 
+                
+             If the VLAN number on which NS anti-spoofing at this interface 
+             and NS anti-spoofing at this interface are both enabled, the 
+             NS requests or NS responses whose IP-MAC assignment is not 
+             compliant, and for which there is therefore no matching entry 
+             in the DHCP Snooping Table, they must be rejected."
+        ::= { zxAnNsAntiSpoofingVlanEntry 1 }
+
+    zxAnNsAntiSpoofingVlanDirection  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            upstream(1),
+            downstream(2),
+            both(3)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "Direction of NS anti-spoofing. 
+             Only the direction of upstream is supported right now."        
+        ::= { zxAnNsAntiSpoofingVlanEntry 2 }
+                           
+    zxAnNsAntiSpoofingVlanRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnNsAntiSpoofingVlanEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnNsAntiSpoofingVlanEntry 50 }
+        
+END

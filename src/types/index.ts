@@ -186,6 +186,15 @@ export interface User {
   createdAt?: string;
   /** true bila akun masih memakai password bawaan lama yang publik. */
   mustChangePassword?: boolean;
+  /** Pembatasan Monitoring OLT (null = semua OLT, hanya lihat). */
+  oltAccess?: OltAccess | null;
+}
+
+export type OltAccessLevel = 'read' | 'write';
+export interface OltAccess {
+  mode: 'all' | 'selected';
+  level: OltAccessLevel;
+  devices: Record<string, OltAccessLevel>;
 }
 
 export interface SessionHistoryItem {

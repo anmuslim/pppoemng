@@ -1,0 +1,230 @@
+ZTE-AN-PPPOE-INTERMEDIATE-AGENT-MIB DEFINITIONS ::= BEGIN 
+IMPORTS 
+    OBJECT-TYPE, MODULE-IDENTITY, Integer32     FROM SNMPv2-SMI 
+    OBJECT-GROUP, NOTIFICATION-GROUP,MODULE-COMPLIANCE
+                                                FROM SNMPv2-CONF
+    RowStatus, TruthValue                       FROM SNMPv2-TC                                            
+    ifIndex                                     FROM IF-MIB
+    zxAnServiceSecurity                         FROM ZTE-AN-SMI
+    zxAnSubIfIndex                              FROM ZTE-AN-IF-MIB;
+    
+    zxAnPppoeIAMib   MODULE-IDENTITY 
+        LAST-UPDATED    "201108010000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Chen Liang      ZTE Corporation
+                         Mail: chen.liang35@zte.com.cn
+                         Tel : +86-21-68897487"
+        DESCRIPTION     "This MIB defines PPPoE Intermediate Agent managed objects for Access Node."
+        REVISION        "201108010000Z"
+        DESCRIPTION
+            "Initial version of this MIB module."
+        ::= { zxAnServiceSecurity 55 }
+ 
+    zxAnPppoeIAGlobalObjects        OBJECT IDENTIFIER ::= {zxAnPppoeIAMib 1}
+    zxAnPppoeIAObjects              OBJECT IDENTIFIER ::= {zxAnPppoeIAMib 2}
+
+--------------------------------------------------------------------------------
+-- 1. Global Objects
+--------------------------------------------------------------------------------
+    zxAnPppoeIAEnable OBJECT-TYPE
+        SYNTAX      INTEGER
+            {   
+                enable(1),
+                disable(2)
+            }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The global switch used to activate or deactivate PPPoE Intermediate Agent.
+             There are two states:
+                    - enable: the PPPoE Intermediate Agent is activated.
+                    - disable: the PPPoE Intermediate Agent is deactivated.
+            "
+        DEFVAL { disable }
+        ::= { zxAnPppoeIAGlobalObjects 1 }
+
+--------------------------------------------------------------------------------
+--2. Pppoe Intermediate Agent Vlan Table 
+--------------------------------------------------------------------------------
+        
+     zxAnPppoeIAVlanTable OBJECT-TYPE 
+        SYNTAX      SEQUENCE OF ZxAnPppoeIAVlanEntry 
+        MAX-ACCESS  not-accessible 
+        STATUS      current 
+        DESCRIPTION 
+            "PPPoE Intermediate Agent vlan switch table. 
+             When PPPoE Intermediate Agent on the vlan is activated, 
+             the related pppoe packets with this vlan will be processed." 
+        ::= { zxAnPppoeIAObjects 1 }
+    
+    zxAnPppoeIAVlanEntry OBJECT-TYPE 
+        SYNTAX      ZxAnPppoeIAVlanEntry
+        MAX-ACCESS  not-accessible 
+        STATUS      current 
+        DESCRIPTION 
+            "The entry of PPPoE Intermediate Agent vlan switch table."
+        INDEX { zxAnPppoeIAVid} 
+        ::= { zxAnPppoeIAVlanTable 1 }
+    
+    ZxAnPppoeIAVlanEntry ::= SEQUENCE {
+        zxAnPppoeIAVid                Integer32,
+        zxAnPppoeIAVlanRowStatus      RowStatus
+        }
+
+    zxAnPppoeIAVid     OBJECT-TYPE
+        SYNTAX         Integer32
+        MAX-ACCESS     not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The vlan on which the PPPoE Intermediate Agent is activated.
+             256 vlans at most can be created."        
+        ::= { zxAnPppoeIAVlanEntry 1 }
+           
+    zxAnPppoeIAVlanRowStatus  OBJECT-TYPE 
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current        
+        DESCRIPTION 
+            "The status of this conceptual row.
+            The state of this conceptual row only supports 
+            'not exist' and  'active'.
+            The action of this conceptual row only supports
+            'createAndGo' and 'destroy'.
+            
+            To create a row in this table, a manager must
+            set this object to createAndGo(4).
+                
+            To delete a row in this table, a manager must
+            set this object to destroy(6). 
+             
+            To query this object, always return 1. "
+        ::= { zxAnPppoeIAVlanEntry 50 }
+  
+--------------------------------------------------------------------------------
+-- 3. Pppoe Intermediate Agent Interface Configuration Table
+--------------------------------------------------------------------------------
+    
+    zxAnPppoeIAIfConfTable OBJECT-TYPE 
+        SYNTAX SEQUENCE OF ZxAnPppoeIAIfConfEntry 
+        MAX-ACCESS not-accessible 
+        STATUS current 
+        DESCRIPTION 
+            "PPPoE Intermediate Agent interface configuration table" 
+        ::= { zxAnPppoeIAObjects 2 }
+    
+    zxAnPppoeIAIfConfEntry OBJECT-TYPE 
+        SYNTAX ZxAnPppoeIAIfConfEntry
+        MAX-ACCESS not-accessible 
+        STATUS current 
+        DESCRIPTION 
+            "An entry in zxAnPppoeIAIfConfTable.
+            When a manager wants to set the trust policy of the interface,
+            it must comply with the multi-variables usage rule that all t-
+            he mib variables related to the fuction must be in one snmp s-
+            et operation, the variables are all mandatory.
+       
+            - mandatoty: 
+            zxAnPppoeIAIfConfTrust, 
+            zxAnPppoeIAIfConfPolicy.
+            "
+        INDEX { ifIndex, zxAnSubIfIndex } 
+        ::= { zxAnPppoeIAIfConfTable 1 }
+    
+    ZxAnPppoeIAIfConfEntry ::= SEQUENCE {
+        zxAnPppoeIAIfConfEnable   INTEGER,
+        zxAnPppoeIAIfConfTrust    TruthValue,
+        zxAnPppoeIAIfConfPolicy   INTEGER }
+        
+    zxAnPppoeIAIfConfEnable OBJECT-TYPE 
+        SYNTAX INTEGER
+            {   
+                enable(1),
+                disable(2)
+            }       
+        MAX-ACCESS read-write 
+        STATUS current 
+        DESCRIPTION 
+            "The interface switch used to activate or deactivate interface PPPoE 
+             Intermediate Agent.
+             There are two states:
+                    - enable: the interface PPPoE Intermediate Agent is activated.
+                    - disable: the interface PPPoE Intermediate Agent is deactivated.
+            "
+        DEFVAL { disable }
+        ::= { zxAnPppoeIAIfConfEntry 1 }
+        
+    zxAnPppoeIAIfConfTrust OBJECT-TYPE 
+        SYNTAX TruthValue 
+        MAX-ACCESS read-write 
+        STATUS current 
+        DESCRIPTION 
+            "PPPoE Intermediate Agent interface trust flag.
+             To set this variable, a manager must comply with the multi-variables
+             usage rules in zxAnPppoeIAIfConfEntry description.
+            "
+        DEFVAL { false }
+        ::= { zxAnPppoeIAIfConfEntry 2 }
+
+    zxAnPppoeIAIfConfPolicy OBJECT-TYPE 
+        SYNTAX INTEGER 
+            {
+                keep(1), 
+                replace(2), 
+                discard(3), 
+                add(4)
+            }
+        MAX-ACCESS read-write 
+        STATUS current 
+        DESCRIPTION 
+            "PPPoE Intermediate Agent interface trust policy.
+             To set this variable, a manager must comply with the following rules:
+                - when trust flag is true, policy can be set to keep or replace, 
+                - when trust flag is false, policy can be set to discard or add.
+             In addition, a manager must comply with the multi-variables usage 
+             rules in zxAnPppoeIAIfConfEntry description.
+             "
+        DEFVAL { add }
+        ::= { zxAnPppoeIAIfConfEntry 3 }
+               
+
+--------------------------------------------------------------------------------
+-- 31. zxAnPppoeIAConformance
+--------------------------------------------------------------------------------
+
+zxAnPppoeIAConformance          OBJECT IDENTIFIER ::= {zxAnPppoeIAMib 4}
+
+zxAnPppoeIACompliances      OBJECT IDENTIFIER ::= {zxAnPppoeIAConformance 1}
+zxAnPppoeIAGroups           OBJECT IDENTIFIER ::= {zxAnPppoeIAConformance 2}
+
+    zxAnPppoeIACompliance MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION
+            "The compliance statement for entities which implement the
+             ZTE-AN-PPPOE-INTERMEDIATE-AGENT-MIB."
+        MODULE
+        
+-- Note: MANDATORY-GROUPS
+
+            MANDATORY-GROUPS {
+                zxAnPppoeIAGroup 
+            }
+        ::= { zxAnPppoeIACompliances 1 }
+
+-- Note: the global variables and table variables in group, which have to be implemented by access node.
+        
+    zxAnPppoeIAGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnPppoeIAEnable,
+            zxAnPppoeIAIfConfEnable,
+            zxAnPppoeIAIfConfTrust, 
+            zxAnPppoeIAIfConfPolicy   
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing PPPoE Intermediate Agent functions."
+        ::= { zxAnPppoeIAGroups 2 } 
+        
+-- Note: the following trap groups have to be implemented by access node.
+   
+END
+

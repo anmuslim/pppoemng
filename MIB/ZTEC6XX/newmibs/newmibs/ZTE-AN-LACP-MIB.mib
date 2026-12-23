@@ -1,0 +1,869 @@
+ZTE-AN-LACP-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+    MODULE-IDENTITY, OBJECT-TYPE, Integer32,
+    Counter32, NOTIFICATION-TYPE                    FROM SNMPv2-SMI
+    ifIndex                                         FROM IF-MIB
+    RowStatus, DisplayString, MacAddress            FROM SNMPv2-TC
+    zxAnBridge                                      FROM ZTE-AN-SMI
+    OBJECT-GROUP, MODULE-COMPLIANCE,
+    NOTIFICATION-GROUP                              FROM SNMPv2-CONF;
+
+zxAnLacpMib MODULE-IDENTITY
+    LAST-UPDATED    "201401220000Z"
+    ORGANIZATION    "ZTE Corporation"
+    CONTACT-INFO    "Xu Xiangdong  ZTE Corporation
+                     Mail: xu.xiangdong@zte.com.cn
+                     Tel : +86-21-68897253"
+    DESCRIPTION     "The MIB module for the management of LACP." 
+    
+    REVISION        "201401220000Z"
+    DESCRIPTION     "Add the objects of zxAnLacpAggPortInactiveAlm and 
+                     zxAnLacpAggPortInactiveClr."
+    REVISION        "201307250000Z"
+    DESCRIPTION     "Add the object of zxAnLacpAggActorAdminKey."     
+    REVISION        "201306250000Z"
+    DESCRIPTION     "Add the object of zxAnLacpAggPortProtectionMode." 
+    REVISION        "201108010000Z"
+    DESCRIPTION     "Initial version of this MIB module."
+    ::= { zxAnBridge 30 }
+
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. zxAnLacpGlobalObjects
+-- 3. zxAnLacpAggTable
+-- 4. zxAnLacpAggPortGlobalObjects
+-- 5. zxAnLacpAggPortTable
+-- 6. zxAnLacpAggPortStatsTable
+
+-- Following notification objects are defined.
+-- 21. zxAnLacpNotifications
+
+-- Following conformance information is defined.
+-- 31. zxAnLacpConformance
+--------------------------------------------------------------------------------
+zxAnLacpGlobalObjects    OBJECT IDENTIFIER  ::=  { zxAnLacpMib 1 }
+zxAnLacpObjects          OBJECT IDENTIFIER  ::=  { zxAnLacpMib 2 }
+zxAnLacpNotifications    OBJECT IDENTIFIER  ::=  { zxAnLacpMib 3 }
+    
+zxAnLacpAggObjects       OBJECT IDENTIFIER  ::=  { zxAnLacpObjects 10 }
+zxAnLacpAggPortObjects   OBJECT IDENTIFIER  ::=  { zxAnLacpObjects 15 }
+
+--------------------------------------------------------------------------------
+-- 1. zxAnLacpGlobalObjects
+--------------------------------------------------------------------------------
+    zxAnLacpCapabilities OBJECT-TYPE
+        SYNTAX      BITS {
+            portSubgroup(0),
+            lacpAggModeWritable(1)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The LACP capabilities of this equipment.
+            
+             The bit value 1 means the function represented by this bit is
+             supported by this equipment.            
+             - portSubgroup(0): 
+               value 1 means support LACP port subgroup.
+             - lacpAggModeWritable(1): 
+               value 1 means support write access of the aggregator's mode."
+        ::= { zxAnLacpGlobalObjects 1 }
+
+    zxAnLacpSysLoadBalanceMode OBJECT-TYPE
+        SYNTAX      INTEGER {
+            dstIp(1),
+            dstMac(2),
+            srcDstIp(3),
+            srcDstMac(4),
+            srcIp(5),
+            srcMac(6),
+            invalid(50)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The system LACP load balance mode of this equipment.
+             Every aggregator which defined in zxAnLacpAggTable, and it's 
+             zxAnLacpAggLoadBalanceMode is invalid(50) will use this object's 
+             value as it's load balance mode.
+             
+             From dspIp(1) to srcMac(6), the meaning of these modes are just 
+             same as zxAnLacpAggLoadBalanceMode's.
+                       
+             invalid(50):
+             No aggregator should use this object's value as it's 
+             load balance mode, every aggregator should use it's own
+             zxAnLacpAggLoadBalanceMode instead.
+             And this object can't be written at the same time."
+        DEFVAL      { srcDstMac }      
+        ::= { zxAnLacpGlobalObjects 2 }
+        
+    zxAnLacpAggPortInactiveTrapLevel    OBJECT-TYPE
+        SYNTAX      INTEGER {
+            notification(1),
+            alarm(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The zxAnLacpAggPortInactive event reporting mode. 
+             If this object is configured to notification, a 
+             zxAnLacpAggPortactive/zxAnLacpAggPortInactive will be sent when the
+             agent detected that the LACP aggregation port status has been 
+             switched to active/inactive.
+             If this object is configured to alarm, a 
+             zxAnLacpAggPortInactiveAlm/zxAnLacpAggPortInactiveClr
+             will be sent when the agent detected that the LACP aggregation port
+             status has been switched to inactive/active."
+        DEFVAL  { notification }  
+        ::= {zxAnLacpGlobalObjects 3 }        
+--------------------------------------------------------------------------------
+-- 3. zxAnLacpAggTable
+--------------------------------------------------------------------------------
+    zxAnLacpAggTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnLacpAggEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table is to provide aggregator configuration, and 
+             contains information about every aggregator in this system.
+             An aggregator is associated with a link aggregation group,
+             which named smartgroup."
+        ::= { zxAnLacpAggObjects 5 }
+
+    zxAnLacpAggEntry   OBJECT-TYPE
+        SYNTAX      ZxAnLacpAggEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION   
+            "An entry in zxAnLacpAggTable, which is indexed by the ifIndex
+             of the aggregator.
+                                       
+             To create an aggregator, variable zxAnLacpAggRowStatus must
+             be include in one SNMP set operation. Other read-create
+             variables in this entry are optional variables, which can be
+             in one SNMP set operation with variable zxAnLacpAggRowStatus.
+             If variable zxAnLacpAggActorSysPriority is included, while 
+             variable zxAnLacpAggMode is not included or inclued with value 
+             bondModeOn(1), agent will return error with SNMP error code 
+             commitFailed.
+                          
+             After an entry is created, variables zxAnLacpAggActorSysPriority,
+             zxAnLacpAggMode and zxAnLacpAggLoadBalanceMode can be modified. 
+             If a manager tries to modify variable zxAnLacpAggActorSysPriority
+             while the zxAnLacpAggMode in the entry is bondModeOn(1), agent 
+             will return error with SNMP error code commitFailed, because the
+             modify operation is only supported in 802.3ad mode."
+        INDEX   { ifIndex }
+        ::= { zxAnLacpAggTable 1 }
+
+    ZxAnLacpAggEntry ::=  SEQUENCE {
+        zxAnLacpAggName                 DisplayString,
+        zxAnLacpAggMacAddress           MacAddress,
+        zxAnLacpAggActorSysPriority     Integer32,
+        zxAnLacpAggMode                 INTEGER,
+        zxAnLacpAggLoadBalanceMode      INTEGER,
+        zxAnLacpAggMemberPortName1      DisplayString,
+        zxAnLacpAggMemberPortName2      DisplayString,
+        zxAnLacpAggMemberPortName3      DisplayString,
+        zxAnLacpAggMemberPortName4      DisplayString,
+        zxAnLacpAggMemberPortName5      DisplayString,
+        zxAnLacpAggMemberPortName6      DisplayString,
+        zxAnLacpAggMemberPortName7      DisplayString,
+        zxAnLacpAggMemberPortName8      DisplayString,
+        zxAnLacpAggActorAdminKey        Integer32,
+        zxAnLacpAggRowStatus            RowStatus       
+        }
+
+    zxAnLacpAggName   OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (0..32))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION   
+            "A textual string refer to an aggregator."
+        ::= { zxAnLacpAggEntry 1 }
+
+    zxAnLacpAggMacAddress   OBJECT-TYPE
+        SYNTAX      MacAddress
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "MAC address assigned to the aggregator."
+        ::= { zxAnLacpAggEntry 2 }
+
+    zxAnLacpAggActorSysPriority   OBJECT-TYPE
+        SYNTAX      Integer32(1..65535)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The system priority of aggregator. The modify operation is only
+             supported in 802.3ad mode. It always return 32768 while the value 
+             of zxAnLacpAggMode is bondModeOn(1)."
+        DEFVAL      { 32768 }
+        ::= { zxAnLacpAggEntry 3 }
+
+    zxAnLacpAggMode   OBJECT-TYPE
+        SYNTAX      INTEGER {
+            bondModeOn(1),
+            bondMode8023AD(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Aggregation type of the aggregtor.
+                        
+             The following is the explanation of each value of variable 
+             zxAnLacpAggMode.
+             - bondModeOn(1):
+               the aggregator is working on static mode, has no interaction 
+               with the partner.
+             - bondMode8023AD(2):
+               the aggregator is working on protocol mode, and has LACPDUs
+               interaction with the partner."
+        DEFVAL      { bondModeOn }
+        ::= { zxAnLacpAggEntry 4 }
+
+    zxAnLacpAggLoadBalanceMode   OBJECT-TYPE
+        SYNTAX      INTEGER {
+            dstIp(1),
+            dstMac(2),
+            srcDstIp(3),
+            srcDstMac(4),
+            srcIp(5),
+            srcMac(6),
+            invalid(50)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Aggregation load balance type of the aggregator.
+             
+             It indicates the traffic load sharing mode of the aggregator, 
+             using the hash algorithm based on the ip or mac address of the 
+             packets.
+             - dstIp(1):
+               aggregator shares the traffic by the destination ip address.
+             - dstMac(2):
+               Aggregator shares the traffic by the destination mac address.
+             - srcDstIp(3):
+               aggregator shares the traffic by the source and destination 
+               ip address.
+             - srcDstMac(4):
+               aggregator shares the traffic by the source and destination 
+               mac address.
+             - srcIp(5):
+               aggregator shares the traffic by the source ip address.
+             - srcMac(6):
+               aggregator shares the traffic by the source mac address.
+             - invalid(50):
+               this aggregator's load balance mode is defined by 
+               zxAnLacpSysLoadBalanceMode, and this object can't be written 
+               at the same time." 
+        DEFVAL      { srcDstMac }
+        ::= { zxAnLacpAggEntry 5 }
+
+    zxAnLacpAggMemberPortName1   OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (0..32))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The first member port's name of the aggregator."
+        ::= { zxAnLacpAggEntry 6 }
+
+    zxAnLacpAggMemberPortName2   OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (0..32))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The second member port's name of the aggregator."
+        ::= { zxAnLacpAggEntry 7 }
+ 
+     zxAnLacpAggMemberPortName3   OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (0..32))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The third member port's name of the aggregator."
+        ::= { zxAnLacpAggEntry 8 }
+
+    zxAnLacpAggMemberPortName4   OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (0..32))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The forth  member port's name of the aggregator."
+        ::= { zxAnLacpAggEntry 9 }
+
+    zxAnLacpAggMemberPortName5   OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (0..32))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The fifth member port's name of the aggregator."
+        ::= { zxAnLacpAggEntry 10 }
+
+    zxAnLacpAggMemberPortName6   OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (0..32))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The sixth member port's name of the aggregator."
+        ::= { zxAnLacpAggEntry 11 }
+
+    zxAnLacpAggMemberPortName7   OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (0..32))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The seventh member port's name of the aggregator."
+        ::= { zxAnLacpAggEntry 12 }
+
+    zxAnLacpAggMemberPortName8   OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (0..32))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The eighth member port's name of the aggregator."
+        ::= { zxAnLacpAggEntry 13 }
+        
+    zxAnLacpAggActorAdminKey   OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The actor administrative key of the aggregator. Default 
+            value is the ID of the aggregator."
+        ::= { zxAnLacpAggEntry 14 }        
+        
+    zxAnLacpAggRowStatus   OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+                        
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'. 
+             
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the rule described in 
+             zxAnLacpAggEntry.    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6).             
+             To get this object, the agent always returns active(1)."
+        ::= { zxAnLacpAggEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 4. zxAnLacpAggPortGlobalObjects
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 5. zxAnLacpAggPortTable
+--------------------------------------------------------------------------------
+    zxAnLacpAggPortTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnLacpAggPortEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table is to provide aggregation port configuration, and
+             contains information about every aggregation port associated
+             with this device. A row appears in this table for each
+             physical port as a member port of the smartgroup."
+        ::= { zxAnLacpAggPortObjects 2 }
+
+    zxAnLacpAggPortEntry   OBJECT-TYPE
+        SYNTAX      ZxAnLacpAggPortEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A entry in zxAnLacpAggPortTable.
+                        
+             The multi-variables binding rule should be complied with when a 
+             manager creates an aggregation port, which means to add a physical
+             port into an smartgroup. According to this rule, all the related 
+             mib variables must be included in one SNMP set operation.
+             
+             To create an aggregation port, mandatory variables zxAnLacpAggId, 
+             zxAnLacpAggPortMode and zxAnLacpAggPortRowStatus must be included 
+             in one SNMP set operation.
+             If the bit value of portSubgroup(0) in zxAnLacpCapabilities is 1, 
+             variable zxAnLacpAggPortSubgroupId can be include in one SNMP set 
+             operation with the mandatory variables.
+             Other read-create variables in this entry is optional variables, 
+             which can be included in one SNMP set operation with the mandatory 
+             variable if the value of zxAnLacpAggPortMode is passive(1) or 
+             active(3), otherwise, agent will return error with SNMP error code 
+             commitFailed.
+       
+             After an entry is created, while the variable zxAnLacpAggPortMode 
+             is passive(1) or active(3), variables zxAnLacpAggPortMode, 
+             zxAnLacpAggPortTimeOut and zxAnLacpAggPortPriority can be 
+             modified. If a manager tries to modify these variables while the 
+             zxAnLacpAggPortMode is on(2), agent will return error with SNMP 
+             error code commitFailed, because the modify operation is only 
+             supported in 802.3ad mode."
+        INDEX   { ifIndex }
+        ::= { zxAnLacpAggPortTable 1 }
+
+    ZxAnLacpAggPortEntry ::= SEQUENCE {
+        zxAnLacpAggId                     Integer32,
+        zxAnLacpAggPortName               DisplayString,
+        zxAnLacpAggPortMode               INTEGER,
+        zxAnLacpAggPortTimeOut            INTEGER,
+        zxAnLacpAggPortPriority           Integer32,
+        zxAnLacpAggPortActorOperKey       Integer32,
+        zxAnLacpAggPortActorOperState     Integer32,
+        zxAnLacpAggPortPartnerOperKey     Integer32,
+        zxAnLacpAggPortPartnerOperState   Integer32,
+        zxAnLacpAggPortAggregationStatus  INTEGER,
+        zxAnLacpAggPortSubgroupId         Integer32,
+        zxAnLacpAggPortProtectionMode     INTEGER,
+        zxAnLacpAggPortRowStatus          RowStatus  
+        }
+                                  
+    zxAnLacpAggId   OBJECT-TYPE
+        SYNTAX      Integer32 (1..80)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The ID of aggregator to which this port added."
+        ::= { zxAnLacpAggPortEntry 1 }
+
+    zxAnLacpAggPortName   OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (0..32))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The name of the aggregation port."
+        ::= { zxAnLacpAggPortEntry 2 }
+
+    zxAnLacpAggPortMode   OBJECT-TYPE
+        SYNTAX      INTEGER {
+            passive(1),
+            on(2),
+            active(3)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The aggregation type of this aggregation port. 
+            
+             The following is the explanation of each value of variable 
+             zxAnLacpAggPortMode.
+             - passive(1):
+               it indicates the activity with regard to the aggreagtion port 
+               is passive.
+             - on(2):
+               it indicates the aggregation port have no interaction with the
+               partner.
+             - active(3):
+               it indicates the activity with regard to the aggreagtion port 
+               is active."
+        ::= { zxAnLacpAggPortEntry 3 }
+
+    zxAnLacpAggPortTimeOut   OBJECT-TYPE
+        SYNTAX      INTEGER {
+            longTime(1),
+            shortTime(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The timeout value assigned to this aggregation port. The modify  
+             operation is only supported in 802.3ad mode. It always return
+             longTime(1) while the value of zxAnLacpAggPortMode is on(2).
+            
+             The following is the explanation of each value of variable 
+             zxAnLacpAggPortTimeOut.
+             - longTime(1):
+               it indicates the timeout value with regard to the aggreagtion
+               port is 90s, and the partner should tranmit a LACPDU every 30s.
+             - shortTime(2):
+               it indicates the timeout value with regard to the aggreagtion
+               port is 3s, and the partner should tranmit a LACPDU every 1s."
+        DEFVAL      { longTime }
+        ::= { zxAnLacpAggPortEntry 4 }
+
+    zxAnLacpAggPortPriority   OBJECT-TYPE
+        SYNTAX      Integer32 (1..65535)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "The priority value assigned to this aggregation port. The modify
+             operation is only supported in 802.3ad mode. It always return
+             32768 while the value of zxAnLacpAggPortMode is on(2)."
+        DEFVAL      { 32768 }
+        ::= { zxAnLacpAggPortEntry 5 }
+
+    zxAnLacpAggPortActorOperKey   OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Current operational value of the key for the aggregation port."
+        ::= { zxAnLacpAggPortEntry 6 }
+
+    zxAnLacpAggPortActorOperState   OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION   
+            "Current operational values of Actor_State as transmitted by 
+             the Actor in LACPDUs. It always return 0x3d or 0x45 while the 
+             value of zxAnLacpAggPortMode is on(2)."
+        ::= { zxAnLacpAggPortEntry 7 }
+
+    zxAnLacpAggPortPartnerOperKey   OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Current operational value of the key for the protocol Partner.
+            It always return 1 while the value of zxAnLacpAggPortMode is 
+            on(2)."
+        ::= { zxAnLacpAggPortEntry 8 }
+
+    zxAnLacpAggPortPartnerOperState   OBJECT-TYPE
+        SYNTAX      Integer32 
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Current values of Actor_State in the most recently received 
+             LACPDU transmitted by the protocol Partner. It always return
+             0 while the value of zxAnLacpAggPortMode is on(2)."
+        ::= { zxAnLacpAggPortEntry 9 }
+
+    zxAnLacpAggPortAggregationStatus   OBJECT-TYPE
+        SYNTAX      INTEGER {
+            inactive(1),
+            standby(2),
+            active(3)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Aggregation status of the aggregation port. 
+            
+             The following is the explanation of each value of variable 
+             zxAnLacpAggPortAggregationStatus.
+             - inactive(1):
+               the aggregation status of the aggregation port is inactive.
+             - standby(2):
+               the aggregation status of the aggregation port is standby.
+             - active(3):
+               the aggregation status of the aggregation port is active."
+        ::= { zxAnLacpAggPortEntry 10 }
+        
+    zxAnLacpAggPortSubgroupId  OBJECT-TYPE
+        SYNTAX      Integer32 (0..2)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION    
+            "Subgroup ID. Value 0 means the port is not bound to subgroup."
+        DEFVAL      { 0 }
+        ::= { zxAnLacpAggPortEntry 11 }
+
+    zxAnLacpAggPortProtectionMode   OBJECT-TYPE
+        SYNTAX      INTEGER {
+            working(1),
+            protection(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Protection mode of the aggregation port.              
+            The aggregation port can be configured as protection port on these 
+            conditions:
+            - 1.The aggregator is configured as 'bondModeOn' mode.
+            - 2.The number of the member ports in the aggregator can't exceed 2
+            ports.
+            - 3.NE only supports one working port and one protection port 
+            in one aggregator.
+
+            Only one member port is in active status. When this port is link 
+            down, the aggregator will switch to the other member port 
+            automatically. "
+        DEFVAL  { working }
+        ::= { zxAnLacpAggPortEntry 12 }
+        
+    zxAnLacpAggPortRowStatus   OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+                        
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'. 
+             
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the rule described in 
+             zxAnLacpAggEntry.    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6).             
+             To get this object, the agent always returns active(1)."
+        ::= { zxAnLacpAggPortEntry 50 }
+        
+--------------------------------------------------------------------------------
+-- 6. zxAnLacpAggPortStatsTable
+--------------------------------------------------------------------------------
+    zxAnLacpAggPortStatsTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnLacpAggPortStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION   
+            "A table that contains Link Aggregation Protocol statistics
+             about every port that is associated with this device. A row
+             appears in this table for each aggregation port."
+        ::= { zxAnLacpAggPortObjects 3 }
+
+    zxAnLacpAggPortStatsEntry   OBJECT-TYPE
+        SYNTAX      ZxAnLacpAggPortStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION   
+            "A list of Link Aggregation Control Protocol statistics
+             for each aggregation port on this device."
+        INDEX   { ifIndex }
+        ::= { zxAnLacpAggPortStatsTable 1 }
+        
+    ZxAnLacpAggPortStatsEntry ::= SEQUENCE {
+        zxAnLacpAggPortTxLacpdus            Counter32,
+        zxAnLacpAggPortRxLacpdus            Counter32,
+        zxAnLacpAggPortTxMarkerPdus         Counter32,
+        zxAnLacpAggPortRxMarkerPdus         Counter32,
+        zxAnLacpAggPortRxErrLacpdus         Counter32,
+        zxAnLacpAggPortRxErrMarkerPdus      Counter32,
+        zxAnLacpAggPortStatsReset           INTEGER
+        }
+    
+    zxAnLacpAggPortTxLacpdus   OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted LACPDUs on this aggregation port."
+        ::= { zxAnLacpAggPortStatsEntry 1 }
+    
+    zxAnLacpAggPortRxLacpdus   OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received LACPDUs on this aggregation port."
+        ::= { zxAnLacpAggPortStatsEntry 2 }
+    
+    zxAnLacpAggPortTxMarkerPdus   OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted marker PDUs on this aggregation port."
+        ::= { zxAnLacpAggPortStatsEntry 3 }
+    
+    zxAnLacpAggPortRxMarkerPdus   OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received marker PDUs on this aggregation port."
+        ::= { zxAnLacpAggPortStatsEntry 4 }
+    
+    zxAnLacpAggPortRxErrLacpdus   OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received illegal LACPDUs on this aggregation port."
+        ::= { zxAnLacpAggPortStatsEntry 5 }
+    
+    zxAnLacpAggPortRxErrMarkerPdus   OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received illegal marker PDUs on this aggregation port."
+        ::= { zxAnLacpAggPortStatsEntry 6 }
+        
+    zxAnLacpAggPortStatsReset   OBJECT-TYPE
+        SYNTAX      INTEGER {
+            perfReset(1)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Reset LACPDUs statistics when it is set to '1'."
+        ::= { zxAnLacpAggPortStatsEntry 100 }
+
+--------------------------------------------------------------------------------
+-- 21. zxAnLacpNotifications
+--------------------------------------------------------------------------------
+    zxAnLacpAggPortActive NOTIFICATION-TYPE
+        OBJECTS {
+            zxAnLacpAggId,
+            zxAnLacpAggPortName
+        }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnLacpAggPortActive trap is sent when the agent has detected
+             that the LACP aggregation port status switch to active."
+        ::= { zxAnLacpNotifications 1 }
+
+    zxAnLacpAggPortInactive NOTIFICATION-TYPE
+        OBJECTS {
+            zxAnLacpAggId,
+            zxAnLacpAggPortName
+        }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnLacpAggPortInactive trap is sent when the agent has detected
+             that the LACP aggregation port status switch to inactive."
+        ::= { zxAnLacpNotifications 2 }        
+
+    zxAnLacpAggPortInactiveAlm NOTIFICATION-TYPE
+        OBJECTS { 
+             zxAnLacpAggId,
+             zxAnLacpAggPortName
+         }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnLacpAggPortInactiveAlm trap is sent when the agent has 
+            detected that the LACP aggregation port status has been switched
+            to inactive."
+        ::= { zxAnLacpNotifications 3 }
+
+    zxAnLacpAggPortInactiveClr NOTIFICATION-TYPE
+        OBJECTS { 
+             zxAnLacpAggId,
+             zxAnLacpAggPortName 
+        }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnLacpAggPortInactiveClr trap is sent when the agent has 
+            detected that the LACP aggregation port status has been switched
+            to active."
+        ::= { zxAnLacpNotifications 4 }                
+--------------------------------------------------------------------------------
+-- 31. zxAnLacpConformance
+--------------------------------------------------------------------------------
+zxAnLacpConformance      OBJECT IDENTIFIER ::= {zxAnLacpMib 4}
+
+zxAnLacpCompliances      OBJECT IDENTIFIER ::= { zxAnLacpConformance 1 }
+zxAnLacpGroups           OBJECT IDENTIFIER ::= { zxAnLacpConformance 2 }
+
+    zxAnLacpCompliance MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION
+            "The compliance statement for entities which implement the
+             ZTE-AN-LACP-MIB."
+        MODULE -- this module        
+            MANDATORY-GROUPS {
+                zxAnLacpGlobalGroup,
+                zxAnLacpAggGroup,
+                zxAnLacpAggPortModeOnGroup,
+                zxAnLacpAggPortModeDot3adGroup,
+                zxAnLacpAggPortStatsGroup,
+                zxAnLacpNotificationsGroup
+            }
+        ::= { zxAnLacpCompliances 1 }
+
+    zxAnLacpGlobalGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnLacpCapabilities
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing the lacp capabilities 
+             information of the system."
+        ::= { zxAnLacpGroups 1 } 
+       
+    zxAnLacpAggGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnLacpAggName,
+            zxAnLacpAggMacAddress,
+            zxAnLacpAggActorSysPriority,
+            zxAnLacpAggMode,
+            zxAnLacpAggLoadBalanceMode,
+            zxAnLacpAggMemberPortName1,
+            zxAnLacpAggMemberPortName2,
+            zxAnLacpAggMemberPortName3,
+            zxAnLacpAggMemberPortName4,
+            zxAnLacpAggMemberPortName5,
+            zxAnLacpAggMemberPortName6,
+            zxAnLacpAggMemberPortName7,
+            zxAnLacpAggMemberPortName8,
+            zxAnLacpAggActorAdminKey,
+            zxAnLacpAggRowStatus
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing information of the aggregator."
+        ::= { zxAnLacpGroups 2 }
+       
+    zxAnLacpAggPortModeOnGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnLacpAggId,
+            zxAnLacpAggPortName,
+            zxAnLacpAggPortMode,
+            zxAnLacpAggPortAggregationStatus,
+            zxAnLacpAggPortSubgroupId,
+            zxAnLacpAggPortRowStatus
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing information of the aggregation 
+             port, while the mode of aggregator is on."
+        ::= { zxAnLacpGroups 3 }
+     
+    zxAnLacpAggPortModeDot3adGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnLacpAggId,
+            zxAnLacpAggPortName,
+            zxAnLacpAggPortMode,
+            zxAnLacpAggPortTimeOut,
+            zxAnLacpAggPortPriority,
+            zxAnLacpAggPortActorOperKey,
+            zxAnLacpAggPortActorOperState,
+            zxAnLacpAggPortPartnerOperKey,
+            zxAnLacpAggPortPartnerOperState,
+            zxAnLacpAggPortAggregationStatus,
+            zxAnLacpAggPortSubgroupId,
+            zxAnLacpAggPortRowStatus
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing information of the aggregation 
+             port, while the mode of aggregator is 802.3ad."
+        ::= { zxAnLacpGroups 4 }
+        
+    zxAnLacpAggPortStatsGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnLacpAggPortTxLacpdus,
+            zxAnLacpAggPortRxLacpdus,
+            zxAnLacpAggPortTxMarkerPdus,
+            zxAnLacpAggPortRxMarkerPdus,
+            zxAnLacpAggPortRxErrLacpdus,
+            zxAnLacpAggPortRxErrMarkerPdus,
+            zxAnLacpAggPortStatsReset
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing protocol packet statistics
+             information of the aggregation port."
+        ::= { zxAnLacpGroups 5 }
+        
+    zxAnLacpNotificationsGroup NOTIFICATION-GROUP
+        NOTIFICATIONS {
+            zxAnLacpAggPortActive,
+            zxAnLacpAggPortInactive,
+            zxAnLacpAggPortInactiveAlm,
+            zxAnLacpAggPortInactiveClr
+        }
+        STATUS current
+        DESCRIPTION
+            "The two notifications when the agent detected that the LACP
+             aggregation port status has changed."
+        ::= { zxAnLacpGroups 6 }
+       
+END   

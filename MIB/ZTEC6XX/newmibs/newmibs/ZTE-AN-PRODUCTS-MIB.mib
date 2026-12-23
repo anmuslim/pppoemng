@@ -1,0 +1,22 @@
+
+ZTE-AN-PRODUCTS-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        zxAnProducts                                FROM ZTE-AN-SMI;
+
+    zxAnProductC300Series   OBJECT IDENTIFIER  ::=  { zxAnProducts 300 }
+    zxAnProductC300V1X      OBJECT IDENTIFIER  ::=  { zxAnProductC300Series 1 }
+    zxAnProductC300V13      OBJECT IDENTIFIER  ::=  { zxAnProductC300V1X 3 }
+    
+    zxAnProductC300V2       OBJECT IDENTIFIER  ::=  { zxAnProductC300Series 2 }
+    
+    zxAnProductC320Series   OBJECT IDENTIFIER  ::=  { zxAnProducts 320 }
+    zxAnProductC320V2       OBJECT IDENTIFIER  ::=  { zxAnProductC320Series 2 }
+    
+    zxAnProductC300MSeries  OBJECT IDENTIFIER  ::=  { zxAnProducts 6000 }
+    zxAnProductC300MV4      OBJECT IDENTIFIER  ::=  { zxAnProductC300MSeries 4 }
+    
+    zxAnProductC350MSeries  OBJECT IDENTIFIER  ::=  { zxAnProducts 6020 }
+    zxAnProductC350MV4      OBJECT IDENTIFIER  ::=  { zxAnProductC350MSeries 4 }
+
+END

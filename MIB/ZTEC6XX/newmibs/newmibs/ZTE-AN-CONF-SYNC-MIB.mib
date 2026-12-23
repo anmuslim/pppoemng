@@ -1,0 +1,288 @@
+
+ZTE-AN-CONF-SYNC-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE, Integer32,
+        IpAddress, NOTIFICATION-TYPE        FROM SNMPv2-SMI
+        
+        DisplayString,RowStatus, 
+        TEXTUAL-CONVENTION, DateAndTime     FROM SNMPv2-TC  
+        
+        InetAddressType, InetAddress        FROM INET-ADDRESS-MIB 
+        MODULE-COMPLIANCE,
+        OBJECT-GROUP                        FROM SNMPv2-CONF  
+        zxAnSystem                          FROM ZTE-AN-SMI;
+
+
+    zxAnConfSyncMib MODULE-IDENTITY
+        LAST-UPDATED    "201107260930Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "ZTE Software Development Dept III. 
+                         Mail: he.song@zte.com.cn
+                         Tel : 021-68897250"
+        DESCRIPTION     "This MIB defines managed objects of zte configuration syncronization mgmt."
+         ::= {zxAnSystem 60}
+
+--------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 1. zxAnConfSyncGlobalObjects
+-- 2. zxAnConfSyncObjects
+-- 3. zxAnConfSyncNotifications
+-- 4. zxAnConfSyncConformance
+
+--------------------------------------------------------------------------------  
+    zxAnConfSyncGlobalObjects              OBJECT IDENTIFIER  ::=  { zxAnConfSyncMib 1 }
+    zxAnConfSyncObjects                    OBJECT IDENTIFIER  ::=  { zxAnConfSyncMib 2 }    
+    zxAnConfSyncNotifications              OBJECT IDENTIFIER  ::=  { zxAnConfSyncMib 3 }   
+    zxAnConfSyncConformance                OBJECT IDENTIFIER  ::=  { zxAnConfSyncMib 4 }    
+      
+------------------------------------------------------------------------------
+-- 1. zxAnConfSyncGlobalObjects
+------------------------------------------------------------------------------    
+    
+    zxAnConfSyncLastResChangedSeqNo   OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The sequence number to identify the last change of the resource 
+             configuration."
+        ::= { zxAnConfSyncGlobalObjects 1 }
+
+    zxAnConfSyncLastResChangedTime   OBJECT-TYPE
+        SYNTAX      DateAndTime
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The time when the last change of the resource configuration
+             occurres."
+        ::= { zxAnConfSyncGlobalObjects 2 }
+
+    zxAnConfSyncNotifyEnable   OBJECT-TYPE
+        SYNTAX          INTEGER
+        {
+            enable(1),
+            disable(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "Enable or disable configuration syncronization function."
+        DEFVAL { enable }    
+        ::= { zxAnConfSyncGlobalObjects 3 }
+        
+    zxAnConfSyncNotifyPeriod   OBJECT-TYPE
+        SYNTAX      Integer32 (1..600)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "The automatic period of configuration syncronization notify, unit is second."
+        DEFVAL { 30 }
+        ::= { zxAnConfSyncGlobalObjects 4 }     
+            
+    
+------------------------------------------------------------------------------
+-- 2. zxAnConfSyncObjects
+------------------------------------------------------------------------------  
+
+    zxAnConfSyncResChangedLogTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnConfSyncResChangedLogEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "NE resource configuration changes logging table,
+             to logging the Sequence Number of configuration changes from 
+             SNMP or CLI interfaces.
+             
+             It is a sychronization mechanisum for configuration 
+             between the manager and agent.
+             
+             If the mis sychronization occured, that is 
+             zxAnCurrResourceConfigSequenceNo in the manager and the agent are 
+             different.
+             
+             The manager can find which changes has missed through retrieve the 
+             rows where the zxAnConfSyncResSequenceNo is between
+             zxAnCurrResourceConfigSequenceNo in the manager and the one in the 
+             agent.
+             "
+        ::= { zxAnConfSyncObjects 1 }
+
+    zxAnConfSyncResChangedLogEntry   OBJECT-TYPE
+        SYNTAX      ZxAnConfSyncResChangedLogEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "NE resource configuration changes logging entry. 
+             Entries in the zxAnConfSyncResChangedLogTable are created by agent automatically,
+             and deleted by manager after read entries."
+        INDEX   { zxAnConfSyncResSequenceNo }
+        ::= { zxAnConfSyncResChangedLogTable 1 }
+
+    ZxAnConfSyncResChangedLogEntry ::= 
+        SEQUENCE {
+            zxAnConfSyncResSequenceNo       Integer32,
+            zxAnConfSyncResCmdSenderIpType  InetAddressType,
+            zxAnConfSyncResCmdSenderIpAddr  InetAddress,
+            zxAnConfSyncResCmdType          INTEGER,
+            zxAnConfSyncResResourceId       OBJECT IDENTIFIER,
+            zxAnConfSyncResFirstVarOid      OBJECT IDENTIFIER,
+            zxAnConfSyncResChangedTime      DateAndTime,
+            zxAnConfSyncResRowstatus        RowStatus
+        }
+        
+    zxAnConfSyncResSequenceNo  OBJECT-TYPE 
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+            "The sequence number to identify the change of the resource 
+             configuration."
+        ::= { zxAnConfSyncResChangedLogEntry 1 }
+            
+            
+    zxAnConfSyncResCmdSenderIpType  OBJECT-TYPE 
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION     
+            "The ip address type of the command sender."
+        ::= { zxAnConfSyncResChangedLogEntry 2 }
+        
+                    
+    zxAnConfSyncResCmdSenderIpAddr  OBJECT-TYPE 
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION     
+            "The ip address of the command sender."
+        ::= { zxAnConfSyncResChangedLogEntry 3 }
+        
+        
+    zxAnConfSyncResCmdType  OBJECT-TYPE 
+        SYNTAX      INTEGER
+           {
+             console(1),
+             telnet(2),
+             snmp(3)
+            }      
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION     
+            "The type of resource change command
+             console(1):  command from cli console
+             telnet(2):   command from cli telnet 
+             snmp(3):     command from snmp"
+        ::= { zxAnConfSyncResChangedLogEntry 4 }
+        
+        
+    zxAnConfSyncResResourceId  OBJECT-TYPE 
+        SYNTAX      OBJECT IDENTIFIER
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION     
+            "The resource oid of the resource who's configuration has been changeed."
+        ::= { zxAnConfSyncResChangedLogEntry 5 }        
+        
+        
+    zxAnConfSyncResFirstVarOid  OBJECT-TYPE 
+        SYNTAX      OBJECT IDENTIFIER
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION     
+            "The first var's oid  of the resource configuration."
+        ::= { zxAnConfSyncResChangedLogEntry 6 }        
+        
+        
+    zxAnConfSyncResChangedTime  OBJECT-TYPE 
+        SYNTAX      DateAndTime
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION     
+            "The time of the resource configuration changed."
+        ::= { zxAnConfSyncResChangedLogEntry 7 }        
+                                                                
+    zxAnConfSyncResRowstatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This object is used to  delete an existing row in this table."
+        ::= { zxAnConfSyncResChangedLogEntry 50 }
+        
+                       
+------------------------------------------------------------------------------
+-- 3. zxAnConfSyncNotifications
+------------------------------------------------------------------------------  
+                                
+    zxAnConfSyncResChanged OBJECT-GROUP
+        OBJECTS {
+            zxAnConfSyncResResourceId
+           }
+        STATUS current
+        DESCRIPTION
+            "The notification to identify the change of  the resource 
+             configuration from the mgmet interface SNMP or CLI."
+        ::= { zxAnConfSyncNotifications 1 }
+                                
+
+------------------------------------------------------------------------------
+-- 4. zxAnConfSyncConformance
+------------------------------------------------------------------------------                  
+
+    zxAnConfSyncCompliances        OBJECT IDENTIFIER ::= { zxAnConfSyncConformance 1 }
+    zxAnConfSyncGroups             OBJECT IDENTIFIER ::= { zxAnConfSyncConformance 2 }
+    
+    zxAnConfSyncCompliance  MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION
+            "The compliance statement for entities which implement the
+             ZTE-AN-CONF-SYNC-MIB."
+        MODULE -- this module
+            MANDATORY-GROUPS {
+                zxAnConfSyncLastChangeInfoGroup,
+                zxAnConfSyncNotifyMgtGroup,
+                zxAnConfSyncChangeLogInfoGroup,
+                zxAnConfSyncChangeNotifyGroup
+            }
+        ::= { zxAnConfSyncCompliances 1 }
+
+
+    zxAnConfSyncLastChangeInfoGroup    OBJECT-GROUP
+        OBJECTS { zxAnConfSyncLastResChangedSeqNo,
+                  zxAnConfSyncLastResChangedTime }
+        STATUS  current
+        DESCRIPTION
+            "A collection of objects provide the last changed configuration information."
+        ::= { zxAnConfSyncGroups 1 }
+        
+    zxAnConfSyncNotifyMgtGroup    OBJECT-GROUP
+        OBJECTS { zxAnConfSyncNotifyEnable,
+                  zxAnConfSyncNotifyPeriod }
+        STATUS  current
+        DESCRIPTION
+            "A collection of objects provide notify management of configuration syncronization."
+        ::= { zxAnConfSyncGroups 2 }        
+  
+    zxAnConfSyncChangeLogInfoGroup    OBJECT-GROUP
+        OBJECTS { zxAnConfSyncResCmdSenderIpType,
+                  zxAnConfSyncResCmdSenderIpAddr,
+                  zxAnConfSyncResCmdType,
+                  zxAnConfSyncResResourceId,
+                  zxAnConfSyncResFirstVarOid,
+                  zxAnConfSyncResChangedTime  }
+        STATUS  current
+        DESCRIPTION
+            "A collection of objects provide the  changed configuration log information."
+        ::= { zxAnConfSyncGroups 3 }        
+        
+        
+    zxAnConfSyncChangeNotifyGroup    OBJECT-GROUP
+        OBJECTS { zxAnConfSyncResResourceId  }
+        STATUS  current
+        DESCRIPTION
+            "A collection of objects provide sending notify of configuration changed event."
+        ::= { zxAnConfSyncGroups 4 }       
+        
+                
+END

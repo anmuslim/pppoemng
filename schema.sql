@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `status` VARCHAR(32) NOT NULL DEFAULT 'active',
   `createdAt` VARCHAR(64) NOT NULL,
   `lastLogin` VARCHAR(64) NULL,
+  `oltAccess` TEXT NULL,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -127,4 +128,72 @@ CREATE TABLE IF NOT EXISTS `olt_terminal_chunks` (
   `seq` INT NOT NULL,
   `data` MEDIUMTEXT NOT NULL,
   PRIMARY KEY (`session_id`, `seq`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Monitoring OLT (SNMP): perangkat OLT ZTE / C-Data / VSOL yang dipantau lewat SNMP.
+-- vendor: 'zte' (C3xx) | 'zte6' (C6xx) | 'cdata' | 'vsol'. community terenkripsi (awalan v2:); teks asli lewat phpMyAdmin tetap diterima.
+CREATE TABLE IF NOT EXISTS `olt_monitor_devices` (
+  `id` VARCHAR(64) NOT NULL PRIMARY KEY,
+  `name` VARCHAR(128) NOT NULL,
+  `vendor` VARCHAR(16) NOT NULL,
+  `host` VARCHAR(255) NOT NULL,
+  `snmp_port` INT NOT NULL DEFAULT 161,
+  `snmp_version` VARCHAR(8) NOT NULL DEFAULT '2c',
+  `community` TEXT NOT NULL,
+  `write_community` TEXT NULL,
+  `notes` VARCHAR(255) NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Monitoring OLT: status terakhir per ONU (ONU baru / hilang, terakhir online).
+CREATE TABLE IF NOT EXISTS `olt_onu_state` (
+  `device_id` VARCHAR(64) NOT NULL,
+  `onu_key` VARCHAR(96) NOT NULL,
+  `pon` VARCHAR(48) NOT NULL DEFAULT '',
+  `onu_id` INT NOT NULL DEFAULT 0,
+  `name` VARCHAR(128) NOT NULL DEFAULT '',
+  `serial` VARCHAR(64) NOT NULL DEFAULT '',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'unknown',
+  `rx` DECIMAL(6,2) NULL,
+  `first_seen` DATETIME NOT NULL,
+  `last_seen` DATETIME NOT NULL,
+  `last_online` DATETIME NULL,
+  `last_offline` DATETIME NULL,
+  PRIMARY KEY (`device_id`, `onu_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Monitoring OLT: riwayat redaman (sampel berkala, hanya ONU online).
+CREATE TABLE IF NOT EXISTS `olt_onu_rx_history` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `device_id` VARCHAR(64) NOT NULL,
+  `onu_key` VARCHAR(96) NOT NULL,
+  `ts` DATETIME NOT NULL,
+  `rx` DECIMAL(6,2) NULL,
+  `tx` DECIMAL(6,2) NULL,
+  `olt_rx` DECIMAL(6,2) NULL,
+  KEY `idx_onu_ts` (`device_id`, `onu_key`, `ts`),
+  KEY `idx_ts` (`ts`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Monitoring OLT: hasil polling terakhir per OLT (JSON).
+CREATE TABLE IF NOT EXISTS `olt_monitor_snapshots` (
+  `device_id` VARCHAR(64) NOT NULL PRIMARY KEY,
+  `sig` VARCHAR(64) NOT NULL,
+  `polled_at` DATETIME NOT NULL,
+  `data` MEDIUMTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Monitoring OLT: riwayat perubahan status ONU.
+CREATE TABLE IF NOT EXISTS `olt_onu_events` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `device_id` VARCHAR(64) NOT NULL,
+  `onu_key` VARCHAR(96) NOT NULL,
+  `ts` DATETIME NOT NULL,
+  `from_status` VARCHAR(16) NOT NULL,
+  `to_status` VARCHAR(16) NOT NULL,
+  `detail` VARCHAR(255) NULL,
+  KEY `idx_onu_ts` (`device_id`, `onu_key`, `ts`),
+  KEY `idx_dev_ts` (`device_id`, `ts`),
+  KEY `idx_ts` (`ts`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

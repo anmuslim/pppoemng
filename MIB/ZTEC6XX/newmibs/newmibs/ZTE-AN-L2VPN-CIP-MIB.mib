@@ -1,0 +1,499 @@
+ZTE-AN-L2VPN-CIP-MIB DEFINITIONS ::= BEGIN
+IMPORTS
+    OBJECT-TYPE, Integer32,
+    Unsigned32,MODULE-IDENTITY                  FROM SNMPv2-SMI
+    MODULE-COMPLIANCE,OBJECT-GROUP              FROM SNMPv2-CONF
+    DisplayString, RowStatus,MacAddress,
+    TEXTUAL-CONVENTION                          FROM SNMPv2-TC
+    zxAnMpls                                    FROM ZTE-AN-SMI;   
+
+         
+zxAnL2VpnCipMib MODULE-IDENTITY
+    LAST-UPDATED    "201112200000Z"
+    ORGANIZATION    "ZTE Corporation"
+    CONTACT-INFO    "Qin zunming      ZTE Corporation
+                    Mail: qinzunming@zte.com.cn
+                    Tel : +86-21-68897124 "
+    DESCRIPTION     "The MIB module for the management of CIP and class map."
+    REVISION        "201112200000Z"
+    DESCRIPTION     "Add the TDM relay service type for the CIP entry."
+    REVISION        "201106020000Z" 
+    DESCRIPTION     "Initial MIB creation."
+    ::= {zxAnMpls 30}
+
+
+-------------------------------------------------------------------------------
+-- Textual conventions
+-------------------------------------------------------------------------------
+    ZxAnCipServiceType ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "Cip interface service type."
+        SYNTAX  INTEGER
+        {
+            srvTypeNull(1),
+            srvTypeEthernet(2),
+            srvTypeTdmRelay(3)
+        }
+-------------------------------------------------------------------------------
+-- Following management objects are defined.
+--1. zxAnCipObject
+-- 1.1 zxAnCipTable
+  -- 1.1.1 zxAnCipEntry   
+-- 1.2 zxAnClassMapTable  
+  -- 1.2.1 zxAnClassMapEntry  
+-- Following conformance information is defined.
+-- 2. zxAnCipConformance
+------------------------------------------------------------------------------
+
+zxAnCipObject            OBJECT IDENTIFIER ::= {zxAnL2VpnCipMib 1}
+zxAnCipConformance       OBJECT IDENTIFIER ::= {zxAnL2VpnCipMib 2}
+
+------------------------------------------------------------------------------
+-- 1.1zxAnCip table
+------------------------------------------------------------------------------
+    zxAnCipTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnCipEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A list of cip table information."
+        ::= { zxAnCipObject 2 }
+    
+------------------------------------------------------------------------------
+-- 1.1.1 zxAnCipEntry 
+------------------------------------------------------------------------------
+  
+    zxAnCipEntry  OBJECT-TYPE
+        SYNTAX      ZxAnCipEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnCipTable.
+            When a manager wants to create a cip interface,it must comply
+            with the multi-variables usage rule that all the mib variables
+            related to same fuction must be in one snmp set operation, the
+            variables have two types: mandatory and optional.       
+            Mandatory variables must be in the one snmp set operation.
+            Optional variables may be in the one snmp set operation with the 
+            mandatory variables, but must not be used alone.            
+            To create a cip interface with different service type(ethernet or 
+            TDM relay), there are several cases base on the 
+            variable zxAnCipSrvType, and the mandatory and optional 
+            variables for each case are different.
+            
+            There are two modes of operation of MPLS:the line card mode and 
+            the ethernet switch controller mode.
+            
+            Case 1: To config the ethernet service type for the cip interface.
+            zxAnCipSrvType is srvTypeEthernet(2), there are three cases too:
+                case 1: if only up-link port accesses:            
+                      - mandatoty: 
+                      zxAnCipSrvType, 
+                      zxAnCipEthernetUplinkPort
+                This case is used in ethernet switch controller mode only.
+                      
+                case 2: if an appointed VLAN accesses from up-link port:            
+                      - mandatoty: 
+                      zxAnCipSrvType,
+                      zxAnCipClassMapName
+                      -optional:
+                      zxAnCipEthernetUplinkPort
+                The variable zxAnCipEthernetUplinkPort is configured in ethernet 
+                switch controller mode only.
+                      
+                case 3: if an appointed VLAN accesses from user port:            
+                      - mandatoty: 
+                      zxAnCipSrvType, 
+                      zxAnCipClassMapName
+                      -optional:
+                      zxAnCipUserSideSlot
+                The variable zxAnCipUserSideSlot is configured in ethernet switch
+                controller mode only.                    
+            
+            Case 2: To config the TDM relay service type for the cip interface. 
+            zxAnCipSrvType is srvTypeTdmRelay(3):
+            if zxAnCipTdmRelayLabelAllocateMode is manual(1)
+            - mandatoty: 
+            zxAnCipSrvType, 
+            zxAnCipTdmRelayPsnLocalLabel,
+            zxAnCipTdmRelayPsnRemoteLabel,
+            zxAnCipTdmRelayPwLocalLabel,
+            zxAnCipTdmRelayPwRemoteLabel,
+            zxAnCipTdmRelayOnuMac
+            -optional:
+            zxAnCipTdmRelayAcVlan,
+            zxAnCipUserSideSlot
+            
+            if zxAnCipTdmRelayLabelAllocateMode is auto(2)
+            - mandatoty: 
+            zxAnCipSrvType, 
+            zxAnCipTdmRelayOnuMac
+            -optional:
+            zxAnCipTdmRelayAcVlan,
+            zxAnCipUserSideSlot
+            
+            The variable zxAnCipUserSideSlot is configured in ethernet switch
+            controller mode only. 
+            When TDM reserved VLAN is not configured, the TDM relay service 
+            configuration without zxAnCipTdmRelayAcVlan will be failed. 
+            The TDM reserved VLAN and zxAnCipTdmRelayAcVlan should be 
+            configured one at least,
+            zxAnCipTdmRelayAcVlan is preferred when both configured.
+            
+            Case 3: To delete the service type configuration of the cip 
+            interface. zxAnCipSrvType is srvTypeNull(3):
+            - mandatoty: 
+            zxAnCipSrvType   
+            "
+        INDEX  { zxAnCipId }
+        ::= { zxAnCipTable 1 }
+
+    ZxAnCipEntry ::= SEQUENCE {
+        zxAnCipId                        Integer32,
+        zxAnCipName                      DisplayString,
+        zxAnCipSrvType                   ZxAnCipServiceType,
+        zxAnCipAdminStatus               INTEGER,
+        zxAnCipPhyStatus                 INTEGER,
+        zxAnCipProStatus                 INTEGER,
+        zxAnCipDetectStatus              INTEGER,
+        zxAnCipClassMapName              DisplayString,
+        zxAnCipBindVpnStatus             INTEGER,
+        zxAnCipTdmRelayPsnLocalLabel     Unsigned32,
+        zxAnCipTdmRelayPsnRemoteLabel    Unsigned32,
+        zxAnCipTdmRelayPwLocalLabel      Unsigned32,
+        zxAnCipTdmRelayPwRemoteLabel     Unsigned32,
+        zxAnCipTdmRelayOnuMac            MacAddress,
+        zxAnCipTdmRelayAcVlan            Integer32,
+        zxAnCipTdmRelayLabelAllocateMode INTEGER,
+        zxAnCipEthernetUplinkPort        Integer32,
+        zxAnCipUserSideSlot              Integer32,
+        zxAnCipRowStatus                 RowStatus
+        }
+
+    zxAnCipId  OBJECT-TYPE
+        SYNTAX      Integer32(1..2048)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Cip ID."
+        ::= { zxAnCipEntry 1 }
+
+    zxAnCipName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..36))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Cip name."
+        ::= { zxAnCipEntry 2 }
+
+    zxAnCipSrvType  OBJECT-TYPE
+        SYNTAX      ZxAnCipServiceType
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Cip service type."
+        DEFVAL { srvTypeNull }
+        ::= { zxAnCipEntry 3 }
+
+    zxAnCipAdminStatus OBJECT-TYPE
+        SYNTAX      INTEGER{up(1),down(2)}
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Cip admin status."
+        ::= { zxAnCipEntry 4 }
+
+    zxAnCipPhyStatus  OBJECT-TYPE
+        SYNTAX      INTEGER{up(1),down(2)}
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Cip phy status."
+        ::= { zxAnCipEntry 5 }
+
+    zxAnCipProStatus  OBJECT-TYPE
+        SYNTAX      INTEGER{up(1),down(2)}
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Cip protocol status"
+        ::= { zxAnCipEntry 6 }
+
+    zxAnCipDetectStatus OBJECT-TYPE
+        SYNTAX      INTEGER{ok(1),sf(2),sd(3)}
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Cip detect status. It is influenced by other modules, 
+            such as Tmpls OAM,BFD,CFM,EFM,etc."
+        ::= { zxAnCipEntry 7 }     
+
+    zxAnCipClassMapName    OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..68))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Classmap name bound by this cip."
+        DEFVAL { "" }
+        ::= { zxAnCipEntry 8}
+        
+    zxAnCipBindVpnStatus OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            no(1),
+            yes(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "It indicates whether AC has been bound to VPN or not,
+            no by default."
+        DEFVAL {no}
+        ::= { zxAnCipEntry 9}
+
+    zxAnCipTdmRelayPsnLocalLabel    OBJECT-TYPE
+        SYNTAX      Unsigned32(0..1048575)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "TDM relay static PSN local label."
+        DEFVAL { 0 }
+        ::= { zxAnCipEntry 10}
+
+    zxAnCipTdmRelayPsnRemoteLabel    OBJECT-TYPE
+        SYNTAX      Unsigned32(16..1048575)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "TDM relay static PSN remote label."
+        DEFVAL { 16 }
+        ::= { zxAnCipEntry 11}
+
+    zxAnCipTdmRelayPwLocalLabel    OBJECT-TYPE
+        SYNTAX      Unsigned32(0..1048575)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "TDM relay static PW local label."
+        DEFVAL { 0 }
+        ::= { zxAnCipEntry 12}
+
+    zxAnCipTdmRelayPwRemoteLabel    OBJECT-TYPE
+        SYNTAX      Unsigned32(16..1048575)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "TDM relay static PW remote label."
+        DEFVAL { 16 }
+        ::= { zxAnCipEntry 13}
+
+    zxAnCipTdmRelayOnuMac    OBJECT-TYPE
+        SYNTAX      MacAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "TDM relay ONU MAC address."
+        ::= { zxAnCipEntry 14}
+
+    zxAnCipTdmRelayAcVlan    OBJECT-TYPE
+        SYNTAX      Integer32(2..4094)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "TDM relay AC VLAN. When TDM reserved VLAN is not configured, 
+            the TDM relay service configuration without zxAnCipTdmRelayAcVlan 
+            will be failed. The TDM reserved VLAN and zxAnCipTdmRelayAcVlan 
+            should be configured one at least,
+            zxAnCipTdmRelayAcVlan is preferred when both configured."
+        DEFVAL { 2 }
+        ::= { zxAnCipEntry 15}
+        
+    zxAnCipTdmRelayLabelAllocateMode   OBJECT-TYPE
+        SYNTAX      INTEGER {
+            manual(1),
+            auto(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "TDM Label allocation mode.
+             manual: allocate TDM label manually
+             auto: allocate TDM label automatically."
+        DEFVAL { manual }
+        ::={zxAnCipEntry 16 }
+
+    zxAnCipEthernetUplinkPort    OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The ifIndex if from the uplink port access.
+             The variable zxAnCipEthernetUplinkPort is configured in ethernet 
+                switch controller mode only."
+        ::= { zxAnCipEntry 17 }
+        
+    zxAnCipUserSideSlot    OBJECT-TYPE
+        SYNTAX      Integer32(0..20)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The slot No. if from the user port access.
+             The variable zxAnCipUserSideSlot is configured in ethernet switch
+               controller mode only."
+        ::= { zxAnCipEntry 18 }
+        
+    zxAnCipRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in ZxAnCipEntry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns 1. "
+        ::= { zxAnCipEntry 50 }
+
+------------------------------------------------------------------------------
+-- 1.2 zxAnClassMap Object
+------------------------------------------------------------------------------
+    zxAnClassMapTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnClassMapEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A list of class map information."
+        ::= { zxAnCipObject 3 }   
+        
+------------------------------------------------------------------------------
+  -- 1.2.1 zxAnClassMapEntry 
+------------------------------------------------------------------------------
+  zxAnClassMapEntry  OBJECT-TYPE
+              SYNTAX  ZxAnClassMapEntry
+              MAX-ACCESS  not-accessible
+              STATUS  current
+              DESCRIPTION
+                      "An entry in zxAnClassMapTable.
+                      
+                      zxAnClassMapName represents the name of class map.The 
+                      length is 1-31.                      
+                      
+                      zxAnClassMapSvlanID is mandatory when you configure the
+                      match entry.
+                      
+                      zxAnClassMapEntry doesn't support updating,you have to
+                      create a new one after deleting. 
+                      
+                      It's not permitted to modify and delete once class map has been
+                      bounded by cip."
+                         
+              INDEX  { zxAnClassMapName}
+               ::= { zxAnClassMapTable 1 }  
+
+     ZxAnClassMapEntry ::=
+              SEQUENCE {
+                           zxAnClassMapName
+                               DisplayString,
+                           zxAnClassMapSvlanID
+                               DisplayString,
+                           zxAnClassMapRowStatus 
+                               RowStatus       
+                     }
+
+    zxAnClassMapName  OBJECT-TYPE
+              SYNTAX  DisplayString
+              MAX-ACCESS  not-accessible 
+              STATUS  current
+              DESCRIPTION
+                      "Class map name"
+              ::= {zxAnClassMapEntry 1 }
+              
+     zxAnClassMapSvlanID   OBJECT-TYPE
+              SYNTAX   DisplayString
+              MAX-ACCESS  read-create 
+              STATUS  current
+              DESCRIPTION
+                      "SVLAN ID value "
+              ::= {zxAnClassMapEntry 3 }
+              
+    
+                            
+      zxAnClassMapRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in ZxAnClassMapEntry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns 1. "
+        ::= { zxAnClassMapEntry 50 }
+------------------------------------------------------------------------------
+-- 2 zxAnCipConformance 
+------------------------------------------------------------------------------
+      zxAnCipCompliances OBJECT IDENTIFIER ::={zxAnCipConformance 1}
+      zxAnCipGroups      OBJECT IDENTIFIER ::={zxAnCipConformance 2}
+      
+      zxAnCipBasicCompliance MODULE-COMPLIANCE
+       STATUS  current
+       DESCRIPTION
+               "The compliance statement for zxAnL2VpnCip entities which
+               implement the zxAnL2VpnCip MIB."
+       MODULE  -- this module
+       MANDATORY-GROUPS { zxAnCipGroup,zxAnClassMapGroup }
+       ::= { zxAnCipCompliances 1 }       
+       
+      zxAnCipGroup OBJECT-GROUP
+       OBJECTS { 
+        zxAnCipName,
+        zxAnCipSrvType,
+        zxAnCipAdminStatus,
+        zxAnCipPhyStatus,
+        zxAnCipProStatus,
+        zxAnCipDetectStatus, 
+        zxAnCipClassMapName,
+        zxAnCipBindVpnStatus, 
+        zxAnCipTdmRelayPsnLocalLabel,
+        zxAnCipTdmRelayPsnRemoteLabel,
+        zxAnCipTdmRelayPwLocalLabel,
+        zxAnCipTdmRelayPwRemoteLabel,
+        zxAnCipTdmRelayOnuMac,
+        zxAnCipTdmRelayAcVlan,
+        zxAnCipRowStatus
+        }
+       STATUS  current
+       DESCRIPTION
+               "A collection of objects provides basic instrumentation
+               and control of a zxAnCip entity."
+       ::= { zxAnCipGroups 1 } 
+       
+       zxAnClassMapGroup OBJECT-GROUP
+       OBJECTS {       
+        zxAnClassMapSvlanID,
+        zxAnClassMapRowStatus        
+        }
+       STATUS  current
+       DESCRIPTION
+               "A collection of objects provides basic instrumentation
+               and control of a zxAnclassMap entity."
+       ::= { zxAnCipGroups 2 }
+       
+END

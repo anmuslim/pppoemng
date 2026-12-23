@@ -1,0 +1,239 @@
+ZTE-AN-ATM-PING-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE, Counter32, Integer32, Gauge32    
+                                                              FROM SNMPv2-SMI
+        RowStatus                                             FROM SNMPv2-TC        
+        zxAnSubIfIndex                                        FROM ZTE-AN-IF-MIB
+        MODULE-COMPLIANCE, OBJECT-GROUP                       FROM SNMPv2-CONF
+        zxAnOam                                               FROM ZTE-AN-SMI;
+
+    zxAnAtmPingMib MODULE-IDENTITY
+        LAST-UPDATED    "201301061516Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "zhangzhengyi
+                         Mail: zhang.zhengyi@zte.com.cn
+                         Tel : +86-021-68896470"
+        DESCRIPTION     "A MIB module for invoking ATM loopback ping on ATM
+                         connections."
+        REVISION        "201301061516Z"
+        DESCRIPTION     "Initial version of this MIB module."
+        ::= { zxAnOam 15 }
+
+    zxAnAtmPingObjects           OBJECT IDENTIFIER ::= { zxAnAtmPingMib 2 }  
+
+--------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 1. ATM Ping Objects
+--------------------------------------------------------------------------------
+    
+    zxAnAtmPingTestObjects    OBJECT IDENTIFIER ::= { zxAnAtmPingObjects 1 }
+    
+    zxAnAtmPingTestTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF ZxAnAtmPingTestEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "An ATM loopback request table."
+        ::= { zxAnAtmPingTestObjects 2 }
+
+    zxAnAtmPingTestEntry OBJECT-TYPE
+        SYNTAX     ZxAnAtmPingTestEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "An ATM loopback request entry.
+
+             A management station wishing to create an entry should first 
+             generate a pseudo-random serial number to be used as the index to 
+             this sparse table.  The NMS should then create the associated 
+             instance of the row status and row owner objects.  It must also, 
+             either in the same or in successive PDUs, create the associated 
+             instances specifying the VPI and VCI values.  It should also modify
+             the default values for the other configuration objects if the 
+             defaults are not appropriate.
+
+             Once the appropriate instance of all the configuration objects have
+             been created, either by an explicit SNMP set request or by default,
+             the row status should be set to active to initiate the request.  
+             Note that this entire procedure may be initiated via a single set 
+             request which specifies a row status of createAndGo as well as 
+             specifies valid values for the non-defaulted configuration objects.
+
+             Once the ATM sequence has been activated, it cannot be stopped -- 
+             it will run until the configured number of cells have been sent.
+
+             Once the sequence completes, the management station should retrieve
+             the values of the status objects of interest, and should then 
+             delete the entry.  In order to prevent old entries from clogging 
+             the table, entries will be aged out, but an entry will never be 
+             deleted within 5 minutes of completing."
+        INDEX { zxAnAtmPingTestIndex }
+        ::= { zxAnAtmPingTestTable 1 }
+
+    ZxAnAtmPingTestEntry ::=
+        SEQUENCE {
+            zxAnAtmPingTestIndex               Integer32,  
+            zxAnAtmPingTestInterface           Integer32,
+            zxAnAtmPingTestVpi                 Integer32,
+            zxAnAtmPingTestVci                 Integer32,
+            zxAnAtmPingTestType                INTEGER,
+            zxAnAtmPingTestStatus              INTEGER,
+            zxAnAtmPingTestFailReason          INTEGER,
+            zxAnAtmPingTestSentCells           Integer32,
+            zxAnAtmPingTestReceivedCells       Counter32,
+            zxAnAtmPingTestRowStatus           RowStatus
+        }
+
+    zxAnAtmPingTestIndex OBJECT-TYPE
+        SYNTAX     Integer32(1..100)
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "Object which identifies a unique entry in the zxAnAtmPingTestTable. 
+             A management station wishing to initiate a ATM loopback operation 
+             should use a pseudo-random value for this object when creating or 
+             modifying an instance of an zxAnAtmPingTestEntry.
+
+             The RowStatus semantics of the zxAnAtmPingTestRowStatus object will 
+             prevent access conflicts. "
+        ::= { zxAnAtmPingTestEntry 1 }
+
+    zxAnAtmPingTestInterface OBJECT-TYPE
+        SYNTAX     Integer32
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The interface of the connection on which ATM loopbacks are to be 
+             sent. Once an instance of this object is created, its value can not
+             be changed. The value specified for this object must equate to a 
+             value of ifIndex in the ifTable. "
+        ::= { zxAnAtmPingTestEntry 2 }
+
+    zxAnAtmPingTestVpi OBJECT-TYPE
+        SYNTAX     Integer32(0..255)
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The VPI of the connection on which ATM loopbacks are to be sent. 
+             
+             Once an instance of this object is created, its value can not be 
+             changed."
+        ::= { zxAnAtmPingTestEntry 3 }
+        
+    zxAnAtmPingTestVci OBJECT-TYPE
+        SYNTAX     Integer32(-1..65535)
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Either -1 or the VCI of the connection on which F5 ATM loopback 
+             cells are to be sent.
+             
+             If the value of this object is -1, then an F4 ATM loopback cells 
+             will be sent on the PVC indicated by zxAnAtmPingTestVpi. 
+             
+             An instance of this object cannot be created until the associated 
+             instance of zxAnAtmPingTestVpi is created.
+             
+             Once an instance of this object is created, its value can not be 
+             changed."
+        ::= { zxAnAtmPingTestEntry 4 }
+
+    zxAnAtmPingTestType OBJECT-TYPE
+        SYNTAX     INTEGER { 
+            segment(1),
+            end2End(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The type of ATM loopback to be performed."
+        ::= { zxAnAtmPingTestEntry 5 }
+    
+    zxAnAtmPingTestStatus OBJECT-TYPE
+        SYNTAX     INTEGER {
+            notStarted(1),
+            inProgress(2),
+            success(3),
+            failed(4)     
+        }
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "The status of ATM ping.
+             notStarted(1) - test is not started.
+             inProgress(2) - test is in progress.
+             success(3) - test is completed successfully.
+             failed(4) - test failed."
+        ::= { zxAnAtmPingTestEntry 6 }
+
+    zxAnAtmPingTestFailReason OBJECT-TYPE
+        SYNTAX     INTEGER {
+            noError(1),
+            timeOut(2),
+            resourceNotAvailable(3),
+            aborted(4),
+            noResponseData(5),
+            failToStart(6)
+        }
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "This object indicates the ping test result.
+            
+             none(1) - No error.
+             timeOut(2) - The test has been failed because the test does not 
+                          receive loopback cell response from remote endpoint 
+                          and it times out.
+             resourceNotAvailable(3) - The resources required by the test is not
+                                       available, such as other application is 
+                                       testing on the same endpoint.
+             aborted(4) - The test is aborted due to the removal of connection 
+                          endpoint or failed to proceed.
+             noResponseData(5) - If the test receives response from the remote 
+                                 end but without any data.
+             failToStart(6) - The test fails to kickoff (internal messaging 
+                              timeout)."
+        ::= { zxAnAtmPingTestEntry 7 }      
+
+    zxAnAtmPingTestSentCells OBJECT-TYPE
+        SYNTAX     Integer32
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The number of ATM loopback cells that have been sent to the
+             target in this sequence."
+        ::= { zxAnAtmPingTestEntry 8 }
+
+    zxAnAtmPingTestReceivedCells OBJECT-TYPE
+        SYNTAX     Counter32
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "The number of ATM loopback cells that have been received
+             from the target in this sequence."
+        ::= { zxAnAtmPingTestEntry 9 }
+
+    zxAnAtmPingTestRowStatus OBJECT-TYPE
+        SYNTAX     RowStatus
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnAtmPingTestEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnAtmPingTestEntry 50 }
+END
+
+ 
+ 

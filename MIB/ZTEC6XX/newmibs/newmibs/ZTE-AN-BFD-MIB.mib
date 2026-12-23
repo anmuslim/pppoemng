@@ -1,0 +1,1069 @@
+
+ZTE-AN-BFD-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+    OBJECT-GROUP, MODULE-COMPLIANCE     
+    FROM SNMPv2-CONF   
+    MODULE-IDENTITY, 
+    OBJECT-TYPE,
+    Unsigned32,
+    Counter32 ,
+    NOTIFICATION-TYPE       
+        FROM SNMPv2-SMI
+    InetAddressType,
+    InetAddress
+        FROM INET-ADDRESS-MIB
+    TruthValue,
+    TimeStamp,
+    TEXTUAL-CONVENTION
+        FROM SNMPv2-TC 
+    zxAnOam
+        FROM ZTE-AN-SMI;
+
+zxAnBfdMIB MODULE-IDENTITY 
+      LAST-UPDATED "201108011458Z"    -- June 10, 2011 at 17:20 GMT
+      ORGANIZATION 
+        "ZTE Corporation"
+      CONTACT-INFO 
+        "liangkun
+        Mail: liang.kun@zte.com.cn
+        Tel : +86-21-68895679"
+      DESCRIPTION 
+        "The MIB module for the management of BFD."
+         
+--  Revision history
+      REVISION     "201108011458Z"
+      DESCRIPTION 
+        "Revision for MIB specification"
+      ::= { zxAnOam 4 }
+-- Top level components of this MIB module.
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. zxAnBfdGlobalObjects Objects
+-- 2      zxAnBfdAdminStatus
+-- 3      zxAnBfdVersionNumber
+---4      zxAnBfdSessNotificationsEnable
+-- 2. zxAnBfdObjects Objects
+-- 3.     zxAnBfdSessFunc
+-- 4.     zxAnBfdPerfFunc
+
+-- Following notification objects are defined.
+-- 20. zxAnBfdNotifications
+-- 21.     zxAnBfdSessUp
+-- 22.     zxAnBfdsessDown
+
+
+-- Following conformance information is defined.
+-- 31. zxAnBfdConformances
+-- 33.     zxAnBfdCompliances
+-- 34.     zxAnBfdGroups
+-- 35.         zxAnPingActiveGroup 
+-- 36.         zxAnBfdSessGroup, 
+-- 37.         zxAnBfdPerfGroup, 
+-- 38.         zxAnBfdNotificationGroup 
+-- 39.         zxAnBfdReadOnlyGroup
+--------------------------------------------------------------------------------    
+zxAnBfdGlobalObjects   OBJECT IDENTIFIER ::=  {zxAnBfdMIB 1} 
+
+zxAnBfdObjects         OBJECT IDENTIFIER ::=  {zxAnBfdMIB 2}
+
+zxAnBfdNotifications  OBJECT IDENTIFIER  ::=  {zxAnBfdMIB 3}
+
+
+zxAnBfdSessFunc        OBJECT IDENTIFIER ::= { zxAnBfdObjects 1 }
+zxAnBfdPerfFunc        OBJECT IDENTIFIER ::= { zxAnBfdObjects 2 }
+
+
+
+-- Textual Conventions
+
+ZxAnBfdSessIndexTC ::= TEXTUAL-CONVENTION
+    DISPLAY-HINT    "d"
+    STATUS          current
+    DESCRIPTION
+        "An index used to uniquely identify BFD sessions."
+    SYNTAX          Unsigned32 (1..4294967295 )
+
+ZxAnBfdInterval ::= TEXTUAL-CONVENTION
+    STATUS          current
+    DESCRIPTION
+        "The BFD interval delay in microseconds."
+    SYNTAX          Unsigned32 (0..4294967295 )
+
+ZxAnBfdDiag ::= TEXTUAL-CONVENTION
+    STATUS          current
+    DESCRIPTION
+        "A common BFD diagnostic code."
+    SYNTAX          INTEGER  {
+                        noDiagnostic(1),
+                        controlDetectionTimeExpired(2),
+                        echoFunctionFailed(3),
+                        neighborSignaledSessionDown(4),
+                        forwardingPlaneReset(5),
+                        pathDown(6),
+                        concatenatedPathDown(7),
+                        administrativelyDown(8),
+                        reverseConcatenatedPathDown(9)
+                    }
+
+-- BFD Global Variables
+--   
+-- These parameters apply globally to the Router's
+-- BFD Process.
+---------------------------------------------------------------------------
+zxAnBfdAdminStatus OBJECT-TYPE
+    SYNTAX          INTEGER  {
+                        enabled(1),
+                        disabled(2)
+                    }
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The global administrative status of BFD in this router.
+        The value 'enabled' denotes that the BFD Process is 
+        active on at least one interface; 'disabled' disables  
+        it on all interfaces."
+    DEFVAL          { enabled } 
+    ::= { zxAnBfdGlobalObjects 1 }
+
+zxAnBfdVersionNumber OBJECT-TYPE
+    SYNTAX          Unsigned32
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The current version number of the BFD protocol."
+    REFERENCE       "BFD Version 0 (draft-katz-ward-bfd-02.txt)"
+    DEFVAL          { 0 } 
+    ::= { zxAnBfdGlobalObjects 2 }
+------------------------------------------------------------------------------   
+-- Notification Global Configuration
+-------------------------------------------------------------------------------
+zxAnBfdSessNotificationsEnable OBJECT-TYPE
+    SYNTAX          TruthValue
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "If this object is true(1), then it enables
+        the emission of zxAnBfdSessUp and zxAnBfdSessDown 
+        notifications; otherwise these notifications are not 
+        emitted. This object is not support set in this version,
+        and the value is always false(2)"
+    REFERENCE
+        "See also RFC3413 for explanation that  
+           notifications are under the ultimate control of the  
+           MIB modules in this document."
+    DEFVAL   { false } 
+    ::= { zxAnBfdGlobalObjects 3 }
+ ------------------------------------------------------------------------------   
+-- BFD Session Table
+-- The BFD Session Table specifies the BFD session specific
+-- information.
+----------------------------------------------------------------------------
+zxAnBfdSessTable OBJECT-TYPE
+    SYNTAX          SEQUENCE OF ZxAnBfdSessEntry 
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "The BFD Session Table describes the BFD sessions."
+    REFERENCE       "BFD Version 0 (draft-katz-ward-ciscoBfd-02.txt)"
+    ::= { zxAnBfdSessFunc 2 }
+
+zxAnBfdSessEntry OBJECT-TYPE
+    SYNTAX          ZxAnBfdSessEntry
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "The BFD Session Entry describes BFD session."
+    INDEX           { zxAnBfdSessIndex } 
+    ::= { zxAnBfdSessTable 1 }
+
+ZxAnBfdSessEntry ::= SEQUENCE {
+        zxAnBfdSessIndex                   ZxAnBfdSessIndexTC,
+        zxAnBfdSessApplicationId           Unsigned32,
+        zxAnBfdSessInitMode                INTEGER,
+        zxAnBfdSessDiscriminator           Unsigned32,
+        zxAnBfdSessRemoteDiscr             Unsigned32,
+        zxAnBfdSessSrcUdpPort              Unsigned32,
+        zxAnBfdSessState                   INTEGER,
+        zxAnBfdSessRemoteHeardFlag         TruthValue,
+        zxAnBfdSessDiag                    ZxAnBfdDiag,
+        zxAnBfdSessOperMode                INTEGER,
+        zxAnBfdSessDemandModeDesiredFlag   TruthValue,
+        zxAnBfdSessEchoModeDesiredFlag     TruthValue,
+        zxAnBfdSessControlPlanIndepFlag    TruthValue,
+        zxAnBfdSessAddrType                InetAddressType,
+        zxAnBfdSessLocalAddr               InetAddress,
+        zxAnBfdSessRemoteAddr              InetAddress,
+        zxAnBfdSessLdpDestAddr             InetAddress,
+        zxAnBfdSessLdpPrefixLength         Unsigned32,
+        zxAnBfdSessRsvpTunnelId            Unsigned32,
+        zxAnBfdSessPWPeerAddr              InetAddress,
+        zxAnBfdSessPWVcId                  Unsigned32,
+        zxAnBfdSessPWVcTtl                 Unsigned32,
+        zxAnBfdSessDesiredMinTxInterval    ZxAnBfdInterval,
+        zxAnBfdSessReqMinRxInterval        ZxAnBfdInterval,
+        zxAnBfdSessReqMinEchoRxInterval    ZxAnBfdInterval,
+        zxAnBfdSessDetectMult              Unsigned32,
+        zxAnBfdSessHoldTime                Unsigned32,
+        zxAnBfdSessAuthPresFlag            TruthValue,
+        zxAnBfdSessAuthenticationType      INTEGER,
+        zxAnBfdSessVersionNumber           Unsigned32,
+        zxAnBfdSessType                    INTEGER,
+        zxAnBfdSessInterface               Unsigned32,
+        zxAnBfdSessPWMode                  INTEGER,
+        zxAnBfdSessPWFec129Agi             Unsigned32,
+        zxAnBfdSessPWFec129SaiiGid         Unsigned32,
+        zxAnBfdSessPWFec129SaiiPrefix      InetAddress,
+        zxAnBfdSessPWFec129TaiiGid         Unsigned32,
+        zxAnBfdSessPWFec129TaiiPrefix      InetAddress,
+        zxAnBfdSessPWFec129SaiiACId        Unsigned32,
+        zxAnBfdSessPWFec129TaiiACId        Unsigned32,
+        zxAnBfdSessPWFecType               INTEGER
+}
+
+zxAnBfdSessIndex OBJECT-TYPE
+    SYNTAX          ZxAnBfdSessIndexTC
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "This object contains an index used to represent a
+        unique BFD session on this device." 
+    ::= { zxAnBfdSessEntry 1 }
+
+zxAnBfdSessApplicationId OBJECT-TYPE
+    SYNTAX          Unsigned32
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object contains an index used to indicate
+        a local application which owns or maintains this 
+        BFD session." 
+    DEFVAL { 0 }
+    ::= { zxAnBfdSessEntry 2 }
+
+zxAnBfdSessInitMode OBJECT-TYPE
+    SYNTAX          INTEGER  {
+                        active(1),
+                        passive(2)
+                    }
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The Init Mode of the BFD session." 
+    ::= { zxAnBfdSessEntry 3 }
+    
+zxAnBfdSessDiscriminator OBJECT-TYPE
+    SYNTAX          Unsigned32 (1..4294967295 )
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the local discriminator for this BFD
+        session, used to uniquely identify it." 
+    DEFVAL { 0 }
+    ::= { zxAnBfdSessEntry 4 }
+
+zxAnBfdSessRemoteDiscr OBJECT-TYPE
+    SYNTAX          Unsigned32 (1..4294967295 )
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the session discriminator chosen
+         by the remote system for this BFD session.  The value may
+         be zero(0) if the remote discriminator is not yet known
+         or if the session is in the down or adminDown(1) state." 
+    DEFVAL { 0 }
+    ::= { zxAnBfdSessEntry 5 }
+
+zxAnBfdSessSrcUdpPort OBJECT-TYPE
+    SYNTAX          Unsigned32 ( 0..65535 )
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the source UDP port number used
+         for this BFD session's control packets. The value may be
+         zero(0) if the session is in adminDown(1) state. Upon
+         creation of a new BFD session via this MIB, the value of
+         zero(0) specified would permit the implementation to
+         chose its own source port number. "
+
+    DEFVAL  { 0 } 
+    ::= { zxAnBfdSessEntry 6 }
+
+zxAnBfdSessState OBJECT-TYPE
+    SYNTAX          INTEGER  {
+                        adminDown(1),
+                        down(2),
+                        init(3),
+                        up(4),
+                        failing(5)
+                    }
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The perceived state of the BFD session." 
+    DEFVAL  { down } 
+    ::= { zxAnBfdSessEntry 7 }
+
+zxAnBfdSessRemoteHeardFlag OBJECT-TYPE
+    SYNTAX          TruthValue
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies status of BFD packet reception from
+        the remote system. Specifically, it is set to true(1) if 
+        the local system is actively receiving BFD packets from the  
+        remote system, and is set to false(2) if the local system  
+        has not received BFD packets recently (within the detection  
+        time) or if the local system is attempting to tear down 
+        the BFD session. It is only applicable if this BFD session 
+        is running version 0" 
+    DEFVAL  { 2 } 
+    ::= { zxAnBfdSessEntry 8 }
+
+zxAnBfdSessDiag OBJECT-TYPE
+    SYNTAX          ZxAnBfdDiag
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "A diagnostic code specifying the local system's reason
+        for the last transition of the session from up(1)  
+        to some other state.
+        noDiagnostic(1)                
+        controlDetectionTimeExpired(2) 
+        echoFunctionFailed(3): this value is not supported in thie version.       
+        neighborSignaledSessionDown(4) 
+        forwardingPlaneReset(5)        
+        pathDown(6)                    
+        concatenatedPathDown(7)        
+        administrativelyDown(8)        
+        reverseConcatenatedPathDown(9) " 
+    DEFVAL  { 1 } 
+    ::= { zxAnBfdSessEntry 9 }
+
+zxAnBfdSessOperMode OBJECT-TYPE
+    SYNTAX          INTEGER  {
+                        asyncModeWEchoFun(1),
+                        asynchModeWOEchoFun(2),
+                        demandModeWEchoFunction(3),
+                        demandModeWOEchoFunction(4)
+                    }
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies current operating mode that BFD
+        session is operating in." 
+    ::= { zxAnBfdSessEntry 10 }
+
+zxAnBfdSessDemandModeDesiredFlag OBJECT-TYPE
+    SYNTAX          TruthValue
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object indicates that the local system's
+        desire to use Demand mode. Specifically, it is set  
+        to true(1) if the local system wishes to use  
+        Demand mode or false(0) if not"
+    DEFVAL          { false } 
+    ::= { zxAnBfdSessEntry 11 }
+
+zxAnBfdSessEchoModeDesiredFlag OBJECT-TYPE
+    SYNTAX          TruthValue
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object indicates that the local system's
+        desire to use Echo mode. Specifically, it is set  
+        to true(1) if the local system wishes to use  
+        Echo mode or false(0) if not"
+    DEFVAL          { false } 
+    ::= { zxAnBfdSessEntry 12 }
+
+zxAnBfdSessControlPlanIndepFlag OBJECT-TYPE
+    SYNTAX          TruthValue
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object indicates that the local system's
+        ability to continue to function through a disruption of  
+        the control plane. Specifically, it is set  
+        to true(1) if the local system BFD implementation is 
+        independent of the control plane. Otherwise, the  
+        value is set to false(0)"
+    DEFVAL          { false } 
+    ::= { zxAnBfdSessEntry 13 }
+
+zxAnBfdSessAddrType OBJECT-TYPE
+    SYNTAX          InetAddressType
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies IP address type of the neighboring IP
+        address which is being monitored with this BFD session.
+
+        Only values unknown(0), ipv4(1) or ipv6(2) 
+        have to be supported.  
+
+        A value of unknown(0) is allowed only when  
+        the outgoing interface is of type point-to-point, or 
+        when the BFD session is not associated with a specific  
+        interface. 
+
+        If any other unsupported values are attempted in a set 
+        operation, the agent MUST return an inconsistentValue  
+        error." 
+    ::= { zxAnBfdSessEntry 14 }
+
+zxAnBfdSessLocalAddr OBJECT-TYPE
+    SYNTAX          InetAddress
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the local IP address which is
+        being associated with this BFD session." 
+    DEFVAL    {""} 
+    ::= { zxAnBfdSessEntry 15 }
+
+zxAnBfdSessRemoteAddr OBJECT-TYPE
+    SYNTAX          InetAddress
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the neighboring IP address which is
+        being monitored with this BFD session."
+    DEFVAL    {""} 
+    ::= { zxAnBfdSessEntry 16 }
+
+zxAnBfdSessLdpDestAddr OBJECT-TYPE
+    SYNTAX          InetAddress
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the FEC's destination address which is
+        being associated with this LDP LSP BFD session. "
+    DEFVAL    {""} 
+    ::= { zxAnBfdSessEntry 17 }
+
+zxAnBfdSessLdpPrefixLength OBJECT-TYPE
+    SYNTAX          Unsigned32
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the prefix length which is being associated 
+        with this LDP LSP BFD session."
+    DEFVAL    {0} 
+    ::= { zxAnBfdSessEntry 18 }
+    
+zxAnBfdSessRsvpTunnelId OBJECT-TYPE
+    SYNTAX          Unsigned32
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the tunnle Id which is being monitored with 
+        this RSVP LSP BFD session."
+    ::= { zxAnBfdSessEntry 19 }
+    
+zxAnBfdSessPWPeerAddr OBJECT-TYPE
+    SYNTAX          InetAddress
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the Pseudowire's remote IP address which is
+        being monitored with this PW BFD session."
+    DEFVAL    {""} 
+    ::= { zxAnBfdSessEntry 20 }
+    
+zxAnBfdSessPWVcId OBJECT-TYPE
+    SYNTAX          Unsigned32
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the Pseudowire's Vc-Id which is being monitored 
+        with this PW BFD session."
+    DEFVAL    {0} 
+    ::= { zxAnBfdSessEntry 21 }
+
+zxAnBfdSessPWVcTtl OBJECT-TYPE
+    SYNTAX          Unsigned32 (1..255)
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the Pseudowire's Vc-Ttl which is being monitored 
+        with this PW BFD session."
+    ::= { zxAnBfdSessEntry 22 }
+
+zxAnBfdSessDesiredMinTxInterval OBJECT-TYPE
+    SYNTAX          ZxAnBfdInterval
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the minimum interval, in
+        microseconds, that the local system would like to use when 
+             transmitting BFD Control packets." 
+    DEFVAL    {50} 
+    ::= { zxAnBfdSessEntry 23 }
+
+zxAnBfdSessReqMinRxInterval OBJECT-TYPE
+    SYNTAX          ZxAnBfdInterval
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the minimum interval, in
+        microseconds, between received  BFD Control packets the  
+        local system is capable of supporting." 
+    DEFVAL    {50} 
+    ::= { zxAnBfdSessEntry 24 }
+
+zxAnBfdSessReqMinEchoRxInterval OBJECT-TYPE
+    SYNTAX          ZxAnBfdInterval
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the minimum interval, in
+        microseconds, between received BFD Echo packets that this 
+        system is capable of supporting. This object is not supported in 
+        this version." 
+    DEFVAL    {0} 
+    ::= { zxAnBfdSessEntry 25 }
+
+zxAnBfdSessDetectMult OBJECT-TYPE
+    SYNTAX          Unsigned32
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the Detect time multiplier." 
+    DEFVAL    {3} 
+    ::= { zxAnBfdSessEntry 26 }
+
+zxAnBfdSessHoldTime OBJECT-TYPE
+    SYNTAX          Unsigned32
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the Hold time of this BFD session." 
+    ::= { zxAnBfdSessEntry 27 }
+
+zxAnBfdSessAuthPresFlag OBJECT-TYPE
+    SYNTAX          TruthValue
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object indicates that the local system's
+        desire to use Authentication. Specifically, it is set  
+        to true(1) if the local system wishes the session  
+        to be authenticated or false(0) if not"
+    DEFVAL          { false } 
+    ::= { zxAnBfdSessEntry 28 }
+
+zxAnBfdSessAuthenticationType OBJECT-TYPE
+    SYNTAX          INTEGER  {
+                        simplePassword(1),
+                        keyedMD5(2),
+                        meticulousKeyedMD5(3),
+                        keyedSHA1(4),
+                        meticulousKeyedSHA1(5)
+                    }
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The Authentication Type used for this BFD session. This
+        field is valid only when the Authentication Present bit is set" 
+    ::= { zxAnBfdSessEntry 29 }
+
+zxAnBfdSessVersionNumber OBJECT-TYPE
+    SYNTAX          Unsigned32
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The version number of the BFD protocol that this session is
+        running in."
+    REFERENCE
+        "BFD Version 0 (draft-katz-ward-bfd-02.txt) and BFD Version
+        1 (draft-ietf-bfd-base-07.txt)"
+    DEFVAL          { 1 } 
+    ::= { zxAnBfdSessEntry 30 }
+
+zxAnBfdSessType OBJECT-TYPE
+    SYNTAX          INTEGER  {
+                        singleHop(1),
+                        multiHop(2)
+                    }
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The type of this BFD session." 
+    DEFVAL          { 1 } 
+    ::= { zxAnBfdSessEntry 31 }
+
+zxAnBfdSessInterface OBJECT-TYPE
+    SYNTAX          Unsigned32 ( 1..65535 )
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object contains an interface index used to indicate
+        the interface which this BFD session is running on." 
+    ::= { zxAnBfdSessEntry 32 }
+    
+zxAnBfdSessPWMode OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            unknown(1),
+            static(2),
+            dynamicPWE3(3),
+            dynamicMartini(4)
+        }
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The pw mode,which can provide the L2VPN PW mode which related the BFD session. "
+        DEFVAL    {1} 
+        ::= { zxAnBfdSessEntry 33 }
+    
+    zxAnBfdSessPWFec129Agi   OBJECT-TYPE
+        SYNTAX Unsigned32 (0..4294967295)
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "AGI element group-id value"
+        DEFVAL    {0} 
+        ::={zxAnBfdSessEntry 34}
+        
+    zxAnBfdSessPWFec129SaiiGid   OBJECT-TYPE
+        SYNTAX Unsigned32 (0..65535)
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "SAII element global-id value"
+        DEFVAL    {0} 
+        ::={zxAnBfdSessEntry 35}
+        
+    zxAnBfdSessPWFec129SaiiPrefix   OBJECT-TYPE
+        SYNTAX InetAddress
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "SAII element prefix value"
+        DEFVAL    {0} 
+        ::={zxAnBfdSessEntry 36}
+        
+    zxAnBfdSessPWFec129TaiiGid   OBJECT-TYPE
+        SYNTAX Unsigned32 (0..65535)
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "TAII element global-id value"
+        ::={zxAnBfdSessEntry 37}
+        
+    zxAnBfdSessPWFec129TaiiPrefix   OBJECT-TYPE
+        SYNTAX InetAddress
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "TAII element prefix value"
+        DEFVAL    {0} 
+        ::={zxAnBfdSessEntry 38}
+        
+    zxAnBfdSessPWFec129SaiiACId   OBJECT-TYPE
+        SYNTAX Unsigned32 (0..4294967295)
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "SAII element AC-id value"
+        DEFVAL    {0} 
+        ::={zxAnBfdSessEntry 39}
+        
+    zxAnBfdSessPWFec129TaiiACId   OBJECT-TYPE
+        SYNTAX Unsigned32 (0..4294967295)
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "TAII element AC-id value"
+        DEFVAL    {0} 
+        ::={zxAnBfdSessEntry 40}
+        
+    zxAnBfdSessPWFecType   OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            unknown(1),
+            fec128(2),
+            fec129(3)
+        }
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "This object shows pw Prefix type. defautl type is 2(fec128). "
+        DEFVAL  {2}
+        ::={zxAnBfdSessEntry 41}
+--------------------------------------------------------
+-- BFD Session Performance Table
+--------------------------------------------------------
+zxAnBfdSessPerfTable OBJECT-TYPE
+    SYNTAX          SEQUENCE OF ZxAnBfdSessPerfEntry 
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "This table specifies BFD Session performance counters."
+    ::= { zxAnBfdPerfFunc 2 }
+
+zxAnBfdSessPerfEntry OBJECT-TYPE
+    SYNTAX          ZxAnBfdSessPerfEntry
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "The BFD Session Entry describes BFD session Performance."  
+    AUGMENTS           { zxAnBfdSessEntry  } 
+ 
+    ::= { zxAnBfdSessPerfTable 1 }
+
+ZxAnBfdSessPerfEntry ::= SEQUENCE {
+        zxAnBfdSessPerfIndex            ZxAnBfdSessIndexTC,
+        zxAnBfdSessPerfPktIn            Counter32,
+        zxAnBfdSessPerfPktOut           Counter32,
+        zxAnBfdSessUpTime               TimeStamp,
+        zxAnBfdSessPerfLastCommLostDiag ZxAnBfdDiag,
+        zxAnBfdSessPerfMinTxInterval    ZxAnBfdInterval,
+        zxAnBfdSessPerfMaxTxInterval    ZxAnBfdInterval,
+        zxAnBfdSessPerfAvgTxInterval    ZxAnBfdInterval,
+        zxAnBfdSessPerfMinRxInterval    ZxAnBfdInterval,
+        zxAnBfdSessPerfMaxRxInterval    ZxAnBfdInterval,
+        zxAnBfdSessPerfAvgRxInterval    ZxAnBfdInterval
+}
+  
+zxAnBfdSessPerfIndex OBJECT-TYPE
+    SYNTAX          ZxAnBfdSessIndexTC
+    MAX-ACCESS      not-accessible
+    STATUS          current
+    DESCRIPTION
+        "This object contains an index used to represent a
+        unique BFD session on this device." 
+
+    ::= { zxAnBfdSessPerfEntry 1 }
+  
+zxAnBfdSessPerfPktIn OBJECT-TYPE
+    SYNTAX          Counter32
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The total number of BFD messages received for this BFD
+        session." 
+
+    ::= { zxAnBfdSessPerfEntry 2 }
+
+zxAnBfdSessPerfPktOut OBJECT-TYPE
+    SYNTAX          Counter32
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The total number of BFD messages sent for this BFD session." 
+
+    ::= { zxAnBfdSessPerfEntry 3 }
+
+zxAnBfdSessUpTime OBJECT-TYPE
+    SYNTAX          TimeStamp
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The value of sysUpTime on the most recent occasion at which
+        the session came up. If no such up event exists this object 
+        contains a zero value." 
+
+    ::= { zxAnBfdSessPerfEntry 4 }
+
+zxAnBfdSessPerfLastCommLostDiag OBJECT-TYPE
+    SYNTAX          ZxAnBfdDiag
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "The BFD diag code for the last time communication was lost
+        with the neighbor. If no such down event exists this object  
+        contains a zero value." 
+    DEFVAL  {1}
+    ::= { zxAnBfdSessPerfEntry 5 }
+
+zxAnBfdSessPerfMinTxInterval OBJECT-TYPE
+    SYNTAX          ZxAnBfdInterval
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the minimum interval, in microseconds, 
+        that the local system have transmitting BFD Control packets."
+    DEFVAL  {0} 
+    ::= { zxAnBfdSessPerfEntry 6 }
+
+zxAnBfdSessPerfMaxTxInterval OBJECT-TYPE
+    SYNTAX          ZxAnBfdInterval
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the maximum interval, in microseconds, 
+        that the local system have transmitting BFD Control packets." 
+    DEFVAL  {0}
+    ::= { zxAnBfdSessPerfEntry 7 }
+
+zxAnBfdSessPerfAvgTxInterval OBJECT-TYPE
+    SYNTAX          ZxAnBfdInterval
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the average interval, in microseconds, 
+        that the local system have transmitting BFD Control packets." 
+    DEFVAL  {0}
+    ::= { zxAnBfdSessPerfEntry 8 }
+
+zxAnBfdSessPerfMinRxInterval OBJECT-TYPE
+    SYNTAX          ZxAnBfdInterval
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the minimum interval, in microseconds, 
+        that the local system have recieving BFD Control packets." 
+    DEFVAL  {0}
+    ::= { zxAnBfdSessPerfEntry 9 }
+
+zxAnBfdSessPerfMaxRxInterval OBJECT-TYPE
+    SYNTAX          ZxAnBfdInterval
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the maximum interval, in microseconds, 
+        that the local system have recieving BFD Control packets."
+    DEFVAL  {0} 
+    ::= { zxAnBfdSessPerfEntry 10 }
+
+zxAnBfdSessPerfAvgRxInterval OBJECT-TYPE
+    SYNTAX          ZxAnBfdInterval
+    MAX-ACCESS      read-only
+    STATUS          current
+    DESCRIPTION
+        "This object specifies the average interval, in microseconds, 
+        that the local system have recieving BFD Control packets."
+
+    ::= { zxAnBfdSessPerfEntry 11 }
+
+-- BFD session Notification
+zxAnBfdSessUp NOTIFICATION-TYPE
+    OBJECTS         {
+                        zxAnBfdSessState
+                    }
+    STATUS          current
+    DESCRIPTION
+        "This notification is generated when the
+        zxAnBfdSessState object for one or more contiguous 
+        entries in zxAnBfdSessTable are about to enter the up(4) 
+        state from some other state. The included values of 
+        zxAnBfdSessDiag MUST both be set equal to this 
+        new state (i.e: up(4)).  The two instances of  
+        zxAnBfdSessDiag in this notification indicate the range  
+        of indexes that are affected.  Note that all the indexes  
+        of the two ends of the range can be derived from the 
+        instance identifiers of these two objects.  For the 
+        cases where a contiguous range of sessions 
+        have transitioned into the up(4) state at roughly 
+        the same time, the device SHOULD issue a single 
+        notification for each range of contiguous indexes in 
+        an effort to minimize the emission of a large number 
+        of notifications.  If a notification has to be 
+        issued for just a single zxAnBfdSessEntry, then 
+        the instance identifier (and values) of the two 
+        zxAnBfdSessIndexTC objects MUST be the identical."
+   ::= { zxAnBfdNotifications 1 }
+
+zxAnBfdSessDown NOTIFICATION-TYPE
+    OBJECTS         {
+                        zxAnBfdSessState
+                    }
+    STATUS          current
+    DESCRIPTION
+        "This notification is generated when the
+        zxAnBfdSessState object for one or more contiguous 
+        entries in zxAnBfdSessTable are about to enter the down(2) 
+        or adminDown(1) states from some other state. The included  
+        values of zxAnBfdSessDiag MUST both be set equal to this 
+        new state (i.e: down(2) or adminDown(1)).  The two instances  
+        of zxAnBfdSessDiag in this notification indicate the range  
+        of indexes that are affected.  Note that all the indexes  
+        of the two ends of the range can be derived from the 
+        instance identifiers of these two objects.  For 
+        cases where a contiguous range of sessions 
+        have transitioned into the down(2) or adminDown(1) states  
+        at roughly the same time, the device SHOULD issue a single 
+        notification for each range of contiguous indexes in 
+        an effort to minimize the emission of a large number 
+        of notifications.  If a notification has to be 
+        issued for just a single zxAnBfdSessEntry, then 
+        the instance identifier (and values) of the two 
+        zxAnBfdSessIndexTC objects MUST be the identical."
+   ::= { zxAnBfdNotifications 2 }
+-- Note: We need to add notification for changes
+-- when the two ends automatically negotiate to a new detection time
+-- value or when detection multiplier changes.
+-- Similarly, changes in the operating mode (zxAnBfdSessOperMode)
+-- also need to be notified.
+--------------------------------------------------------------------------
+-- BFD conformance
+--------------------------------------------------------------------------
+
+
+zxAnBfdConformances  OBJECT IDENTIFIER ::= { zxAnBfdMIB 4 }
+
+
+zxAnBfdCompliances   OBJECT IDENTIFIER ::= { zxAnBfdConformances 1 }
+    
+
+zxAnBfdGroups        OBJECT IDENTIFIER ::= { zxAnBfdConformances 2 }
+
+zxAnBfdCompliance MODULE-COMPLIANCE
+    STATUS current
+    DESCRIPTION 
+    "Description."
+    MODULE -- this module
+        MANDATORY-GROUPS { 
+            zxAnBfdSessGroup, 
+            zxAnBfdPerfGroup, 
+            zxAnBfdNotificationGroup }
+        GROUP zxAnBfdReadOnlyGroup
+          DESCRIPTION 
+            "This group is optional."
+      ::= { zxAnBfdCompliances 1 }
+      
+zxAnBfdSessGroup OBJECT-GROUP
+      OBJECTS { 
+
+          zxAnBfdSessApplicationId           ,
+          zxAnBfdSessInitMode                ,
+          zxAnBfdSessDiscriminator           ,
+          zxAnBfdSessRemoteDiscr             ,
+          zxAnBfdSessSrcUdpPort              ,
+          zxAnBfdSessState                   ,
+          zxAnBfdSessRemoteHeardFlag         ,
+          zxAnBfdSessDiag                    ,
+          zxAnBfdSessOperMode                ,
+          zxAnBfdSessDemandModeDesiredFlag   ,
+          zxAnBfdSessEchoModeDesiredFlag ,
+          zxAnBfdSessControlPlanIndepFlag    ,
+          zxAnBfdSessAddrType                ,
+          zxAnBfdSessLocalAddr               ,
+          zxAnBfdSessRemoteAddr              ,
+          zxAnBfdSessLdpDestAddr             ,
+          zxAnBfdSessLdpPrefixLength         ,
+          zxAnBfdSessRsvpTunnelId            ,
+          zxAnBfdSessPWPeerAddr              ,
+          zxAnBfdSessPWVcId                  ,
+          zxAnBfdSessPWVcTtl                 ,
+          zxAnBfdSessDesiredMinTxInterval    ,
+          zxAnBfdSessReqMinRxInterval        ,
+          zxAnBfdSessReqMinEchoRxInterval    ,
+          zxAnBfdSessDetectMult              ,
+          zxAnBfdSessHoldTime                ,
+          zxAnBfdSessAuthPresFlag            ,
+          zxAnBfdSessAuthenticationType      ,
+          zxAnBfdSessVersionNumber           ,
+          zxAnBfdSessType                    ,
+          zxAnBfdSessInterface               ,
+          zxAnBfdSessPWMode                  ,
+          zxAnBfdSessPWFec129Agi             ,
+          zxAnBfdSessPWFec129SaiiGid         ,
+          zxAnBfdSessPWFec129SaiiPrefix      ,
+          zxAnBfdSessPWFec129TaiiGid         ,
+          zxAnBfdSessPWFec129TaiiPrefix      ,
+          zxAnBfdSessPWFec129SaiiACId        ,
+          zxAnBfdSessPWFec129TaiiACId        ,
+          zxAnBfdSessPWFecType                       
+         }
+      STATUS current
+      DESCRIPTION 
+        "The basic config of lsp trace."
+      ::= { zxAnBfdGroups 1 }   
+      
+zxAnBfdPerfGroup OBJECT-GROUP
+      OBJECTS { 
+
+        zxAnBfdSessPerfPktIn            ,
+        zxAnBfdSessPerfPktOut           ,
+        zxAnBfdSessUpTime              ,
+        zxAnBfdSessPerfLastCommLostDiag ,
+        zxAnBfdSessPerfMinTxInterval    ,
+        zxAnBfdSessPerfMaxTxInterval    ,
+        zxAnBfdSessPerfAvgTxInterval    ,
+        zxAnBfdSessPerfMinRxInterval    ,
+        zxAnBfdSessPerfMaxRxInterval    ,
+        zxAnBfdSessPerfAvgRxInterval       
+         }
+      STATUS current
+      DESCRIPTION 
+        "The bfd session group."
+      ::= { zxAnBfdGroups 2 }
+      
+
+  zxAnBfdNotificationGroup OBJECT-GROUP
+      OBJECTS { 
+
+        zxAnBfdSessState            
+  
+         }
+      STATUS current
+      DESCRIPTION 
+        "The bfd session notification group."
+      ::= { zxAnBfdGroups 3 }
+                
+      
+      zxAnBfdReadOnlyGroup OBJECT-GROUP
+      OBJECTS { 
+
+          zxAnBfdSessApplicationId           ,
+          zxAnBfdSessInitMode                ,
+          zxAnBfdSessDiscriminator           ,
+          zxAnBfdSessRemoteDiscr             ,
+          zxAnBfdSessSrcUdpPort              ,
+          zxAnBfdSessState                   ,
+          zxAnBfdSessRemoteHeardFlag         ,
+          zxAnBfdSessDiag                    ,
+          zxAnBfdSessOperMode                ,
+          zxAnBfdSessDemandModeDesiredFlag   ,
+          zxAnBfdSessEchoModeDesiredFlag ,
+          zxAnBfdSessControlPlanIndepFlag    ,
+          zxAnBfdSessAddrType                ,
+          zxAnBfdSessLocalAddr               ,
+          zxAnBfdSessRemoteAddr              ,
+          zxAnBfdSessLdpDestAddr             ,
+          zxAnBfdSessLdpPrefixLength         ,
+          zxAnBfdSessRsvpTunnelId            ,
+          zxAnBfdSessPWPeerAddr              ,
+          zxAnBfdSessPWVcId                  ,
+          zxAnBfdSessPWVcTtl                 ,
+          zxAnBfdSessDesiredMinTxInterval    ,
+          zxAnBfdSessReqMinRxInterval        ,
+          zxAnBfdSessReqMinEchoRxInterval    ,
+          zxAnBfdSessDetectMult              ,
+          zxAnBfdSessHoldTime                ,
+          zxAnBfdSessAuthPresFlag            ,
+          zxAnBfdSessAuthenticationType      ,
+          zxAnBfdSessVersionNumber           ,
+          zxAnBfdSessType                    ,
+          zxAnBfdSessPWMode                  ,
+          zxAnBfdSessPWFec129Agi             ,
+          zxAnBfdSessPWFec129SaiiGid         ,
+          zxAnBfdSessPWFec129SaiiPrefix      ,
+          zxAnBfdSessPWFec129TaiiGid         ,
+          zxAnBfdSessPWFec129TaiiPrefix      ,
+          zxAnBfdSessPWFec129SaiiACId        ,
+          zxAnBfdSessPWFec129TaiiACId        ,
+          zxAnBfdSessPWFecType               ,
+          zxAnBfdSessInterface   ,
+          zxAnBfdSessPerfPktIn            ,
+          zxAnBfdSessPerfPktOut           ,
+          zxAnBfdSessUpTime              ,
+          zxAnBfdSessPerfLastCommLostDiag ,
+          zxAnBfdSessPerfMinTxInterval    ,
+          zxAnBfdSessPerfMaxTxInterval    ,
+          zxAnBfdSessPerfAvgTxInterval    ,
+          zxAnBfdSessPerfMinRxInterval    ,
+          zxAnBfdSessPerfMaxRxInterval    ,
+          zxAnBfdSessPerfAvgRxInterval    
+                  
+         }
+      STATUS current
+      DESCRIPTION 
+        "The basic config of lsp trace."
+      ::= { zxAnBfdGroups 4}
+      
+END

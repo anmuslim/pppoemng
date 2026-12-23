@@ -1,0 +1,2059 @@
+
+
+    ZTE-AN-CFM-MIB DEFINITIONS ::= BEGIN
+ 
+        IMPORTS
+            dot1agCfmMaNetEntry, dot1agCfmMepEntry, dot1agCfmMdIndex, 
+            dot1agCfmMaIndex, dot1agCfmMepIdentifier, 
+            dot1agCfmMepHighestPrDefect,Dot1agCfmMepIdOrZero, Dot1agCfmMepId            
+                FROM IEEE8021-CFM-MIB            
+            InterfaceIndexOrZero            
+                 FROM IF-MIB            
+            ifIndex            
+                FROM IF-MIB            
+            OBJECT-GROUP, MODULE-COMPLIANCE,NOTIFICATION-GROUP               
+                FROM SNMPv2-CONF            
+            Integer32, Unsigned32, Counter32, Counter64, OBJECT-TYPE, 
+            NOTIFICATION-TYPE, MODULE-IDENTITY            
+                FROM SNMPv2-SMI            
+            TruthValue, MacAddress, RowStatus, DateAndTime            
+                FROM SNMPv2-TC            
+            zxAnOam            
+                FROM ZTE-AN-SMI;
+    
+    
+    zxAnCfmMib MODULE-IDENTITY 
+        LAST-UPDATED "201110050000Z"
+        ORGANIZATION "ZTE Corporation"
+        CONTACT-INFO   
+            "You Liping      ZTE Corporation
+            Mail: you.liping@zte.com.cn
+            Tel : +86-021-68896470"
+        DESCRIPTION  
+            "This MIB defines managed objects of connectivity Fault Management 
+             module for managing Y.1731,this mib is the complement of the 
+             IEEE8021-CFM-MIB.mib."        
+        
+        REVISION        "201110050000Z"
+        DESCRIPTION
+            "Modifify the data type of zxAnCfmMepClientMegLevel from Integer32 
+             to OCTET STRING ."
+                      
+        REVISION        "201108290000Z"
+        DESCRIPTION
+            "The modification of this mib file is following:
+            - add muti-variables usage rule for mip configuration
+            - add muti-variables usage rule for remote mep configuration."
+          
+        REVISION        "201106260000Z"
+        DESCRIPTION
+            "Initial version of this MIB module."
+   
+        ::= { zxAnOam 50 }
+
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. zxAnCfmGlobalObjects
+-- 2. zxAnCfmMa    zxAnCfmMaNetTable
+-- 3. zxAnCfmMp    zxAnCfmLocalMepTable
+-- 4. zxAnCfmMp    zxAnCfmRemoteMepTable
+-- 5. zxAnCfmMp    zxAnCfmMipTable
+-- 6. zxAnCfmMp    zxAnCfmMultiLbResultTable
+-- 7. zxAnCfmMp    zxAnCfmMepSlmOperTable
+-- 8. zxAnCfmMp    zxAnCfmMepSlmRltTable
+
+
+-- Following conformance information is defined.
+-- 21. zxAnCfmConformance
+--------------------------------------------------------------------------------           
+    
+    
+    zxAnCfmGlobalObjects    OBJECT IDENTIFIER ::= {zxAnCfmMib 1}
+    zxAnCfmObjects          OBJECT IDENTIFIER ::= {zxAnCfmMib 2}
+    zxAnCfmNotifications    OBJECT IDENTIFIER ::= {zxAnCfmMib 3}
+
+    zxAnCfmMa               OBJECT IDENTIFIER ::= {zxAnCfmObjects 1}  
+    zxAnCfmMp               OBJECT IDENTIFIER ::= {zxAnCfmObjects 2}
+
+    
+            
+--------------------------------------------------------------------------------
+-- 1. Global Objects
+--------------------------------------------------------------------------------
+ 
+    zxAnCfmEnable OBJECT-TYPE
+        SYNTAX  INTEGER{
+            enable(1),
+            disable(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS  current
+        DESCRIPTION
+            "Enables or disables the CFM global functions.
+             if the value is disable the connectivity Fault Managemen function 
+             can not be effect,if the original value is enable and 
+             zxAnCfmFaultAlm trap exsit in the system,set the value to disable 
+             will cause the trap disappear."
+        DEFVAL  { disable }  
+        ::= { zxAnCfmGlobalObjects 1 }
+
+    zxAnCfmTlvIgnoreEnable OBJECT-TYPE
+        SYNTAX  INTEGER{
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable TLV ignore.
+             enabled(1): The TLV of the packet is ignored from the peer side.
+             disabled(2): The TLV of the packet is not ignored from the peer
+             side."
+        DEFVAL  { disabled }
+        ::= { zxAnCfmGlobalObjects 2 }
+
+    zxAnCfmCapabilities OBJECT-TYPE
+        SYNTAX BITS {
+           supportSlmFun(0)
+        }
+        MAX-ACCESS      read-only
+        STATUS          current
+        DESCRIPTION
+            "The management capabilities of CFM.
+             The bit value 1 means the function represented by this bit is
+             supported by this equipment.
+             bit 0: value 1 means supporting zxAnCfmRemoteMepSlmEnable in
+             zxAnCfmRemoteMepTable."
+        ::=  { zxAnCfmGlobalObjects  100 }
+--------------------------------------------------------------------------------
+-- 2. zxAnCfmMa  zxAnCfmMaNetTable
+--------------------------------------------------------------------------------
+        
+    zxAnCfmMaNetTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF ZxAnCfmMaNetEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "The complement of dot1agCfmMaNetTable.
+             This Table add some attributes to support the funtion that CFM PDUs
+             can pass through the L2VPN network,and some attributes to support 
+             the requirement of potential customer.            
+                
+             This table uses two indices, the means of the index is same as the 
+             dot1agCfmMaNetTable.
+                
+             The writable objects in this table need to be persistent upon 
+             reboot or restart of a device."
+        ::= { zxAnCfmMa 2 }
+        
+    zxAnCfmMaNetEntry OBJECT-TYPE
+        SYNTAX     ZxAnCfmMaNetEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "zxAnCfmMaNet table entry.
+             Only the entry has been created in the dot1agCfmMaNetEntry the 
+             variable of this entry can be set successfully."         
+        AUGMENTS { dot1agCfmMaNetEntry }
+        ::= { zxAnCfmMaNetTable 1 }
+
+    ZxAnCfmMaNetEntry ::= SEQUENCE { 
+        zxAnCfmMaNetCcmDaType                 INTEGER,                 
+        zxAnCfmMaNetProtectType               INTEGER,                  
+        zxAnCfmMaNetTunnelId                  Unsigned32,             
+        zxAnCfmMaNetL2vpnVllInstance          OCTET STRING,
+        zxAnCfmMaNetPrimarySVid               Integer32,
+        zxAnCfmMaNetPrimaryCVid               Integer32,
+        zxAnCfmMaNetCcmTimeoutRatio           Integer32
+        }
+
+    zxAnCfmMaNetCcmDaType OBJECT-TYPE
+        SYNTAX     INTEGER{
+            unicast(1),
+            multicastclass1(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Indicates the type of CCM DA(destination MAC address), which should 
+             be unicast or multicast."
+        DEFVAL { multicastclass1 }
+        ::= { zxAnCfmMaNetEntry 2 }
+
+    zxAnCfmMaNetProtectType OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            cfmMaProtectNothing(1),
+            cfmMaProtectVlan(2),
+            cfmMaProtectTunnel(3),
+            cfmMaProtectPort(4),
+            cfmMaProtectLink(5)
+         }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Indicates the protect type of the MA, only this variable is set,
+             the MP can be created in the MA."
+        DEFVAL { cfmMaProtectVlan }
+        ::= { zxAnCfmMaNetEntry 3 }
+
+    zxAnCfmMaNetTunnelId OBJECT-TYPE
+        SYNTAX     Unsigned32
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Indicates the tunnel ID attactch with the MA."
+        DEFVAL { 1 }
+        ::= { zxAnCfmMaNetEntry 4 }
+
+    zxAnCfmMaNetL2vpnVllInstance OBJECT-TYPE
+        SYNTAX     OCTET STRING (SIZE (0..64))
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The L2VPN instance attatched with the MA, only the L2VPN instance 
+             has been created and the CIP VLAN is same as the primary VLAN of 
+             the MA and no MP has been created in the MA, the L2VPN instance can
+             be set sucessfully, if this variable has been set, the MEP and MIP 
+             can not attached to the physical port(dot1agCfmMepIfIndex or 
+             zxAnCfmMipIfIndex can not be set successfully), the MEP and MIP can
+             only attacch to CIP port(zxAnCfmMepAttachCipIndex or 
+             zxAnCfmMipAttachCipIndex). 
+             If the variable is not set, its value is null, if the variable is 
+             set to a L2VPN instance, and user want to assign MEP the physical 
+             port, first the user must set the zxAnCfmMaNetL2vpnVllInstance to 
+             null."
+        DEFVAL { "" }
+        ::= { zxAnCfmMaNetEntry 5 }
+
+    zxAnCfmMaNetPrimarySVid  OBJECT-TYPE
+        SYNTAX     Integer32(0..4091)
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Primary SVLAN ID of the MEP.
+             The value 0 indicates that either the Primary VID of the MEP's MA, 
+             or the MEP's MA is associated without VLAN ID."
+        ::= { zxAnCfmMaNetEntry 6 }
+
+    zxAnCfmMaNetPrimaryCVid OBJECT-TYPE
+        SYNTAX  Integer32 (0..4091)
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "Primary CVLAN ID of the MEP.
+             The value 0 indicates that the MA not has primary CVLAN."
+        ::= { zxAnCfmMaNetEntry 7 }   
+
+     zxAnCfmMaNetCcmTimeoutRatio OBJECT-TYPE
+        SYNTAX     Integer32 (10..500)
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "CCM check timeout ratio.
+             The CCM check timeout is the result of zxAnCfmMaNetCcmTimeoutRatio
+             multiply by dot1agCfmMaNetCcmInterval, and then divided by 10."
+        DEFVAL  { 35 }  
+        ::= { zxAnCfmMaNetEntry 8 }
+
+--------------------------------------------------------------------------------
+-- 3. zxAnCfmMp  zxAnCfmLocalMepTable
+--------------------------------------------------------------------------------
+
+    zxAnCfmLocalMepTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF ZxAnCfmLocalMepEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION             
+            "This table includes the mep attributes configuration.The variables
+             defined in this table are the complement of the dot1agCfmMepTable.
+             These variables mainly support LBM(with test tlv)test fuction and 
+             DM LM AIS LCK ETH-TEST fucion etc."             
+        ::= { zxAnCfmMp 2 }
+
+    zxAnCfmLocalMepEntry OBJECT-TYPE
+        SYNTAX     ZxAnCfmLocalMepEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "An entry in zxAnCfmLocalMepTable.All the varibles writable in the 
+             entry can be modified after the mep entry created, and the 
+             variables are reset when the entry is destroyed."
+         AUGMENTS { dot1agCfmMepEntry }
+         ::= { zxAnCfmLocalMepTable 1 }
+        
+    ZxAnCfmLocalMepEntry ::=SEQUENCE{ 
+        zxAnCfmMepCcCheckEnable                           INTEGER,              
+        zxAnCfmMepAttachCipIndex                          Integer32,                   
+        zxAnCfmMepLbmDaType                               INTEGER,                  
+        zxAnCfmMepLbAppType                               INTEGER,                  
+        zxAnCfmMepMultiLbResultAgingTime                  Unsigned32,                  
+        zxAnCfmMepLbTestServiceType                       INTEGER,                  
+        zxAnCfmMepLbmTestTlvLength                        Unsigned32,                  
+        zxAnCfmMepLbmTestTlvTestPattern                   INTEGER,                
+        zxAnCfmMepLbTestRcvBytes                          Counter64,                  
+        zxAnCfmMepLbTestCrcErrFrames                      Counter64,                  
+        zxAnCfmMepLbTestCrcErrBytes                       Counter64,                   
+        zxAnCfmMepLbTestBitErrFrames                      Counter64,                   
+        zxAnCfmMepLbTestBitErrBytes                       Counter64,                   
+        zxAnCfmMepLmEnable                                INTEGER,                 
+        zxAnCfmMepLmmTargetMacAddress                     MacAddress,                   
+        zxAnCfmMepLmTargetMepId                           Dot1agCfmMepIdOrZero,                   
+        zxAnCfmMepLmTargetIsMepId                         TruthValue,                  
+        zxAnCfmMepLmmDaType                               INTEGER,
+        zxAnCfmMepLmAppType                               INTEGER,                 
+        zxAnCfmMepLmInterval                              Integer32,                
+        zxAnCfmMepLmDuration                              Integer32,                 
+        zxAnCfmMepLmmPriority                             Integer32,                 
+        zxAnCfmMepSingleEndLmFarLoss                      Integer32,                  
+        zxAnCfmMepSingleLmFarLossRatio                    Integer32,                   
+        zxAnCfmMepSingleEndLmNearLoss                     Integer32,                
+        zxAnCfmMepSingleLmNearLossRatio                   Integer32,               
+        zxAnCfmMepLmStatus                                TruthValue,                
+        zxAnCfmMepLmResultOk                              TruthValue,                
+        zxAnCfmMepDmEnable                                INTEGER,                  
+        zxAnCfmMepDmmTargetMacAddress                     MacAddress,                  
+        zxAnCfmMepDmTargetMepId                           Dot1agCfmMepIdOrZero,                  
+        zxAnCfmMepDmTargetIsMepId                         TruthValue,                   
+        zxAnCfmMepDmmDaType                               INTEGER,            
+        zxAnCfmMepDmAppType                               INTEGER,              
+        zxAnCfmMepDmInterval                              Integer32,              
+        zxAnCfmMepDmDuration                              Integer32,                
+        zxAnCfmMepDmmPriority                             Integer32,                
+        zxAnCfmMepDmTwoWayAvgDelay                        Counter64,            
+        zxAnCfmMepDmTwoWayAvgDv                           Counter64,               
+        zxAnCfmMepDmStatus                                TruthValue,                  
+        zxAnCfmMepDmResultOk                              TruthValue,               
+        zxAnCfmMepEthTestEnable                           INTEGER,               
+        zxAnCfmMepEthTestAppType                          INTEGER,               
+        zxAnCfmMepEthTestDestMacAddress                   MacAddress,               
+        zxAnCfmMepEthTestDestMepId                        Dot1agCfmMepIdOrZero,               
+        zxAnCfmMepEthTestDestIsMepId                      TruthValue,               
+        zxAnCfmMepEthTestTransmitRate                     Integer32,                  
+        zxAnCfmMepEthTestDuration                         Integer32,               
+        zxAnCfmMepEthTestTlvEnable                        INTEGER,                
+        zxAnCfmMepEthTestTlvLength                        Unsigned32,                 
+        zxAnCfmMepEthTestPriority                         Unsigned32,                 
+        zxAnCfmMepEthTestDaType                           INTEGER,              
+        zxAnCfmMepEthTestTlvTestPattern                   INTEGER,                
+        zxAnCfmMepEthTestStatus                           TruthValue,                
+        zxAnCfmMepEthTestResultOk                         TruthValue,                  
+        zxAnCfmMepEthTestMsgSeqNum                        Unsigned32,                
+        zxAnCfmMepEthTestNextMsgSeqNum                    Unsigned32,               
+        zxAnCfmMepEthTestResultAgingTime                  Unsigned32,            
+        zxAnCfmMepAisEnable                               INTEGER,             
+        zxAnCfmMepLckEnable                               INTEGER,                 
+        zxAnCfmMepClientMegLevel                          OCTET STRING,               
+        zxAnCfmMepAisLckInterval                          INTEGER,              
+        zxAnCfmMepAisPriority                             Integer32,              
+        zxAnCfmMepLckPriority                             Integer32,               
+        zxAnCfmMepAisDaType                               INTEGER,                  
+        zxAnCfmMepLckDaType                               INTEGER,               
+        zxAnCfmMepAisFlag                                 INTEGER,                
+        zxAnCfmMepLckFlag                                 INTEGER,
+        zxAnCfmMepCcmDaType                               INTEGER,
+        zxAnCfmMepCcmRdiSendEnable                        INTEGER,
+        zxAnCfmMepCcmRdiTrustEnable                       INTEGER
+    }
+
+    zxAnCfmMepCcCheckEnable OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            enable(1),
+            disable(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Enabled or disabled the CCM check function.
+             If the value is disable, the system will not dectect the 
+             connectivity fault alarm."
+        DEFVAL { enable }
+        ::= { zxAnCfmLocalMepEntry 1 }
+        
+    zxAnCfmMepAttachCipIndex OBJECT-TYPE
+        SYNTAX     Integer32 (0..2048)
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The CIP index attached with the MEP.
+             If the zxAnCfmMaNetL2vpnVllInstance is not set, or the MEP's 
+             dot1agCfmMepIfIndex has been set, zxAnCfmMepAttachCipIndex can not 
+             be set successfully. To assure this varible to be set successfully,
+             there are three conditions that must be fulfilled: 
+             first, the MEP entry must be created;
+             second, zxAnCfmMaNetL2vpnVllInstance must be set except null value;
+             the third, the dot1agCfmMepIfIndex is set to a non-zero value.
+             The value 0 represent a invalid value."
+        DEFVAL {0}  
+        ::= { zxAnCfmLocalMepEntry 2 }
+
+    zxAnCfmMepLbmDaType OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            unicast(1),
+            multicastclass1(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Indicates the destination MAC address type of LBM packet is 
+             unicast or multicast."
+        DEFVAL { unicast }
+        ::= { zxAnCfmLocalMepEntry 3 }
+
+    zxAnCfmMepLbAppType OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            connectivity(1)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Indicates the app type of LBM, which means to verify bidirectional 
+             connectivity of a MEP with a MIP or a peer MEP."
+        DEFVAL { connectivity }
+        ::= { zxAnCfmLocalMepEntry 4 }
+
+    zxAnCfmMepMultiLbResultAgingTime OBJECT-TYPE
+        SYNTAX     Unsigned32(1..600)
+        UNITS      "senconds"
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Indicates the aging time of the zxAnCfmMultiLbResultTable entry. 
+             This value is used in the case that the zxAnCfmMultiLbResultTable 
+             entry is full, the value of zxAnCfmMepMultiLbResultAgingTime 
+             determine which entry to be replaced of by the new entry."
+        DEFVAL { 600 }
+        ::= { zxAnCfmLocalMepEntry 5 }
+
+    zxAnCfmMepLbTestServiceType OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            outofservice(1),
+            inservice(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Indicates the LBM test is inservice or outofserivce, if the 
+             zxAnCfmMepLbAppType is set to connectivity,this value is not used."
+        DEFVAL { inservice }
+        ::= { zxAnCfmLocalMepEntry 6 }
+
+    zxAnCfmMepLbmTestTlvLength OBJECT-TYPE
+        SYNTAX     Unsigned32 (0..1479)
+        UNITS      "bytes"
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Indicates the length of the test-tlv in the LBM message, if the 
+             zxAnCfmMepLbAppType is set to connectivity, this value is not 
+             used."
+        DEFVAL { 64 }
+        ::= { zxAnCfmLocalMepEntry 7 }
+
+    zxAnCfmMepLbmTestTlvTestPattern OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            allzerowithoutcrc(1),
+            allzerowithcrc(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Indicates the test-tlv test pattern, if the zxAnCfmMepLbAppType is 
+             set to connectivity, this value is not used."
+        DEFVAL { allzerowithoutcrc }
+        ::= { zxAnCfmLocalMepEntry 8 }
+        
+    zxAnCfmMepLbTestRcvBytes OBJECT-TYPE
+        SYNTAX     Counter64
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "Indicates the total bytes of Loopback Replies which has test tlv 
+             received."
+        ::= { zxAnCfmLocalMepEntry 9 }
+        
+    zxAnCfmMepLbTestCrcErrFrames OBJECT-TYPE
+        SYNTAX     Counter64
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "Indicates the total frames of Loopback Replies which has test tlv 
+             received that have the crc error."
+        ::= { zxAnCfmLocalMepEntry 10 }
+
+    zxAnCfmMepLbTestCrcErrBytes OBJECT-TYPE
+        SYNTAX     Counter64
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "Indicates the total bytes of Loopback Replies which has test tlv 
+             received that have the crc error."
+        ::= { zxAnCfmLocalMepEntry 11 }
+
+    zxAnCfmMepLbTestBitErrFrames OBJECT-TYPE
+        SYNTAX     Counter64
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "Indicates the total frames of Loopback Replies which has test tlv 
+             received that have the bit error."
+        ::= { zxAnCfmLocalMepEntry 12 }
+
+    zxAnCfmMepLbTestBitErrBytes OBJECT-TYPE
+        SYNTAX     Counter64
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "Indicates the total bytes of Loopback Replies which has test tlv 
+             received that have the bit error."
+        ::= { zxAnCfmLocalMepEntry 13 }
+
+    zxAnCfmMepLmEnable OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            enable(1),
+            disable(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Enable or Disable the LM funtion,if the value is disable the lm 
+             test funtion can not start."
+        DEFVAL { disable }
+        ::= { zxAnCfmLocalMepEntry 14 }
+
+    zxAnCfmMepLmmTargetMacAddress OBJECT-TYPE
+        SYNTAX     MacAddress
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The Target MAC Address Field to be transmitted: A unicast 
+             destination MAC address.
+             This address will be used if the value of the 
+             zxAnCfmMepLmTargetIsMepId is 'false'."        
+        DEFVAL { '000000000000'h }  
+        ::= { zxAnCfmLocalMepEntry 15 }
+        
+    zxAnCfmMepLmTargetMepId OBJECT-TYPE
+        SYNTAX     Dot1agCfmMepIdOrZero
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The Maintenance association End Point Identifier of another MEP in 
+             the same Maintenance Association to which the LM is to be sent. 
+             This varible will be used if the value of the column 
+             zxAnCfmMepLmTargetIsMepId is 'true'." 
+        DEFVAL{0} 
+        ::= { zxAnCfmLocalMepEntry 16 }
+    
+    zxAnCfmMepLmTargetIsMepId OBJECT-TYPE
+        SYNTAX     TruthValue
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "True indicates that MEPID of the target MEP is used for LM 
+             transmission. 
+             False indicates that the MAC address of the target MEP is used for 
+             LM transmission." 
+       DEFVAL { false }   
+       ::= { zxAnCfmLocalMepEntry 17 }
+
+    zxAnCfmMepLmmDaType OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            unicast(1),
+            multicastclass1(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Indicates the type of LMM DA(destination MAC address), which should
+             be unicast or multicast."
+        DEFVAL { unicast }
+        ::= { zxAnCfmLocalMepEntry 18 }
+
+    zxAnCfmMepLmAppType OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            oneend(1),
+            twoend(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Indicates the end type of ETH-LM, which should be one-ended or 
+             two-ended."
+        DEFVAL { oneend }
+        ::= { zxAnCfmLocalMepEntry 19 }
+
+    zxAnCfmMepLmInterval OBJECT-TYPE
+        SYNTAX     Integer32
+        UNITS      "seconds"
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Indicates the interval at which LMMs are sent by a MEP."
+        DEFVAL { 5 }
+        ::= { zxAnCfmLocalMepEntry 20 }
+
+    zxAnCfmMepLmDuration OBJECT-TYPE
+        SYNTAX     Integer32
+        UNITS      "seconds"
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Indicates the time of duration of ETH-LM test."
+        DEFVAL { 60 }
+        ::= { zxAnCfmLocalMepEntry 21 }
+
+    zxAnCfmMepLmmPriority OBJECT-TYPE
+        SYNTAX     Integer32 (0..7)
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Priority. 3 bit value to be used in the VLAN tag, if present in the
+             LM frame.
+             The default value is 6 for C600 series." 
+        DEFVAL { 7 } 
+        ::= { zxAnCfmLocalMepEntry 22 }
+
+    zxAnCfmMepSingleEndLmFarLoss OBJECT-TYPE
+        SYNTAX     Integer32
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "The far end frames loss in the latest single end LM test."
+         ::= { zxAnCfmLocalMepEntry 23 }
+        
+    zxAnCfmMepSingleLmFarLossRatio OBJECT-TYPE
+        SYNTAX     Integer32 (0..100)
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "The far end frame loss ration of the single end LM test ."
+        ::= { zxAnCfmLocalMepEntry 24 }
+
+    zxAnCfmMepSingleEndLmNearLoss OBJECT-TYPE
+        SYNTAX     Integer32
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "The near end frames loss in the latest single end LM test."
+        ::= { zxAnCfmLocalMepEntry 25 }
+
+    zxAnCfmMepSingleLmNearLossRatio OBJECT-TYPE
+        SYNTAX     Integer32 (0..100)
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "The near end frame loss ration of the single end LM test."
+        ::= { zxAnCfmLocalMepEntry 26 }
+        
+    zxAnCfmMepLmStatus OBJECT-TYPE
+        SYNTAX     TruthValue
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "A Boolean flag set to true by the MEP LM Initiator StateMachine or 
+             an MIB manager to indicate that another LM is being transmitted.
+             Reset to false by the MEP LM Initiator State Machine."
+        DEFVAL { false }
+        ::= { zxAnCfmLocalMepEntry 27 }
+
+    zxAnCfmMepLmResultOk OBJECT-TYPE
+        SYNTAX     TruthValue
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "Indicates the result of the operation:         
+             - true  The Loss Measurement Message(s) will be (or has been) sent.
+             - false The Loss Measurement Message(s) will not be sent."
+        DEFVAL { true }
+        ::= { zxAnCfmLocalMepEntry 28 }
+
+    zxAnCfmMepDmEnable OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            enable(1),
+            disable(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Enable or Disable the DM funtion. If the value is disable, the DM 
+             test can not start."
+        DEFVAL { disable }
+        ::= { zxAnCfmLocalMepEntry 29 }
+
+    zxAnCfmMepDmmTargetMacAddress OBJECT-TYPE
+        SYNTAX     MacAddress
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The Target MAC Address Field to be transmitted: A unicast 
+             destination MAC address.
+             This address will be used if the value of the column 
+             zxAnCfmMepDmTargetIsMepId is 'false'."         
+        DEFVAL { '000000000000'h } 
+        ::= { zxAnCfmLocalMepEntry 30 }
+
+    zxAnCfmMepDmTargetMepId OBJECT-TYPE
+        SYNTAX     Dot1agCfmMepIdOrZero
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The Maintenance association End Point Identifier of another MEP in 
+             the same Maintenance Association to which the DM is to be sent. 
+             This address will be used if the value of the column 
+             zxAnCfmMepDmTargetIsMepId is 'true'." 
+        DEFVAL { 0 }
+        ::= { zxAnCfmLocalMepEntry 31 }
+
+    zxAnCfmMepDmTargetIsMepId OBJECT-TYPE
+        SYNTAX     TruthValue
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "True indicates that MEPID of the target MEP is used for DM 
+             transmission.
+             False indicates that unicast destination MAC address of the target 
+             MEP is used for DM transmission."
+        DEFVAL { false }
+        ::= { zxAnCfmLocalMepEntry 32 }
+
+    zxAnCfmMepDmmDaType OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            unicast(1),
+            multicastclass1(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Indicates the type of DMM DA(destination MAC address),which should 
+             be unicast or multicast."
+        DEFVAL { unicast }
+        ::= { zxAnCfmLocalMepEntry 33 }
+
+    zxAnCfmMepDmAppType OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            oneway(1),
+            twoway(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Indicates the DM way type."
+        DEFVAL { twoway }
+        ::= { zxAnCfmLocalMepEntry 34 }
+
+    zxAnCfmMepDmInterval OBJECT-TYPE
+        SYNTAX     Integer32 (1..60)
+        UNITS      "seconds"
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Indicates the interval at which DMMs are sent by a MEP, the default
+             value is 1 seconds."
+        DEFVAL { 1 }
+        ::= { zxAnCfmLocalMepEntry 35 }
+
+    zxAnCfmMepDmDuration OBJECT-TYPE
+        SYNTAX     Integer32 (60..600)
+        UNITS      "seconds"
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The time of duration of ETH-DM test, the default value is 60 
+             seconds."             
+        DEFVAL { 60 }
+        ::= { zxAnCfmLocalMepEntry 36 }
+
+    zxAnCfmMepDmmPriority OBJECT-TYPE
+        SYNTAX     Integer32 (0..7)
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Priority. 3 bit value to be used in the VLAN tag, if present in the
+             transmitted frame.
+             The default value is 6 for C600 series." 
+        DEFVAL { 7 }
+        ::= { zxAnCfmLocalMepEntry 37 }
+
+    zxAnCfmMepDmTwoWayAvgDelay OBJECT-TYPE
+        SYNTAX     Counter64
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "Indicates the average value of Two-way Frame Delay."
+        ::= { zxAnCfmLocalMepEntry 40 }
+
+    zxAnCfmMepDmTwoWayAvgDv OBJECT-TYPE
+        SYNTAX     Counter64
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "Indicates the number of Two-way Frame Delay variation."
+        ::= { zxAnCfmLocalMepEntry 41 }
+
+    zxAnCfmMepDmStatus OBJECT-TYPE
+        SYNTAX     TruthValue
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "A Boolean flag set to true by the MEP DM Initiator State Machine or
+             an MIB manager to indicate that another DM is being transmitted. 
+             Reset to false by the MEP DM Initiator State Machine."
+        DEFVAL { false }
+        ::= { zxAnCfmLocalMepEntry 42 }
+
+    zxAnCfmMepDmResultOk OBJECT-TYPE
+        SYNTAX     TruthValue
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "Indicates the result of the operation:              
+             - true The Delay Measurement Message(s) will be (or has been) sent.
+             - false The Delay Measurement Message(s) will not be sent."
+        DEFVAL { true }
+        ::= { zxAnCfmLocalMepEntry 43 }
+        
+    zxAnCfmMepEthTestEnable OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            enable(1),
+            disable(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Enable or Disable the eth-test function."
+        DEFVAL { disable }
+        ::= { zxAnCfmLocalMepEntry 44 }
+        
+    zxAnCfmMepEthTestAppType OBJECT-TYPE
+        SYNTAX     INTEGER
+        {             
+            outService(1),
+            inService(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Indicates the eth-test app type is in-service or out-of-service."
+        DEFVAL { inService }
+        ::= { zxAnCfmLocalMepEntry 45 }
+
+    zxAnCfmMepEthTestDestMacAddress OBJECT-TYPE
+        SYNTAX     MacAddress
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The destination MAC address field to be transmitted: A unicast 
+             destination MAC address. This address will be used if the value of 
+             the column zxAnCfmMepTestDestIsMepId is 'false'."
+        ::= { zxAnCfmLocalMepEntry 46 }
+        
+    zxAnCfmMepEthTestDestMepId OBJECT-TYPE
+        SYNTAX     Dot1agCfmMepIdOrZero
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The maintenance association end point identifier of anotherMEP in 
+             the same maintenance association to which the ETH-Test message is 
+             to be sent.This address will be used if the value of the column 
+             zxAnCfmMepTestDestIsMepId is 'true'."
+        ::= { zxAnCfmLocalMepEntry 47 }
+
+    zxAnCfmMepEthTestDestIsMepId OBJECT-TYPE
+        SYNTAX     TruthValue
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "True indicates that MEPID of the destination MEP is used for 
+             ETH-Test transmission.
+             False indicates that unicast destination MAC address of the target 
+             MEP is used for ETH-Test transmission."
+       DEFVAL { false }
+       ::= { zxAnCfmLocalMepEntry 48 }
+
+    zxAnCfmMepEthTestTransmitRate OBJECT-TYPE
+        SYNTAX     Integer32 (10..1000)
+        UNITS      "kpps"
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The transmit rate for ETH-Test messages transmitted by the MEP."
+        DEFVAL { 10 }
+        ::= { zxAnCfmLocalMepEntry 49 }
+
+    zxAnCfmMepEthTestDuration OBJECT-TYPE
+        SYNTAX     Integer32 (1..3600)
+        UNITS      "seconds"
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The time of duration of ETH-Test."
+        DEFVAL { 60 }
+        ::= { zxAnCfmLocalMepEntry 50 }
+
+    zxAnCfmMepEthTestTlvEnable OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            enable(1),
+            disable(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Enable or disable the test-tlv in eth-tst meassage."
+        DEFVAL { enable }
+        ::= { zxAnCfmLocalMepEntry 51 }
+
+    zxAnCfmMepEthTestTlvLength OBJECT-TYPE
+        SYNTAX     Unsigned32 (1..1460)
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The data length of the test-tlv in the eth-test mesaage."
+        DEFVAL { 64 }
+        ::= { zxAnCfmLocalMepEntry 52 }
+
+    zxAnCfmMepEthTestPriority OBJECT-TYPE
+        SYNTAX     Unsigned32 (0..7)
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+           "Priority. 3 bit value to be used in the VLAN tag, if present in the 
+            transmitted frame.
+            The default value is 6 for C600 series."
+        DEFVAL { 7 }   
+        ::= { zxAnCfmLocalMepEntry 53 }
+
+    zxAnCfmMepEthTestDaType OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+          unicast(1),
+          multicastClass1(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The destination address type of ETH-Test Message."
+        DEFVAL { unicast }
+        ::= { zxAnCfmLocalMepEntry 54 }
+
+    zxAnCfmMepEthTestTlvTestPattern OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            allzerowithoutcrc(1),
+            allzerowirhcrc(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+           "Indicates the test pattern.This pattern will be used if the value of
+            the column zxAnCfmMepTestTlvEnable is 'enable'."
+        DEFVAL { allzerowithoutcrc }
+        ::= { zxAnCfmLocalMepEntry 55 }
+
+    zxAnCfmMepEthTestStatus OBJECT-TYPE
+        SYNTAX     TruthValue
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "A Boolean flag set to true by the MEP TEST initiator state machine 
+             or an MIB manager to indicate that another ETH-Test is being done.
+             Reset to false by the MEP TEST initiator state machine."
+       DEFVAL { false }
+       ::= { zxAnCfmLocalMepEntry 56 }
+
+    zxAnCfmMepEthTestResultOk OBJECT-TYPE
+        SYNTAX     TruthValue
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "Indicates the result of the operation:
+             - true    The ETH-Test message(s) will be (or has been) sent.
+             - false   The ETH-Test message(s) will not be sent."
+        DEFVAL { true }
+        ::= { zxAnCfmLocalMepEntry 57 }
+
+    zxAnCfmMepEthTestMsgSeqNum OBJECT-TYPE
+        SYNTAX     Unsigned32
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "The ETH-Test transaction identifier(zxAnCfmMepTestNextMsgSeqNumber)
+             of the first ETH-Test message(to be) sent. 
+             The value returned is undefined if zxAnCfmMepTestResultOk is 
+             false."
+        ::= { zxAnCfmLocalMepEntry 58 }
+
+    zxAnCfmMepEthTestNextMsgSeqNum OBJECT-TYPE
+        SYNTAX     Unsigned32
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "Next sequence number/transaction identifier to be sent in a 
+             ETH-Test message. This sequence number can be zero because it wraps
+             around."
+        ::= { zxAnCfmLocalMepEntry 59 }
+
+    zxAnCfmMepEthTestResultAgingTime OBJECT-TYPE
+        SYNTAX  Unsigned32
+        UNITS "seconds"
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "Indicates the aging time of the eth-test result table entry."
+        DEFVAL { 600 }
+        ::= { zxAnCfmLocalMepEntry 60 }
+
+    zxAnCfmMepAisEnable OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            enable(1),
+            disable(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Enabled or disabled the ETH-AIS function."
+        DEFVAL { disable }
+        ::= { zxAnCfmLocalMepEntry 61 }
+
+    zxAnCfmMepLckEnable OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            enable(1),
+            disable(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Enable or disable the ETH-LCK function."
+        DEFVAL { disable }
+        ::= { zxAnCfmLocalMepEntry 62 }
+
+    zxAnCfmMepClientMegLevel OBJECT-TYPE
+        SYNTAX     OCTET STRING(SIZE (7))
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "MEG level at which the most immediate client layer MIPs and MEPs 
+             exist, zxAnCfmMepClientMegLevel,must be higher than the md level.
+             For example, configure client level list values 
+             '01 03 05 FF FF FF FF' to a mep. It means that in the client level 
+             list only level 1, level 3 and level 5 take effect. 
+             Please notice: the range of this object is 0~7. Each client level 
+             in the list must be larger than the md level of the mep. 
+             '0xff' means client level not configured. 
+             The number of these client level is fixed with 7."
+        ::= { zxAnCfmLocalMepEntry 63 }
+
+    zxAnCfmMepAisLckInterval OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            onesecond(1),
+            oneminute(2)
+        }
+        UNITS      "seconds"
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The interval value for AISMs and LCKMs transmitted by the MEP."
+        DEFVAL { onesecond }
+        ::= { zxAnCfmLocalMepEntry 64 }
+
+    zxAnCfmMepAisPriority OBJECT-TYPE
+        SYNTAX     Integer32 (0..7)
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Priority. 3 bit value to be used in the VLAN tag, if present in the
+             AIS frame.
+             The default value is 6 for C600 series."
+        DEFVAL { 7 }
+        ::= { zxAnCfmLocalMepEntry 65 }
+
+    zxAnCfmMepLckPriority OBJECT-TYPE
+        SYNTAX     Integer32 (0..7)
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+           "Priority. 3 bit value to be used in the VLAN tag, if present in the 
+            LCK frame.
+            The default value is 6 for C600 series."
+        DEFVAL { 7 }
+        ::= { zxAnCfmLocalMepEntry 66 }
+
+    zxAnCfmMepAisDaType OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+          unicast(1),
+          multicastClass1(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Indicates the destination address type of AIS message."
+        DEFVAL { multicastClass1 }
+        ::= { zxAnCfmLocalMepEntry 67 }
+
+    zxAnCfmMepLckDaType OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+           unicast(1),
+           multicastClass1(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The destination address type of LCK mesage."
+        DEFVAL { multicastClass1 }
+        ::= { zxAnCfmLocalMepEntry 68 }
+
+    zxAnCfmMepAisFlag OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            true(1),
+            false(2)
+        }
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "Indicates if the mep is in AIS condition or not, if the value is 
+             true the MEP is in AIS condition."
+        DEFVAL { false }
+        ::= { zxAnCfmLocalMepEntry 69 }
+
+    zxAnCfmMepLckFlag OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            true(1),
+            false(2)
+        }
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "Indicates if the mep is in LCK condition or not, if the value is 
+             true the MEP is in LCK condition."
+        DEFVAL { false }
+        ::= { zxAnCfmLocalMepEntry 70 }
+
+    zxAnCfmMepCcmDaType OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            unicast(1),
+            multicast(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Indicates the destination MAC address type of CCM packet is unicast 
+             or multicast."
+        DEFVAL { multicast }
+        ::= { zxAnCfmLocalMepEntry 71 }
+
+    zxAnCfmMepCcmRdiSendEnable OBJECT-TYPE
+        SYNTAX     INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Enable/disable RDI sending in CCM packet."
+        DEFVAL { disabled }
+        ::= { zxAnCfmLocalMepEntry 72 }
+
+    zxAnCfmMepCcmRdiTrustEnable OBJECT-TYPE
+        SYNTAX     INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Enable/disable trusting the CCM packet from remote MEP with RDI."
+        DEFVAL { disabled }
+        ::= { zxAnCfmLocalMepEntry 73 }
+
+--------------------------------------------------------------------------------
+-- 4.Remote Mep Table
+--------------------------------------------------------------------------------
+
+    zxAnCfmRemoteMepTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF ZxAnCfmRemoteMepEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "This table includes remote mep configuration.A remote mep is a MEP,
+             it can use in all the cfm test,it represents the destination of
+             the test when the test uses mepId as its destination."
+        ::= { zxAnCfmMp 3 }
+
+    zxAnCfmRemoteMepEntry OBJECT-TYPE
+        SYNTAX     ZxAnCfmRemoteMepEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "An entry in zxAnCfmRemoteMepTable.
+             When a manager wants to create a remote mep,it must comply
+             with the multi-variables usage rule that all the mib variables
+             related to same fuction must be in one snmp set operation, the
+             variables have only type: mandatory.
+        
+             Mandatory variables must be in the one snmp set operation.
+                       
+             To create a remote mep:
+             - mandatoty: 
+             zxAnCfmRemoteMepMacAddress,
+             zxAnCfmRemoteMepRowStatus  
+                     
+             After an entry is created , only variable 
+             zxAnCfmRemoteMepMacAddress can be modified. If a manager tries to 
+             modify any other variables in this entry, agent will return error 
+             with snmp error code inconsistentValue."
+        INDEX { dot1agCfmMdIndex, dot1agCfmMaIndex, dot1agCfmMepIdentifier }
+        ::= { zxAnCfmRemoteMepTable 1 }
+
+    ZxAnCfmRemoteMepEntry ::=SEQUENCE { 
+        zxAnCfmRemoteMepMacAddress                 MacAddress,
+        zxAnCfmRemoteMepSlmEnable                  INTEGER,
+        zxAnCfmRemoteMepRowStatus                  RowStatus
+    }
+
+    zxAnCfmRemoteMepMacAddress OBJECT-TYPE
+        SYNTAX     MacAddress
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+           "Indicates the MAC address of the remote MEP.If not configured the 
+            value is all zero."
+        REFERENCE
+           "802.1ag clause 12.14.7.6.3:d and 20.19.7"
+        ::= { zxAnCfmRemoteMepEntry 1 }
+
+    zxAnCfmRemoteMepSlmEnable OBJECT-TYPE
+        SYNTAX     INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Enable or Disable SLM."
+        DEFVAL { disabled }
+        ::= { zxAnCfmRemoteMepEntry 2 }
+
+    zxAnCfmRemoteMepRowStatus OBJECT-TYPE
+        SYNTAX     RowStatus
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The status of this conceptual row.
+             The state of this conceptual row only supports 'not exist' and 
+             'active'. The action of this conceptual row only supports
+             'createAndGo' and 'destroy'.
+            
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables usage 
+             rules in zxAnCfmRemoteMepEntry description.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To query this object, always return 1. "
+        ::= { zxAnCfmRemoteMepEntry 50 }
+        
+--------------------------------------------------------------------------------
+-- 5.MIP Table
+--------------------------------------------------------------------------------
+    
+    zxAnCfmMipTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF ZxAnCfmMipEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "This table includes mip configuration. A MIP can be used in all the
+             cfm test. MIP is a cfm entry, associated with a single Maintenance 
+             Domain, and thus with single MD level, it can generate CFM PDUs, 
+             but only in response to received CFM PDUs."
+        ::= { zxAnCfmMp 4 }
+
+    zxAnCfmMipEntry OBJECT-TYPE
+        SYNTAX     ZxAnCfmMipEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION               
+            "An entry in zxAnCfmMipTable.
+             When a manager wants to create a remote mep,it must comply
+             with the multi-variables usage rule that all the mib variables
+             related to same fuction must be in one snmp set operation, the
+             variables have two type: mandatory and optional.
+       
+             Mandatory variables must be in the one snmp set operation.
+             Optional variables may be in the one snmp set operation with the 
+             mandatory variables, but must not be used alone.
+            
+             To create a mip,  there are two cases base on the mip is assigned
+             to a physical port or a logical cip port,and the mandatory and 
+             optional variables for each case are different. 
+                      
+             To create a mip assign to physical port:
+             - mandatoty: 
+             zxAnCfmMipRowStatus              
+             - optional :
+             zxAnCfmMipIfIndex
+            
+             To create a mip assign to logical cip port:
+             - mandatoty: 
+             zxAnCfmMipRowStatus              
+             - optional :
+             zxAnCfmMipAttachCipIndex
+                    
+             After an entry is created , only variable zxAnCfmMipAttachCipIndex 
+             and zxAnCfmMipIfIndex can be modified,but these varibles can not 
+             modified randomly, they must comply som rules,such as: 
+             -if the zxAnCfmMipAttachCipIndex value is not zero, 
+             zxAnCfmMipIfIndex can not be modified;           
+             -if the zxAnCfmMipIfIndex value is not zero, 
+             zxAnCfmMipAttachCipIndex can not be modified;
+             -if the zxAnCfmMaNetL2vpnVllInstance value is null, 
+             zxAnCfmMipAttachCipIndex can not be modified;   
+                       
+             If a manager tries to modify any other variables in this entry, or 
+             modeify the zxAnCfmMipIfIndex and zxAnCfmMipAttachCipIndex dismatch
+             the rules, agent will return error with snmp error code 
+             inconsistentValue."
+        INDEX { dot1agCfmMdIndex, dot1agCfmMaIndex, dot1agCfmMepIdentifier }
+        ::= { zxAnCfmMipTable 1 }
+
+    ZxAnCfmMipEntry ::=SEQUENCE {    
+        zxAnCfmMipIfIndex                     InterfaceIndexOrZero,                
+        zxAnCfmMipAttachCipIndex              Integer32,                 
+        zxAnCfmMipRowStatus                   RowStatus
+                    
+    }
+
+    zxAnCfmMipIfIndex OBJECT-TYPE
+        SYNTAX     InterfaceIndexOrZero
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "This object is the interface index of the interface either a
+             bridge port, or an aggregated IEEE 802.1 link within a bridge
+             port, to which the MEP is attached.
+                              
+             Upon a restart of the system, the system SHALL, if necessary,
+             change the value of this variable so that it indexes the
+             entry in the interface table with the same value of ifAlias
+             that it indexed before the system restart.  If no such
+             entry exists, then the system SHALL set this variable to 0."
+        DEFVAL { 0 }      
+        ::= { zxAnCfmMipEntry 1 }
+
+    zxAnCfmMipAttachCipIndex OBJECT-TYPE
+        SYNTAX     Integer32 (0..2048)
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The cip index attactched with the MIP. Only 
+             zxAnCfmMaNetL2vpnVllInstance if not null and zxAnCfmMipIfIndex is 
+             zeror,this variable can be set. The value 0 indicates no cip is 
+             attactched to the mip."
+        DEFVAL { 0 } 
+        ::= { zxAnCfmMipEntry 2 }
+
+    zxAnCfmMipRowStatus OBJECT-TYPE
+        SYNTAX     RowStatus
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The status of this conceptual row.
+             The state of this conceptual row only supports 'not exist' and 
+             'active'. The action of this conceptual row only supports 
+             'createAndGo' and 'destroy'.
+            
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables usage 
+             rules in ZxAnCfmMipEntry description.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To query this object, always return 1. "
+        ::= { zxAnCfmMipEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 6.Multicast LBM Result Table
+-------------------------------------------------------------------------------- 
+       
+    zxAnCfmMultiLbResultTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF ZxAnCfmMultiLbResultEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "This table includes multicast loopback result. Before start a 
+             mulitcast LBM user must first get all the entry of this table, and 
+             after the LBM is over, user must get all the entry of this table 
+             again, and compare all the entry to get the result of multicast 
+             LBM."           
+        ::= { zxAnCfmMp 5 }
+
+    zxAnCfmMultiLbResultEntry OBJECT-TYPE
+        SYNTAX     ZxAnCfmMultiLbResultEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "An entry in zxAnCfmMultiLbResultTable.
+             All the varibles in this entry is read only."
+        INDEX 
+        { 
+            dot1agCfmMdIndex, 
+            dot1agCfmMaIndex, 
+            dot1agCfmMepIdentifier, 
+            zxAnCfmRemoteMepMac 
+        }
+        ::= { zxAnCfmMultiLbResultTable 1 }
+
+    ZxAnCfmMultiLbResultEntry ::=SEQUENCE { 
+         zxAnCfmRemoteMepMac                   MacAddress,                
+         zxAnCfmMepLbrIn                       Counter32                   
+     }
+
+    zxAnCfmRemoteMepMac OBJECT-TYPE
+        SYNTAX     MacAddress
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "Indicates the source mac address of the LBR message received by
+             the MEP."
+        ::= { zxAnCfmMultiLbResultEntry 1 }
+       
+    zxAnCfmMepLbrIn OBJECT-TYPE
+        SYNTAX     Counter32
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "Indicates the total LBR packet received by the mep from the same 
+             rmep that responsed the LBR PDUs when received LBM from the local
+             MEP."
+        ::= { zxAnCfmMultiLbResultEntry 2 }
+
+--------------------------------------------------------------------------------
+-- 7 CFM MEP SLM Operation Table
+--------------------------------------------------------------------------------
+
+    zxAnCfmMepSlmOperTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnCfmMepSlmOperEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The Maintenance Association End Point (MEP) performance
+             measurement operation table stores all the managed objects
+             for sending Synthetic Loss Measurement (SLM).
+
+             Steps to use entries in this table:
+
+             1) Wait for zxAnCfmMepSlmEnable value to be
+                disabled. To do this according to this sequence:
+                a. an SNMP GET for both snmpSetSerialNo and
+                   zxAnCfmMepSlmEnable objects (in same SNMP PDU).
+                b. Check if value for zxAnCfmMepSlmEnable is disabled.
+                   - if not, wait x seconds, go to step a above.
+                   - if enabled, save the value of snmpSetSerialNo and go
+                   to step 2) below
+             2) Change zxAnCfmMepSlmEnable value from disabled to
+                enabled to ensure no other management entity will use
+                the service. In order to not disturb a possible other NMS
+                do this by sending an SNMP SET for both snmpSetSerialNo
+                and zxAnCfmMepSlmEnable and other SLM
+                objects (such as zxAnCfmMepSlmPriority, ...) (in same SNMP
+                PDU, and make sure snmpSetSerialNo is the first varbind).
+                For the snmpSetSerialNo varbind, use the value that you
+                obtained in step 1) a. This ensures that two cooperating
+                NMSes will not step on each others toes.
+             3) Check the value of zxAnCfmMepSlmResultOk to
+                find out if the operation was successfully initiated or not.
+             4) Monitor the value of zxAnCfmMepSlmEnable.
+                When it is reset to disabled, the last SLM has been transmitted.
+             5) Get the results of the test from the zxAnCfmMepSlmRltTable."
+        ::= { zxAnCfmMp 6}
+
+    zxAnCfmMepSlmOperEntry             OBJECT-TYPE
+        SYNTAX      ZxAnCfmMepSlmOperEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The SLM table entry."
+        INDEX   { dot1agCfmMdIndex, dot1agCfmMaIndex, dot1agCfmMepIdentifier,
+                  zxAnCfmMepSlmTestId }
+         ::= { zxAnCfmMepSlmOperTable 1 }
+
+    ZxAnCfmMepSlmOperEntry ::= SEQUENCE {
+        zxAnCfmMepSlmTestId                 Integer32,
+        zxAnCfmMepSlmEnable                 INTEGER,
+        zxAnCfmMepSlmTargetMepId            Dot1agCfmMepIdOrZero,
+        zxAnCfmMepSlmAppType                INTEGER,
+        zxAnCfmMepSlmSendInterval           INTEGER,
+        zxAnCfmMepSlmCalcInterval           Integer32,
+        zxAnCfmMepSlmCalcIntervals          Integer32,
+        zxAnCfmMepSlmPriority               Integer32,
+        zxAnCfmMepSlmFrameSize              INTEGER,
+        zxAnCfmMepSlmOperType               INTEGER,
+        zxAnCfmMepSlmResultOk               INTEGER
+    }
+
+    zxAnCfmMepSlmTestId                OBJECT-TYPE
+        SYNTAX      Integer32(1..8)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The synthetic frame loss measurement identifier of the specified 
+             MEP. 8 measurements can be activated simultaneously on the MEP."
+        ::= { zxAnCfmMepSlmOperEntry 1 }
+
+    zxAnCfmMepSlmEnable                OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable the SLM function.
+             If the value is disabled the SLM test can not be started."
+        DEFVAL { disabled }
+        ::= { zxAnCfmMepSlmOperEntry 2 }
+
+    zxAnCfmMepSlmTargetMepId           OBJECT-TYPE
+        SYNTAX      Dot1agCfmMepIdOrZero
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The MEP identifier of another MEP in the same MA to which the SLM
+             is to be sent.
+             This variable will be used if the SLM destination MAC address type
+             is unicast. If 0, the SLM destination MAC address type is 
+             multicast."
+        DEFVAL { 0 }
+        ::= { zxAnCfmMepSlmOperEntry 3 }
+
+    zxAnCfmMepSlmAppType               OBJECT-TYPE
+        SYNTAX      INTEGER {
+            singleEnd(1),
+            dualEnd(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The application type of the SLM."
+        DEFVAL { singleEnd }
+        ::= { zxAnCfmMepSlmOperEntry 4 }
+
+    zxAnCfmMepSlmSendInterval              OBJECT-TYPE
+        SYNTAX      INTEGER {
+            interval10ms(1),
+            interval100ms(2),
+            interval1s(3),
+            interval10s(4)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The interval at which SLM is send by an MEP."
+        DEFVAL { interval10ms }
+        ::= { zxAnCfmMepSlmOperEntry 5 }
+
+    zxAnCfmMepSlmCalcInterval             OBJECT-TYPE
+        SYNTAX      Integer32(1..100)
+        UNITS       "Seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The interval at which to calculate frame loss."
+        DEFVAL { 60 }
+        ::= { zxAnCfmMepSlmOperEntry 6 }
+
+    zxAnCfmMepSlmCalcIntervals             OBJECT-TYPE
+        SYNTAX      Integer32(1..10)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The number of the intervals at which to calculate frame loss."
+        DEFVAL { 10 }
+        ::= { zxAnCfmMepSlmOperEntry 7 }
+
+    zxAnCfmMepSlmPriority              OBJECT-TYPE
+        SYNTAX      Integer32(0..7)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The priority. 3 bit value to be used in the VLAN tag,
+             if present in the SLM frame."
+        DEFVAL { 7 }
+        ::= { zxAnCfmMepSlmOperEntry 8 }
+
+    zxAnCfmMepSlmFrameSize             OBJECT-TYPE
+        SYNTAX      INTEGER {
+            size64(1),
+            size128(2),
+            size256(3),
+            size512(4),
+            size1024(5),
+            size1280(6),
+            size1518(7)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The size of the SLM frame."
+        DEFVAL { size64 }
+        ::= { zxAnCfmMepSlmOperEntry 9 }
+
+    zxAnCfmMepSlmOperType              OBJECT-TYPE
+         SYNTAX      INTEGER {
+            onDemand(1),
+            proactive(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The operation type of the SLM."
+        DEFVAL { onDemand }
+        ::= { zxAnCfmMepSlmOperEntry 10 }
+
+    zxAnCfmMepSlmResultOk              OBJECT-TYPE
+        SYNTAX      INTEGER {
+            yes(1),
+            no(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The result of the operation:
+             yes(1): The SLM message(s) will be (or has been) sent.
+             no(2): The SLM message(s) will not be sent."
+        DEFVAL { yes }
+        ::= { zxAnCfmMepSlmOperEntry 30 }
+
+--------------------------------------------------------------------------------
+-- 8 Cfm MEP SLM Result Table
+--------------------------------------------------------------------------------
+
+    zxAnCfmMepSlmRltTable              OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnCfmMepSlmRltEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The SLM result table."
+     ::= { zxAnCfmMp 7 }
+
+    zxAnCfmMepSlmRltEntry              OBJECT-TYPE
+        SYNTAX      ZxAnCfmMepSlmRltEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The result information of SLM."
+        INDEX   { dot1agCfmMdIndex, dot1agCfmMaIndex, dot1agCfmMepIdentifier,
+                  zxAnCfmMepSlmTestId, zxAnCfmMepSlmRemoteMepId }
+        ::= { zxAnCfmMepSlmRltTable 1 }
+
+    ZxAnCfmMepSlmRltEntry ::= SEQUENCE {
+        zxAnCfmMepSlmRemoteMepId            Dot1agCfmMepId,
+        zxAnCfmMepSlmStartTime              DateAndTime,
+        zxAnCfmMepSlmEndTime                DateAndTime,
+        zxAnCfmMepSlmElapsedTime            Integer32,
+        zxAnCfmMepSlmSentFrms               Counter32,
+        zxAnCfmMepSlmReceivedFrms           Counter32,
+        zxAnCfmMepSlmFwdSlmSentFrms         Counter32,
+        zxAnCfmMepSlmFwdSlmReceivedFrms     Counter32,
+        zxAnCfmMepSlmFwdSlmLostFrms         Integer32,
+        zxAnCfmMepSlmFwdSlmFrmLossRatio     Integer32,
+        zxAnCfmMepSlmBwdSlrSentFrms         Counter32,
+        zxAnCfmMepSlmBwdSlrReceivedFrms     Counter32,
+        zxAnCfmMepSlmBwdSlrLostFrms         Integer32,
+        zxAnCfmMepSlmBwdSlrFrmLossRatio     Integer32
+    }
+
+    zxAnCfmMepSlmRemoteMepId              OBJECT-TYPE
+        SYNTAX      Dot1agCfmMepId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Remote MEP identifier, which receives SLM frames and responses
+             Synthetic Loss Reply (SLR) frames."
+        ::= { zxAnCfmMepSlmRltEntry 1 }
+
+    zxAnCfmMepSlmStartTime             OBJECT-TYPE
+        SYNTAX      DateAndTime
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The timestamp of the time-of-day in UTC
+             at the scheduled starting time of the measurement interval."
+        ::= { zxAnCfmMepSlmRltEntry 2 }
+
+    zxAnCfmMepSlmEndTime               OBJECT-TYPE
+        SYNTAX      DateAndTime
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The timestamp of the time-of-day in UTC
+             at the scheduled ending time of the measurement interval."
+        ::= { zxAnCfmMepSlmRltEntry 3 }
+
+    zxAnCfmMepSlmElapsedTime           OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The elapsed time of the measurement interval."
+        ::= { zxAnCfmMepSlmRltEntry 4 }
+
+    zxAnCfmMepSlmSentFrms               OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of the SLM frames sent."
+        ::= { zxAnCfmMepSlmRltEntry 5 }
+
+    zxAnCfmMepSlmReceivedFrms          OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of the SLM frames received."
+        ::= { zxAnCfmMepSlmRltEntry 6 }
+
+    zxAnCfmMepSlmFwdSlmSentFrms           OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of the SLM frames sent in forward direction."
+        ::= { zxAnCfmMepSlmRltEntry 7 }
+
+    zxAnCfmMepSlmFwdSlmReceivedFrms       OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of the SLM frames received in forward direction."
+        ::= { zxAnCfmMepSlmRltEntry 8 }
+
+    zxAnCfmMepSlmFwdSlmLostFrms           OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The lost frames in the latest SLM in forward direction."
+        ::= { zxAnCfmMepSlmRltEntry 9 }
+
+    zxAnCfmMepSlmFwdSlmFrmLossRatio          OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.0001percent"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The frame loss ratio of the latest SLM in forward direction."
+        ::= { zxAnCfmMepSlmRltEntry 10 }
+
+    zxAnCfmMepSlmBwdSlrSentFrms           OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of the SLR frames sent in backward direction."
+        ::= { zxAnCfmMepSlmRltEntry 11 }
+
+    zxAnCfmMepSlmBwdSlrReceivedFrms       OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of the SLR frames received in backward direction."
+        ::= { zxAnCfmMepSlmRltEntry 12 }
+
+    zxAnCfmMepSlmBwdSlrLostFrms           OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The lost frames of the latest SLR in backward direction."
+         ::= { zxAnCfmMepSlmRltEntry 13}
+
+    zxAnCfmMepSlmBwdSlrFrmLossRatio          OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.0001percent"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The frame loss ratio of the latest SLR in backward direction."
+        ::= { zxAnCfmMepSlmRltEntry 14 }        
+
+    zxAnCfmFaultAlm NOTIFICATION-TYPE
+        OBJECTS { dot1agCfmMepHighestPrDefect }
+        STATUS     current
+        DESCRIPTION 
+            "A MEP has a persistent defect condition. A notification
+            (fault alarm) is sent to the management entity with the OID
+            of the MEP that has detected the fault.
+
+            Whenever a MEP has a persistent defect,
+            it may or may not generate a Fault Alarm to warn the system
+            administrator of the problem, as controlled by the MEP
+            Fault Notification Generator State Machine and associated
+            Managed Objects. Only the highest-priority defect, is reported 
+            in the Fault Alarm.
+
+            If a defect with a higher priority is raised after a Fault
+            Alarm has been issued, another Fault Alarm is issued.
+
+            The management entity receiving the notification can identify
+            the system from the network source address of the
+            notification, and can identify the MEP reporting the defect
+            by the indices in the OID of the dot1agCfmMepHighestPrDefect
+            variable in the notification:
+
+            dot1agCfmMdIndex - Also the index of the MEP's
+                               Maintenance Domain table entry
+                               (dot1agCfmMdTable).
+            dot1agCfmMaIndex - Also an index (with the MD table index)
+                              of the MEP's Maintenance Association
+                              network table entry(dot1agCfmMaNetTable), 
+                              and (with the MD table index and component ID) 
+                              of the MEP's MA component table entry
+                             (dot1agCfmMaCompTable).
+            dot1agCfmMepIdentifier - MEP Identifier and final index
+                           i        nto the MEP table (dot1agCfmMepTable)."
+        REFERENCE  "12.14.7.7"
+        ::= { zxAnCfmNotifications 1 }
+
+   zxAnCfmFaultClr NOTIFICATION-TYPE
+       OBJECTS {
+           dot1agCfmMepHighestPrDefect 
+       }
+       STATUS current
+       DESCRIPTION 
+           "zxAnCfmFaultAlm clear."
+       REFERENCE
+           "12.14.7.7"
+       ::= { zxAnCfmNotifications 2 }
+
+    zxAnCfmConformance OBJECT IDENTIFIER ::= { zxAnCfmMib 4 }
+    zxAnCfmCompliances OBJECT IDENTIFIER ::= { zxAnCfmConformance 1 }
+    zxAnCfmGroups OBJECT IDENTIFIER      ::= { zxAnCfmConformance 2 }
+        
+    zxAnCfmCompliance MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION 
+            "The compliance statement for entities which implement the 
+             ZTE-AN-CFM-MIB."
+        MODULE -- this module
+        MANDATORY-GROUPS { 
+            zxAnCfmMaNetGroup, 
+            zxAnCfmMepBasicFunGroup, 
+            zxAnCfmTwoDmGroup, 
+            zxAnCfmRemoteMepGroup,
+            zxAnCfmMipGroup, 
+            zxAnCfmAisLckGroup, 
+            zxAnCfmLbmTestGroup,
+            zxAnCfmFaultAlmTrapGroup
+        }
+        
+       GROUP zxAnCfmMaTunnelGroup
+       DESCRIPTION 
+            "If the system support tunnel this group is supported."      
+       ::= { zxAnCfmCompliances 1 }
+
+    zxAnCfmMaNetGroup OBJECT-GROUP
+        OBJECTS { 
+            zxAnCfmMaNetCcmDaType, 
+            zxAnCfmMaNetL2vpnVllInstance, 
+            zxAnCfmMaNetProtectType
+        }
+        STATUS current
+        DESCRIPTION                 
+            "A collection of objects providing ma attributes configuration 
+            that support dt function(CFM PDUs transimt through out the mpls 
+            l2vpn network) and potential customers."
+        ::= { zxAnCfmGroups 1 }
+
+    zxAnCfmMaTunnelGroup OBJECT-GROUP
+        OBJECTS { 
+            zxAnCfmMaNetTunnelId 
+        }
+        STATUS current
+        DESCRIPTION 
+            "A collection of objects providing tunnel configuration."
+        ::= { zxAnCfmGroups 2 }
+
+    zxAnCfmMepBasicFunGroup OBJECT-GROUP
+        OBJECTS { 
+            zxAnCfmEnable,
+            zxAnCfmMepCcCheckEnable, 
+            zxAnCfmMepAttachCipIndex, 
+            zxAnCfmMepLbmDaType, 
+            zxAnCfmMepLbTestServiceType,
+            zxAnCfmMepDmTargetMepId, 
+            zxAnCfmMepLbrIn,
+            zxAnCfmMepMultiLbResultAgingTime 
+        }
+        STATUS current
+        DESCRIPTION 
+            "A collection of objects providing the cfm basic function 
+             configuration."
+        ::= { zxAnCfmGroups 3 }
+
+    zxAnCfmLbmTestGroup OBJECT-GROUP
+        OBJECTS { 
+            zxAnCfmMepLbTestServiceType, 
+            zxAnCfmMepLbmTestTlvLength, 
+            zxAnCfmMepLbTestRcvBytes, 
+            zxAnCfmMepLbTestCrcErrFrames, 
+            zxAnCfmMepLbTestBitErrFrames, 
+            zxAnCfmMepLbTestCrcErrBytes, 
+            zxAnCfmMepLbTestBitErrBytes, 
+            zxAnCfmMepLbmTestTlvTestPattern, 
+            zxAnCfmMepLbAppType 
+        }
+        STATUS current
+        DESCRIPTION 
+            "A collection of objects providing lbm test function configuration."
+        ::= { zxAnCfmGroups 4 }
+
+    zxAnCfmTwoDmGroup OBJECT-GROUP
+        OBJECTS { 
+            zxAnCfmMepDmmDaType, 
+            zxAnCfmMepDmInterval, 
+            zxAnCfmMepDmAppType, 
+            zxAnCfmMepDmTwoWayAvgDv, 
+            zxAnCfmMepDmResultOk, 
+            zxAnCfmMepDmStatus, 
+            zxAnCfmMepDmmPriority, 
+            zxAnCfmMepDmDuration, 
+            zxAnCfmMepDmTargetIsMepId, 
+            zxAnCfmMepDmmTargetMacAddress, 
+            zxAnCfmMepDmTwoWayAvgDelay, 
+            zxAnCfmMepDmEnable 
+        }
+        STATUS current
+        DESCRIPTION 
+            "A collection of objects providing two way DM test function 
+             configuration."
+        ::= { zxAnCfmGroups 6 }
+
+    zxAnCfmLmGroup OBJECT-GROUP
+        OBJECTS { 
+            zxAnCfmMepLmResultOk, 
+            zxAnCfmMepLmTargetMepId, 
+            zxAnCfmMepLmmDaType, 
+            zxAnCfmMepLmTargetIsMepId, 
+            zxAnCfmMepLmInterval, 
+            zxAnCfmMepLmAppType, 
+            zxAnCfmMepLmDuration, 
+            zxAnCfmMepLmmPriority, 
+            zxAnCfmMepSingleLmFarLossRatio,
+            zxAnCfmMepLmStatus,
+            zxAnCfmMepSingleEndLmFarLoss,
+            zxAnCfmMepSingleEndLmNearLoss,
+            zxAnCfmMepSingleLmNearLossRatio,
+            zxAnCfmMepLmmTargetMacAddress,
+            zxAnCfmMepLmEnable 
+        }
+        STATUS current
+        DESCRIPTION 
+            "A collection of objects providing LM test function configuration."
+        ::= { zxAnCfmGroups 7 }
+
+    zxAnCfmEthTestGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnCfmMepEthTestNextMsgSeqNum, 
+            zxAnCfmMepEthTestMsgSeqNum, 
+            zxAnCfmMepEthTestResultOk, 
+            zxAnCfmMepEthTestTlvTestPattern, 
+            zxAnCfmMepEthTestStatus, 
+            zxAnCfmMepEthTestDaType, 
+            zxAnCfmMepEthTestPriority, 
+            zxAnCfmMepEthTestTlvLength, 
+            zxAnCfmMepEthTestTlvEnable, 
+            zxAnCfmMepEthTestAppType, 
+            zxAnCfmMepEthTestEnable, 
+            zxAnCfmMepEthTestDuration, 
+            zxAnCfmMepEthTestTransmitRate, 
+            zxAnCfmMepEthTestDestIsMepId, 
+            zxAnCfmMepEthTestDestMepId, 
+            zxAnCfmMepEthTestDestMacAddress, 
+            zxAnCfmMepEthTestResultAgingTime 
+         }
+        STATUS current
+        DESCRIPTION 
+            "A collection of objects providing eth-test funcion configuration."
+        ::= { zxAnCfmGroups 8 }
+
+    zxAnCfmAisLckGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnCfmMepAisEnable, 
+            zxAnCfmMepLckEnable, 
+            zxAnCfmMepClientMegLevel, 
+            zxAnCfmMepAisLckInterval, 
+            zxAnCfmMepAisPriority, 
+            zxAnCfmMepLckPriority, 
+            zxAnCfmMepAisDaType, 
+            zxAnCfmMepLckDaType, 
+            zxAnCfmMepAisFlag,
+            zxAnCfmMepLckFlag
+        }
+        STATUS  current
+        DESCRIPTION 
+            "A collection of objects providing LCK funcion configuration."
+        ::= { zxAnCfmGroups 9 }
+
+    zxAnCfmRemoteMepGroup OBJECT-GROUP
+        OBJECTS { 
+            zxAnCfmRemoteMepMacAddress,
+             zxAnCfmRemoteMepRowStatus
+        }
+        STATUS    current
+        DESCRIPTION 
+            "A collection of objects providing remote mep creation 
+             configuration."
+        ::= { zxAnCfmGroups 10 }
+
+    zxAnCfmMipGroup OBJECT-GROUP
+        OBJECTS { 
+            zxAnCfmMipAttachCipIndex, 
+            zxAnCfmMipRowStatus, 
+            zxAnCfmMipIfIndex 
+        }
+        STATUS  current
+        DESCRIPTION 
+            "A collection of objects providing mip creation configuration."
+        ::= { zxAnCfmGroups 11 }
+      
+    zxAnCfmFaultAlmTrapGroup NOTIFICATION-GROUP
+        NOTIFICATIONS{
+            zxAnCfmFaultAlm,
+            zxAnCfmFaultClr
+        }
+        STATUS  current
+        DESCRIPTION 
+            "A collection of objects providing connectivity fault alarm occur 
+             trap and alarm dispear trap.."
+        ::= { zxAnCfmGroups 12 }        
+
+END
+
+

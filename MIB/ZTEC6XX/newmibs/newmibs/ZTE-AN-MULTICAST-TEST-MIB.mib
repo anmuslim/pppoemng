@@ -1,0 +1,263 @@
+ZTE-AN-MULTICAST-TEST-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE, Integer32        FROM SNMPv2-SMI
+        RowStatus                                      FROM SNMPv2-TC
+        ifIndex                                        FROM IF-MIB
+        zxAnSubIfIndex                                 FROM ZTE-AN-IF-MIB
+        InetAddressType, InetAddress                   FROM INET-ADDRESS-MIB
+        zxAnMulticast                                  FROM ZTE-AN-SMI;
+
+    zxAnMulticastTestMib MODULE-IDENTITY
+        LAST-UPDATED   "201507281530Z"
+        ORGANIZATION   "ZTE Corporation"
+        CONTACT-INFO   "Lu Yongbin
+                        Mail: lu.yongbin@zte.com.cn
+                        Tel : +86-21-68897487"
+        DESCRIPTION    "The MIB module for the management of multicast test."
+        REVISION       "201507281530Z"
+        DESCRIPTION    "Initial version of this MIB module."
+        ::= { zxAnMulticast 7}
+
+--------------------------------------------------------------------------------
+-- Following objects are defined.
+
+-- 2. zxAnMulticastTestObjects
+-- 2.2 zxAnMulticastTestIfConfTable
+-- 2.3 zxAnMulticastTestIfStatusTable
+--------------------------------------------------------------------------------
+
+    zxAnMulticastTestObjects      OBJECT IDENTIFIER ::= {zxAnMulticastTestMib 2}
+
+
+--------------------------------------------------------------------------------
+-- 2.2 zxAnMulticastTestIfConfTable
+--------------------------------------------------------------------------------
+    zxAnMulticastTestIfConfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnMulticastTestIfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Multicast test interface configuration table."
+        ::= { zxAnMulticastTestObjects 2 }
+
+    zxAnMulticastTestIfConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnMulticastTestIfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Multicast test interface configuration entry."
+        INDEX  {
+            ifIndex,
+            zxAnSubIfIndex,
+            zxAnMulticastTestIfConfGrpIpType,
+            zxAnMulticastTestIfConfGrpIp,
+            zxAnMulticastTestIfConfSrcIpType,
+            zxAnMulticastTestIfConfSrcIp
+        }
+        ::= { zxAnMulticastTestIfConfTable 1 }
+
+    ZxAnMulticastTestIfConfEntry ::= SEQUENCE {
+        zxAnMulticastTestIfConfGrpIpType     InetAddressType,
+        zxAnMulticastTestIfConfGrpIp         InetAddress,
+        zxAnMulticastTestIfConfSrcIpType     InetAddressType,
+        zxAnMulticastTestIfConfSrcIp         InetAddress,
+        zxAnMulticastTestIfUserVid           Integer32,
+        zxAnMcastTestIfRowStatus             RowStatus
+    }
+
+    zxAnMulticastTestIfConfGrpIpType OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The type of group IP address for multicast test."
+        ::= { zxAnMulticastTestIfConfEntry 1 }
+
+    zxAnMulticastTestIfConfGrpIp OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The group IP address of multicast test."
+        ::= { zxAnMulticastTestIfConfEntry 2 }
+
+    zxAnMulticastTestIfConfSrcIpType OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The type of source IP address for multicast test."
+        ::= { zxAnMulticastTestIfConfEntry 3 }
+
+    zxAnMulticastTestIfConfSrcIp OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The source IP address of multicast test."
+        ::= { zxAnMulticastTestIfConfEntry 4 }
+
+    zxAnMulticastTestIfUserVid OBJECT-TYPE
+        SYNTAX         Integer32(0..4094)
+        MAX-ACCESS     read-create
+        STATUS         current
+        DESCRIPTION
+            "The user VLAN of the interface used for multicast test.
+             
+             Value 0 means that the test will use PVID of the interface.
+             Non-zero value must be within the tagged VLAN list of interface. If
+             the VLAN cannot be found in the tagged VLAN list of the interface,
+             the test should fail."
+        DEFVAL { 0 }
+        ::= { zxAnMulticastTestIfConfEntry 5 }
+
+    zxAnMcastTestIfRowStatus   OBJECT-TYPE
+        SYNTAX         RowStatus
+        MAX-ACCESS     read-create
+        STATUS         current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnMcastTestIfConfEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnMulticastTestIfConfEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.3 zxAnMulticastTestIfStatusTable
+--------------------------------------------------------------------------------
+    zxAnMulticastTestIfStatusTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnMulticastTestIfStatusEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Multicast test interface status table."
+        ::= { zxAnMulticastTestObjects 3}
+
+    zxAnMulticastTestIfStatusEntry OBJECT-TYPE
+        SYNTAX      ZxAnMulticastTestIfStatusEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Multicast test interface status entry."
+        INDEX   { 
+            ifIndex,
+            zxAnSubIfIndex,
+            zxAnMulticastTestIfConfGrpIpType,
+            zxAnMulticastTestIfConfGrpIp,
+            zxAnMulticastTestIfConfSrcIpType,
+            zxAnMulticastTestIfConfSrcIp
+        }
+        ::= { zxAnMulticastTestIfStatusTable 1 }
+
+    ZxAnMulticastTestIfStatusEntry ::= SEQUENCE {
+        zxAnMCastTestIfStatus          INTEGER,
+        zxAnMCastTestIfFailedReason    INTEGER,
+        zxAnMCastTestIfStartPktRate    Integer32,
+        zxAnMCastTestIfStartOctetRate  Integer32,
+        zxAnMCastTestIfEndPktRate      Integer32,
+        zxAnMCastTestIfEndOctetRate    Integer32,
+        zxAnMCastTestIfCurrPktRate     Integer32,
+        zxAnMCastTestIfCurrOctetRate   Integer32
+    }
+
+    zxAnMCastTestIfStatus OBJECT-TYPE
+        SYNTAX      INTEGER {
+            inProgress(1),
+            success(2),
+            failed(3),
+            notStarted(4)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The status of multicast test. Manager can get the latest status of
+             test by polling it.
+            
+             inProgress(1) - Test is in progress
+             success(2)    - Test is completed successfully
+             failed(3)     - Test failed
+             notStarted(4) - Test is not started."
+        ::= { zxAnMulticastTestIfStatusEntry 1 }
+
+    zxAnMCastTestIfFailedReason OBJECT-TYPE
+        SYNTAX      INTEGER {
+            noError(1),
+            joinFailed(2),
+            leaveFailed(3),
+            unknown(255)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The failed reason for multicast test.
+
+             noError(1)      - No error.
+             joinFailed(2)   - Joining group failed.
+             leaveFailed(3)  - Leaving group failed.
+             unknown(255)    - Unknown error."
+        ::= { zxAnMulticastTestIfStatusEntry 2 }
+
+    zxAnMCastTestIfStartPktRate OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "pps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The packet rate of multicast traffic when starting the test."
+        ::= { zxAnMulticastTestIfStatusEntry 3 }
+
+    zxAnMCastTestIfStartOctetRate OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "kbps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The octet rate of multicast traffic when starting the test."
+        ::= { zxAnMulticastTestIfStatusEntry 4 }
+
+    zxAnMCastTestIfEndPktRate OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "pps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The packet rate of multicast traffic when ending the test."
+        ::= { zxAnMulticastTestIfStatusEntry 5 }
+
+    zxAnMCastTestIfEndOctetRate OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "kbps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The octet rate of multicast traffic when ending the test."
+        ::= { zxAnMulticastTestIfStatusEntry 6 }
+        
+    zxAnMCastTestIfCurrPktRate OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "pps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The packet rate of multicast traffic currently."
+        ::= { zxAnMulticastTestIfStatusEntry 7 }
+
+    zxAnMCastTestIfCurrOctetRate OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "kbps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The octet rate of multicast traffic currently."
+        ::= { zxAnMulticastTestIfStatusEntry 8 }
+END

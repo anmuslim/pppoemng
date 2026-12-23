@@ -1,0 +1,2560 @@
+ZTE-AN-BGP-MIB DEFINITIONS ::= BEGIN
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE,enterprises,Integer32,IpAddress,Unsigned32,
+        NOTIFICATION-TYPE
+            FROM SNMPv2-SMI
+        TEXTUAL-CONVENTION, RowStatus,DisplayString
+            FROM SNMPv2-TC
+        InetAddressType, InetAddress, InetAddressPrefixLength,
+            InetAutonomousSystemNumber
+            FROM INET-ADDRESS-MIB
+        MODULE-COMPLIANCE, OBJECT-GROUP
+            FROM SNMPv2-CONF
+        zxAnLayer3    FROM ZTE-AN-SMI;
+        
+    zxAnBgpMib MODULE-IDENTITY
+        LAST-UPDATED "201203200000Z"
+        ORGANIZATION "ZTE Corporation"
+        CONTACT-INFO
+            "Xu Xiang      ZTE Corporation
+            Mail: xu.xiang@zte.com.cn
+            Tel : +86-21-68897220"
+        DESCRIPTION  
+            "This MIB contains managed object definitions for BGP4 operation."
+        ::= { zxAnLayer3 50}
+    
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 2.zxAnBgpObjects
+--     zxAnBgpInstanceObjects
+--        zxAnBgpInstanceTable
+--     zxAnBgpAsWeightObjects
+--        zxAnBgpAsWeightTable
+--     zxAnBgpConfedPeerObjects
+--        zxAnBgpConfedPeerTable
+--     zxAnBgpAfiObjects
+--        zxAnBgpAfiAttrObjects
+--            zxAnBgpAfiAttrTable
+--        zxAnBgpAfiPolicyObjects
+--            zxAnBgpAfiNetworkObjects
+--                zxAnBgpAfiNetworkTable
+--            zxAnBgpAfiRedisObjects
+--                zxAnBgpAfiRedisTable
+--            zxAnBgpAfiAggPolicyObjects
+--                zxAnBgpAfiAggPolicyTable
+--                zxAnBgpAfiAggSubnetTable
+--        zxAnBgpAfiPeerObjects
+--            zxAnBgpAfiPeerConfTable
+--        zxAnBgpAfiPeerGrpObjects
+--            zxAnBgpAfiPeerGrpAttrTable
+--            zxAnBgpAfiPeerGrpMemTable
+--     zxAnBgpPeerObjects
+--            zxAnBgpPeerTable
+--
+-- Following traps are defined.
+-- 3. zxAnBgpTraps
+--
+-- Following conformance information is defined.
+-- 4. zxAnBgpConformance
+
+-------------------------------------------------------------------------------- 
+  
+--------------------------------------------------------------------------------
+-- Textual conventions
+--------------------------------------------------------------------------------    
+
+--------------------------------------------------------------------------------
+-- 2.zxAnBgpObjects
+--------------------------------------------------------------------------------
+    zxAnBgpObjects                OBJECT IDENTIFIER ::= { zxAnBgpMib 2}
+    zxAnBgpInstanceObjects        OBJECT IDENTIFIER ::= { zxAnBgpObjects 1}
+    zxAnBgpInstanceTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnBgpInstanceEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The local BGP instance table.It should be configured before all 
+            other BGP objects."
+        ::= { zxAnBgpInstanceObjects 2 }
+
+    zxAnBgpInstanceEntry   OBJECT-TYPE
+        SYNTAX      ZxAnBgpInstanceEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The entry of BGP instance."
+        INDEX   { zxAnBgpInstLocalAs}
+        ::= { zxAnBgpInstanceTable 1 }
+
+    ZxAnBgpInstanceEntry ::= SEQUENCE {
+            zxAnBgpInstLocalAs                   Integer32,
+            zxAnBgpInstAdminStatus               INTEGER,
+            zxAnBgpInstRouterId                  IpAddress,
+            zxAnBgpInstClusterIdType             INTEGER,
+            zxAnBgpInstClusterId                 OCTET STRING,
+            zxAnBgpInstAlwaysCompareMed          INTEGER,
+            zxAnBgpInstCToCReflection            INTEGER,
+            zxAnBgpInstDefLocPreference          Unsigned32,
+            zxAnBgpInstDefIpv4Unicast            INTEGER,
+            zxAnBgpInstDefRouteTargetFilter      INTEGER,
+            zxAnBgpInstFastExternalFallover      INTEGER,
+            zxAnBgpInstGraceRestartEnable        INTEGER,
+            zxAnBgpInstGraceRestartStaleTime     Integer32,
+            zxAnBgpInstGraceRestartTime          Integer32,
+            zxAnBgpInstRapidConvergence          INTEGER,
+            zxAnBgpInstUpdateDelayTime           Integer32,
+            zxAnBgpInstKeepAliveTime             Integer32,
+            zxAnBgpInstHoldDownTime              Integer32,
+            zxAnBgpInstRouteCheckTick            Integer32,
+            zxAnBgpInstRouteChangeCheckTick      Integer32,
+            zxAnBgpInstExtendCommCompatible      INTEGER,
+            zxAnBgpInstConfedId                  InetAutonomousSystemNumber,
+            zxAnBgpInstRowStatus                 RowStatus
+        }
+
+    zxAnBgpInstLocalAs    OBJECT-TYPE
+        SYNTAX      Integer32(1..65535)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The local AS number of BGP." 
+        ::= {zxAnBgpInstanceEntry 1 }
+        
+    zxAnBgpInstAdminStatus    OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "BGP administration status."
+        DEFVAL  { enabled }  
+        ::= {zxAnBgpInstanceEntry 2 }
+        
+    zxAnBgpInstRouterId    OBJECT-TYPE
+        SYNTAX      IpAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The ipv4 address of BGP local router ID.A value of 0.0.0.0 will
+            be present if router ID is not configured."
+        ::= {zxAnBgpInstanceEntry 3 }
+    
+    zxAnBgpInstClusterIdType    OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            id(1),
+            ipAddress(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The type of Cluster-ID,it should be used with 
+            zxAnBgpInstClusterId."
+        ::= {zxAnBgpInstanceEntry 4 }    
+    
+    zxAnBgpInstClusterId    OBJECT-TYPE
+        SYNTAX      OCTET STRING (SIZE (4))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The configured Cluster-ID of the BGP Speaker.  This will
+             default to the BGP Speaker's zxAnBgpInstRouterId if this
+             speaker is functioning as a route reflector and an
+             explicit Cluster-ID has not been configured.
+             
+             If zxAnBgpInstClusterIdType is id(1),the OCTET STRING should be
+             treated as a integer of 32 bits.
+             
+             If zxAnBgpInstClusterIdType is ipAddress(2),the OCTET STRING 
+             should be treated as an ipv4 address.
+             
+             A value of 0.0.0.0 will be present if Route Reflection is
+             not enabled."
+        REFERENCE  
+            "RFC 2796 - BGP Route Reflection"
+        ::= {zxAnBgpInstanceEntry 5 }
+
+    zxAnBgpInstAlwaysCompareMed    OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Allow comparing the MED of ip routes from different neighbors 
+             of different AS."
+        DEFVAL  { disabled }  
+        ::= {zxAnBgpInstanceEntry 6}
+        
+    zxAnBgpInstCToCReflection    OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Configure client to client route reflection."
+        DEFVAL  { enabled }  
+        ::= {zxAnBgpInstanceEntry 7}
+  
+    zxAnBgpInstDefLocPreference    OBJECT-TYPE
+        SYNTAX      Unsigned32(0..4294967295)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The local default preference of BGP routes,the higher value 
+            is more preferred."
+        DEFVAL  { 100 }  
+        ::= {zxAnBgpInstanceEntry 8}
+        
+    zxAnBgpInstDefIpv4Unicast    OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "By default, the BGP instance supports the address family of 
+            ipv4 unicast."
+        DEFVAL  { enabled }  
+        ::= {zxAnBgpInstanceEntry 9}    
+        
+    zxAnBgpInstDefRouteTargetFilter    OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Control the behavior based on Route-Target attributes."
+        DEFVAL  { enabled }  
+        ::= {zxAnBgpInstanceEntry 10}
+                
+    zxAnBgpInstFastExternalFallover   OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "To reset the BGP session immediately if the link of the external 
+            neighbor which is directly connected is invalid."
+        DEFVAL  { enabled }  
+        ::= {zxAnBgpInstanceEntry 11}
+
+    zxAnBgpInstGraceRestartEnable    OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "To enable the graceful restart capabilitys of BGP.
+            
+            There are some configuration cases.
+            Case 1: to enable graceful restart function,If only set 
+            zxAnBgpInstGraceRestartEnable,it will also set 
+            zxAnBgpInstGraceRestartStaleTime and zxAnBgpInstGraceRestartTime 
+            to be the default values.
+                mandatory: zxAnBgpInstGraceRestartEnable(enabled)
+                optional : zxAnBgpInstGraceRestartStaleTime
+                           zxAnBgpInstGraceRestartTime
+           
+            Case 2: to disable graceful restart function,and set 
+            zxAnBgpInstGraceRestartStaleTime and zxAnBgpInstGraceRestartTime to
+            be invalid value zero(0).
+                mandatory: zxAnBgpInstGraceRestartEnable(disabled)
+                optional : none
+            "
+        DEFVAL  { disabled }  
+        ::= {zxAnBgpInstanceEntry 12}
+
+    zxAnBgpInstGraceRestartStaleTime    OBJECT-TYPE
+        SYNTAX   Integer32(0|1..3600)
+        UNITS       "seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The maximum time need to wait when rebuliding the peers' stale 
+            paths."
+        DEFVAL  { 360 }  
+        ::= {zxAnBgpInstanceEntry 13}
+
+    zxAnBgpInstGraceRestartTime    OBJECT-TYPE
+        SYNTAX   Integer32(0|1..3600)
+        UNITS       "seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The BGP protocol should wait the maximum restart time after 
+            graceful restart is beginning."
+        DEFVAL  { 120 }  
+        ::= {zxAnBgpInstanceEntry 14}
+
+    zxAnBgpInstRapidConvergence    OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The capabilty of rapid convergence of routes after starting 
+            the BGP."
+        DEFVAL  { disabled }  
+        ::= {zxAnBgpInstanceEntry 15}
+
+    zxAnBgpInstUpdateDelayTime    OBJECT-TYPE
+        SYNTAX   Integer32(1..3600)
+        UNITS       "seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The maximum initial delay time for sending update packets."
+        DEFVAL  { 120 }  
+        ::= {zxAnBgpInstanceEntry 16}
+ 
+    zxAnBgpInstKeepAliveTime    OBJECT-TYPE
+        SYNTAX   Integer32(0..65535)
+        UNITS       "seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The keep-alive interval of the BGP session."
+        DEFVAL  { 30 }  
+        ::= {zxAnBgpInstanceEntry 17}
+
+    zxAnBgpInstHoldDownTime    OBJECT-TYPE
+        SYNTAX   Integer32(0|3..65535)
+        UNITS       "seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The hold-down interval of the BGP session."
+        DEFVAL  { 90 }  
+        ::= {zxAnBgpInstanceEntry 18}
+ 
+    zxAnBgpInstRouteCheckTick    OBJECT-TYPE
+        SYNTAX   Integer32(1..15)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The route check tick parameters for BGP routes."
+        DEFVAL  {15 }  
+        ::= {zxAnBgpInstanceEntry 19}
+
+    zxAnBgpInstRouteChangeCheckTick   OBJECT-TYPE
+        SYNTAX   Integer32(1..25)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The route change check tick parameters for BGP routes."
+        DEFVAL  { 25}  
+        ::= {zxAnBgpInstanceEntry 20}
+        
+    zxAnBgpInstExtendCommCompatible    OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "To send extended community attribution using old type."
+        DEFVAL  { disabled }  
+        ::= {zxAnBgpInstanceEntry 21}    
+        
+    zxAnBgpInstConfedId    OBJECT-TYPE
+        SYNTAX      InetAutonomousSystemNumber
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The local confederation identification number.
+             This value will be 0 if this BGP Speaker is not a 
+             confederation router."
+        REFERENCE  
+            "RFC 3065 - Autonomous System Confederations for BGP."
+        DEFVAL  { 0 }  
+        ::= {zxAnBgpInstanceEntry 22}   
+        
+    zxAnBgpInstRowStatus  OBJECT-TYPE 
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnBgpInstanceEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnBgpInstanceEntry 50 }  
+--------------------------------------------------------------------------------
+-- zxAnBgpAsWeightTable
+--------------------------------------------------------------------------------
+    zxAnBgpAsWeightObjects     OBJECT IDENTIFIER ::={zxAnBgpObjects 2}
+    zxAnBgpAsWeightTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnBgpAsWeightEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The AS weight table."
+        ::= { zxAnBgpAsWeightObjects 2 }
+
+    zxAnBgpAsWeightEntry   OBJECT-TYPE
+        SYNTAX      ZxAnBgpAsWeightEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The entry of BGP AS weight."
+        INDEX   
+        { 
+            zxAnBgpInstLocalAs,
+            zxAnBgpAsNumber
+        }
+        ::= { zxAnBgpAsWeightTable 1 }
+
+    ZxAnBgpAsWeightEntry ::= SEQUENCE {
+            zxAnBgpAsNumber            Integer32,
+            zxAnBgpAsWeight            Integer32,
+            zxAnBgpAsWeightRowStatus   RowStatus
+        }
+   
+    zxAnBgpAsNumber  OBJECT-TYPE 
+        SYNTAX      Integer32(1..65535)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+            "The AS number of BGP."
+        ::= { zxAnBgpAsWeightEntry 1 }
+        
+    zxAnBgpAsWeight  OBJECT-TYPE 
+        SYNTAX      Integer32(0..255)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The weight of AS."
+        DEFVAL {128}
+        ::= { zxAnBgpAsWeightEntry 2 }
+        
+    zxAnBgpAsWeightRowStatus  OBJECT-TYPE 
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnBgpAsWeightEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnBgpAsWeightEntry 50 }          
+--------------------------------------------------------------------------------
+-- zxAnBgpConfedPeerObjects
+--------------------------------------------------------------------------------
+    zxAnBgpConfedPeerObjects       OBJECT IDENTIFIER ::= { zxAnBgpObjects 3}
+       
+    zxAnBgpConfedPeerTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnBgpConfedPeerEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The peer AS table of BGP confederation.The entry should be created
+            after the object zxAnBgpConfedId is configured."
+        ::= { zxAnBgpConfedPeerObjects 2 }
+
+    zxAnBgpConfedPeerEntry   OBJECT-TYPE
+        SYNTAX      ZxAnBgpConfedPeerEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The BGP confederation peer entry."
+        INDEX   { 
+            zxAnBgpInstLocalAs,
+            zxAnBgpConfedPeerAsNumber
+            }
+        ::= { zxAnBgpConfedPeerTable 1 }
+
+    ZxAnBgpConfedPeerEntry ::= SEQUENCE {
+        zxAnBgpConfedPeerAsNumber        Integer32,
+        zxAnBgpConfedPeerRowStatus       RowStatus
+        }
+  
+    zxAnBgpConfedPeerAsNumber  OBJECT-TYPE 
+        SYNTAX      Integer32(1..65535)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+            "The AS number of BGP confederation peer neighbor."
+        ::= { zxAnBgpConfedPeerEntry 1 }
+        
+    zxAnBgpConfedPeerRowStatus  OBJECT-TYPE 
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnBgpConfedPeerEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnBgpConfedPeerEntry 50 }  
+        
+--------------------------------------------------------------------------------
+-- zxAnBgpAfiAttrObjects
+--------------------------------------------------------------------------------
+    zxAnBgpAfiObjects        OBJECT IDENTIFIER ::= { zxAnBgpObjects 4}
+    zxAnBgpAfiAttrObjects    OBJECT IDENTIFIER ::= { zxAnBgpAfiObjects 1}
+    
+    zxAnBgpAfiAttrTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnBgpAfiAttrEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The BGP AFI attibution table.When BGP instance is created,the AFI 
+            attibution entries of ipv4Unicast(1),ipv4Multicast(2),ipv4Vpnv4(3)
+            and ipv6Unicast(4) are also created.These entries can't be deleted 
+            only when the BGP instance is deleted.
+            
+            The AFI entry of ipv4 VRF is created or deleted,when zxAnBgpAfiType
+            is ipv4Vrf(5) and zxAnBgpAfiIpVrfName is not null.
+            "
+        ::= { zxAnBgpAfiAttrObjects 2 }
+
+    zxAnBgpAfiAttrEntry   OBJECT-TYPE
+        SYNTAX      ZxAnBgpAfiAttrEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The entry of BGP AFI attibution."
+        INDEX   
+        { 
+             zxAnBgpAfiType,
+             zxAnBgpAfiIpVrfName
+        }
+        ::= { zxAnBgpAfiAttrTable 1 }
+
+    ZxAnBgpAfiAttrEntry ::= SEQUENCE {
+            zxAnBgpAfiType                    INTEGER,
+            zxAnBgpAfiIpVrfName               DisplayString,
+            zxAnBgpAfiOriginateDefRoute       INTEGER,
+            zxAnBgpAfiDefMed                  Unsigned32,
+            zxAnBgpAfiExternalDistance        Integer32,
+            zxAnBgpAfiInternalDistance        Integer32,
+            zxAnBgpAfiInternalMaxPaths        Integer32,
+            zxAnBgpAfiExternalMaxPaths        Integer32,
+            zxAnBgpAfiSynchronization         INTEGER,
+            zxAnBgpAfiDampEnable              INTEGER,
+            zxAnBgpAfiDampRouteMap            DisplayString,
+            zxAnBgpAfiDampHalfLifeTime        Integer32,
+            zxAnBgpAfiDampReuse               Integer32,
+            zxAnBgpAfiDampSuppress            Integer32,
+            zxAnBgpAfiDampMaxSuppressTime     Integer32,
+            zxAnBgpAfiFrrEnable               INTEGER,
+            zxAnBgpAfiRowStatus               RowStatus
+        }
+        
+    zxAnBgpAfiType    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            ipv4Unicast(1),
+            ipv4Multicast(2),
+            ipv4Vpnv4(3),
+            ipv6Unicast(4),
+            ipv4Vrf(5)
+        }
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+            "The BGP address family type."
+        ::= { zxAnBgpAfiAttrEntry 1 }  
+        
+    zxAnBgpAfiIpVrfName    OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+            "The ipv4 VRF instance name.If zxAnBgpAfiType is not ipv4Vrf(5),
+            zxAnBgpAfiIpVrfName should be null string."
+        ::= { zxAnBgpAfiAttrEntry 2 }  
+        
+    zxAnBgpAfiOriginateDefRoute    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "Allow redistribute the default route to the BGP RIB."
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiAttrEntry 3 }
+  
+    zxAnBgpAfiDefMed    OBJECT-TYPE 
+        SYNTAX      Unsigned32(0..4294967295)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "Configure the default MED of BGP routes when other protocols 
+             redistributing routes to BGP."
+        DEFVAL  { 0 }
+        ::= { zxAnBgpAfiAttrEntry 4 }
+        
+    zxAnBgpAfiExternalDistance    OBJECT-TYPE 
+        SYNTAX      Integer32(1..255)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "Set the route distance when the route is received from the 
+            external BGP neighbors."
+        DEFVAL  { 20 }
+        ::= { zxAnBgpAfiAttrEntry 5 }
+        
+    zxAnBgpAfiInternalDistance    OBJECT-TYPE 
+        SYNTAX      Integer32(1..255)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "Set the route distance when the route is received from the 
+            internal BGP neighbors."
+        DEFVAL  { 200 }
+        ::= { zxAnBgpAfiAttrEntry 6 }
+
+    zxAnBgpAfiInternalMaxPaths    OBJECT-TYPE 
+        SYNTAX      Integer32(1..16)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The maximum paths of internal BGP."
+        DEFVAL  { 1 }
+        ::= { zxAnBgpAfiAttrEntry 7 }
+        
+    zxAnBgpAfiExternalMaxPaths    OBJECT-TYPE 
+        SYNTAX      Integer32(1..16)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The maximum paths of external BGP."
+        DEFVAL  { 1 }
+        ::= { zxAnBgpAfiAttrEntry 8}        
+        
+    zxAnBgpAfiSynchronization    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To perform route synchronization with IGP."
+        DEFVAL  { enabled }
+        ::= { zxAnBgpAfiAttrEntry 9 }
+        
+    zxAnBgpAfiDampEnable   OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "Enable BGP route damping.
+            Case 1: to create a route damping policy.
+                mandatory: zxAnBgpAfiDampEnable(enabled)
+                optional : zxAnBgpAfiDampRouteMap,
+                           zxAnBgpAfiDampHalfLifeTime,
+                           zxAnBgpAfiDampReuse,
+                           zxAnBgpAfiDampSuppress,
+                           zxAnBgpAfiDampMaxSuppressTime
+                           
+            Case 2: to delete the route damping policy,and set them to be 
+            the invalid value of zero(0).
+                mandatory: zxAnBgpAfiDampEnable(disabled)
+                optional : none
+            "
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiAttrEntry 10 }    
+        
+    zxAnBgpAfiDampRouteMap    OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(0..64))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The route-map name of BGP route damping."
+        DEFVAL  { "" }
+        ::= { zxAnBgpAfiAttrEntry 11 } 
+
+    zxAnBgpAfiDampHalfLifeTime    OBJECT-TYPE 
+        SYNTAX      Integer32(0|1..45)
+        UNITS       "minutes"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The halflife time of BGP route damping."
+        DEFVAL  { 15 }
+        ::= { zxAnBgpAfiAttrEntry 12 }
+        
+    zxAnBgpAfiDampReuse    OBJECT-TYPE 
+        SYNTAX      Integer32(0|1..20000)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The reuse threshold of BGP route damping."
+        DEFVAL  { 750 }
+        ::= { zxAnBgpAfiAttrEntry 13 }    
+
+    zxAnBgpAfiDampSuppress    OBJECT-TYPE 
+        SYNTAX      Integer32(0|1..20000)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The suppress threshold of BGP route damping."
+        DEFVAL  { 2000 }
+        ::= { zxAnBgpAfiAttrEntry 14 }  
+        
+    zxAnBgpAfiDampMaxSuppressTime   OBJECT-TYPE 
+        SYNTAX      Integer32(0|1..255)
+        UNITS       "minutes"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The maximum suppress time of BGP route damping."
+        DEFVAL  { 60 }
+        ::= { zxAnBgpAfiAttrEntry 15 }   
+        
+    zxAnBgpAfiFrrEnable    OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable the FRR capabilitys of BGP AFI."
+        DEFVAL  { disabled }  
+        ::= {zxAnBgpAfiAttrEntry 16} 
+        
+    zxAnBgpAfiRowStatus  OBJECT-TYPE 
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnBgpAfiAttrEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnBgpAfiAttrEntry 50 } 
+        
+--------------------------------------------------------------------------------
+-- zxAnBgpAfiNetworkTable
+--------------------------------------------------------------------------------
+   zxAnBgpAfiPolicyObjects  OBJECT IDENTIFIER ::= { zxAnBgpAfiObjects 2}
+   zxAnBgpAfiNetworkObjects OBJECT IDENTIFIER ::= { zxAnBgpAfiPolicyObjects 1}
+   
+   zxAnBgpAfiNetworkTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnBgpAfiNetworkEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The network policy table,when zxAnBgpAfiType is ipv4Unicast(1),
+            ipv4Multicast(2),ipv6Unicast(4) or ipv4Vrf(5)."
+        ::= { zxAnBgpAfiNetworkObjects 2 }
+
+    zxAnBgpAfiNetworkEntry   OBJECT-TYPE
+        SYNTAX      ZxAnBgpAfiNetworkEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The network policy entry."
+        INDEX   
+        {   
+            zxAnBgpAfiType,
+            zxAnBgpAfiIpVrfName,
+            zxAnBgpAfiNetworkIpAddrType,
+            zxAnBgpAfiNetworkIpAddr,
+            zxAnBgpAfiNetworkIpPfxLen
+        }
+        ::= { zxAnBgpAfiNetworkTable 1 }
+
+    ZxAnBgpAfiNetworkEntry ::= SEQUENCE {
+        zxAnBgpAfiNetworkIpAddrType        InetAddressType,
+        zxAnBgpAfiNetworkIpAddr            InetAddress,
+        zxAnBgpAfiNetworkIpPfxLen          InetAddressPrefixLength,
+        zxAnBgpAfiNetworkRouteMap          DisplayString,
+        zxAnBgpAfiNetworkRowStatus         RowStatus
+        }
+        
+    zxAnBgpAfiNetworkIpAddrType    OBJECT-TYPE 
+        SYNTAX      InetAddressType
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+            "The ip address type of network."
+        ::= { zxAnBgpAfiNetworkEntry 1 }     
+ 
+    zxAnBgpAfiNetworkIpAddr    OBJECT-TYPE 
+        SYNTAX      InetAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+            "The ip address of network."
+        ::= { zxAnBgpAfiNetworkEntry 2 }
+ 
+    zxAnBgpAfiNetworkIpPfxLen    OBJECT-TYPE 
+        SYNTAX      InetAddressPrefixLength
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+            "The mask length of network address."
+        ::= { zxAnBgpAfiNetworkEntry 3 }
+        
+    zxAnBgpAfiNetworkRouteMap    OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(0..64))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The route-map name of network table."
+        DEFVAL {""}
+        ::= { zxAnBgpAfiNetworkEntry 4 }
+        
+    zxAnBgpAfiNetworkRowStatus    OBJECT-TYPE 
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnBgpAfiNetworkEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnBgpAfiNetworkEntry 50 }
+ 
+--------------------------------------------------------------------------------
+-- zxAnBgpAfiRedisTable
+--------------------------------------------------------------------------------
+   zxAnBgpAfiRedisObjects OBJECT IDENTIFIER ::= { zxAnBgpAfiPolicyObjects 2}
+   zxAnBgpAfiRedisTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnBgpAfiRedisEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The BGP redistribution policy table,when zxAnBgpAfiType is 
+             ipv4Unicast(1),ipv4Multicast(2),ipv6Unicast(4) or ipv4Vrf(5)."
+        ::= { zxAnBgpAfiRedisObjects 2 }
+
+    zxAnBgpAfiRedisEntry   OBJECT-TYPE
+        SYNTAX      ZxAnBgpAfiRedisEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The route redistribution policy entry of different BGP address
+            families."
+        INDEX   
+        { 
+            zxAnBgpAfiType,
+            zxAnBgpAfiIpVrfName,
+            zxAnBgpAfiRedisProtocolType
+        }
+        ::= { zxAnBgpAfiRedisTable 1 }
+
+    ZxAnBgpAfiRedisEntry ::= SEQUENCE {
+        zxAnBgpAfiRedisProtocolType            INTEGER,
+        zxAnBgpAfiRedisMed                     Unsigned32,
+        zxAnBgpAfiRedisRouteMap                DisplayString,
+        zxAnBgpAfiRedisRowStatus               RowStatus
+    } 
+  
+    zxAnBgpAfiRedisProtocolType    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            connected(1),
+            static(2),
+            ospfInternal(3),
+            ospfExternal(4),
+            rip(5),
+            isIsL1(6),
+            isIsL2(7)
+        }
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+            "To redistribute other routing protocols to the BGP RIB,such as 
+            connected,static,OSPF-internal,OSPF-external,RIP,ISIS-L1,ISIS-L2 
+            routes."
+        ::= { zxAnBgpAfiRedisEntry 1}
+        
+    zxAnBgpAfiRedisMed    OBJECT-TYPE 
+        SYNTAX      Unsigned32(0..4294967295)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The MED value of the routes redistributing to the BGP RIB.
+             If this object is not configured,the MED value should be the 
+             value of zxAnBgpAfiDefMed."
+        DEFVAL  { 0 }
+        ::= { zxAnBgpAfiRedisEntry 2 }
+        
+    zxAnBgpAfiRedisRouteMap    OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(0..64))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The route-map name for redistributing other routing protocols to 
+            BGP."
+        DEFVAL  { "" }
+        ::= { zxAnBgpAfiRedisEntry 3 } 
+        
+    zxAnBgpAfiRedisRowStatus    OBJECT-TYPE 
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnBgpAfiRedisEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnBgpAfiRedisEntry 50 }
+        
+--------------------------------------------------------------------------------
+-- zxAnBgpAfiAggPolicyTable
+--------------------------------------------------------------------------------
+   zxAnBgpAfiAggPolicyObjects      
+        OBJECT IDENTIFIER ::= { zxAnBgpAfiPolicyObjects 3}
+
+   zxAnBgpAfiAggPolicyTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnBgpAfiAggPolicyEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The BGP aggregation policy table,when BGP AFI is 
+             ipv4Unicast(1)."
+        ::= { zxAnBgpAfiAggPolicyObjects 2 }
+
+    zxAnBgpAfiAggPolicyEntry   OBJECT-TYPE
+        SYNTAX      ZxAnBgpAfiAggPolicyEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The entry of BGP aggregation policy."
+        INDEX   
+        { 
+            zxAnBgpAfiType,
+            zxAnBgpAfiIpVrfName,
+            zxAnBgpAfiAggIpAddr, 
+            zxAnBgpAfiAggIpAddrMask
+        }
+        ::= { zxAnBgpAfiAggPolicyTable 1 }
+
+    ZxAnBgpAfiAggPolicyEntry ::= SEQUENCE {
+        zxAnBgpAfiAggIpAddr                IpAddress,
+        zxAnBgpAfiAggIpAddrMask            IpAddress,
+        zxAnBgpAfiAggPolicyFlag            BITS,
+        zxAnBgpAfiAggSubnets               Integer32,
+        zxAnBgpAfiAggRowStatus             RowStatus
+    } 
+    
+    zxAnBgpAfiAggIpAddr  OBJECT-TYPE 
+        SYNTAX      IpAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+            "The aggregation ipv4 address."
+        ::= { zxAnBgpAfiAggPolicyEntry 1 }
+        
+    zxAnBgpAfiAggIpAddrMask  OBJECT-TYPE 
+        SYNTAX      IpAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+            "The mask of IP address."
+        ::= { zxAnBgpAfiAggPolicyEntry 2 }    
+        
+    zxAnBgpAfiAggPolicyFlag    OBJECT-TYPE 
+        SYNTAX      BITS
+        {
+            subnetCount(0),
+            asSet(1),
+            summaryOnly(2),
+            strict(3)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The flag of aggregation policy.
+            If the bit subnetCount(0) is seted,
+            it should be used with zxAnBgpAfiAggSubnets.
+            
+            If the bit asSet(1) is seted,the aggregation routes should add 
+            the AS-SET information in the AS-PATH TLV. 
+            
+            If the bit summaryOnly(2) is seted,the BGP router will advertise
+            the aggregation route only,and not advertise the subnet routes.
+            
+            If the bit strict(3) is seted,the BGP router will just aggregate 
+            the routes those MED and NEXT-HOP attribution are same."
+        ::= { zxAnBgpAfiAggPolicyEntry 3}
+        
+    zxAnBgpAfiAggSubnets    OBJECT-TYPE 
+        SYNTAX      Integer32(0..255)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The number of matched subnet policies when aggregating sunbet
+             routes."
+        DEFVAL  {1}
+        ::= { zxAnBgpAfiAggPolicyEntry 4}  
+ 
+    zxAnBgpAfiAggRowStatus    OBJECT-TYPE 
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnBgpAfiAggPolicyEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnBgpAfiAggPolicyEntry 50 }
+        
+--------------------------------------------------------------------------------
+-- zxAnBgpAfiAggSubnetTable
+--------------------------------------------------------------------------------
+   zxAnBgpAfiAggSubnetTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnBgpAfiAggSubnetEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The subnet table of BGP aggregation policy,when zxAnBgpAfitype is 
+             ipv4Unicast(1)."
+        ::= { zxAnBgpAfiAggPolicyObjects 3 }
+
+    zxAnBgpAfiAggSubnetEntry   OBJECT-TYPE
+        SYNTAX      ZxAnBgpAfiAggSubnetEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The entry of BGP aggregation policy."
+        INDEX   
+        { 
+            zxAnBgpAfiType,
+            zxAnBgpAfiIpVrfName,
+            zxAnBgpAfiAggIpAddr, 
+            zxAnBgpAfiAggIpAddrMask,
+            zxAnBgpAfiSubnetIpAddr,
+            zxAnBgpAfiSubnetIpAddrMask
+        }
+        ::= { zxAnBgpAfiAggSubnetTable 1 }
+
+    ZxAnBgpAfiAggSubnetEntry ::= SEQUENCE {
+        zxAnBgpAfiSubnetIpAddr             IpAddress,
+        zxAnBgpAfiSubnetIpAddrMask         IpAddress,
+        zxAnBgpAfiSunbetRowStatus          RowStatus
+    } 
+   
+    zxAnBgpAfiSubnetIpAddr  OBJECT-TYPE 
+        SYNTAX      IpAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+            "The subnet ipaddress for aggregation."
+        ::= { zxAnBgpAfiAggSubnetEntry 1 }   
+        
+    zxAnBgpAfiSubnetIpAddrMask  OBJECT-TYPE 
+        SYNTAX      IpAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+            "The mask of the subnet ipaddress."
+        ::= { zxAnBgpAfiAggSubnetEntry 2} 
+        
+    zxAnBgpAfiSunbetRowStatus    OBJECT-TYPE 
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnBgpAfiAggSubnetEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnBgpAfiAggSubnetEntry 50 }      
+
+--------------------------------------------------------------------------------
+-- zxAnBgpAfiPeerObjects
+--------------------------------------------------------------------------------
+    zxAnBgpAfiPeerObjects  OBJECT IDENTIFIER ::= { zxAnBgpAfiObjects 3}
+    
+    zxAnBgpAfiPeerConfTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnBgpAfiPeerConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The configured attributions of BGP peer neighbors,only when 
+            zxAnBgpAfiType is ipv4Unicast(1) or ipv4Vrf(5)."
+        ::= { zxAnBgpAfiPeerObjects 2 }
+
+    zxAnBgpAfiPeerConfEntry   OBJECT-TYPE
+        SYNTAX      ZxAnBgpAfiPeerConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "BGP peer neighbor configuration entry. 
+            
+            The multi-variables binding rule should be complied with when a 
+            manager creates an entry. According to this rule, all the related 
+            mib variables must be included in one SNMP set operation.
+                    
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set 
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used alone. 
+            
+            There are some configuration cases.
+            Case 1: to create a peer neighbor entry,we should first set the 
+                  zxAnBgpAfiPeerRemoteAs object, then set the other
+                  attributions.
+                  
+                mandatory: zxAnBgpAfiPeerRemoteAs
+                           zxAnBgpAfiPeerRowStatus(4)
+                optional : none
+                
+            Case 2: to delete a peer neighbor entry.
+                  
+                mandatory: zxAnBgpAfiPeerRowStatus(6)
+                optional : none    
+            "
+        INDEX   
+        { 
+            zxAnBgpAfiType,
+            zxAnBgpAfiIpVrfName,
+            zxAnBgpAfiPeerIpAddrType,
+            zxAnBgpAfiPeerIpAddr
+        }
+        ::= { zxAnBgpAfiPeerConfTable 1 }
+
+    ZxAnBgpAfiPeerConfEntry ::= SEQUENCE {
+        zxAnBgpAfiPeerIpAddrType                  InetAddressType,
+        zxAnBgpAfiPeerIpAddr                      InetAddress,
+        zxAnBgpAfiPeerRemoteAs                    InetAutonomousSystemNumber,
+        zxAnBgpAfiPeerIfName                      DisplayString,
+        zxAnBgpAfiPeerDescription                 DisplayString,
+        zxAnBgpAfiPeerAdvInterval                 Integer32,
+        zxAnBgpAfiPeerAllowAsInEnable             INTEGER,
+        zxAnBgpAfiPeerAllowAsInNum                Integer32,
+        zxAnBgpAfiPeerExternalMultiHop            Integer32,
+        zxAnBgpAfiPeerMaxPrefixNum                Unsigned32,
+        zxAnBgpAfiPeerMaxPrefixThresh             Integer32,
+        zxAnBgpAfiPeerMaxPrefixAction             INTEGER,
+        zxAnBgpAfiPeerMaxPrefixReset              Integer32,
+        zxAnBgpAfiPeerOrigInterval                Integer32,
+        zxAnBgpAfiPeerDefOriginate                INTEGER,
+        zxAnBgpAfiPeerNextHopSelf                 INTEGER,
+        zxAnBgpAfiPeerPassive                     INTEGER,
+        zxAnBgpAfiPeerRouteReflectClient          INTEGER,
+        zxAnBgpAfiPeerSendCommunity               INTEGER,
+        zxAnBgpAfiPeerFallOverBfd                 INTEGER,
+        zxAnBgpAfiPeerSendMed                     INTEGER,
+        zxAnBgpAfiPeerSoftReconfig                INTEGER,
+        zxAnBgpAfiPeerRemovePrivateAs             INTEGER,
+        zxAnBgpAfiPeerPassword                    DisplayString,
+        zxAnBgpAfiPeerPasswordEncrypt             INTEGER,
+        zxAnBgpAfiPeerPrefixListIn                DisplayString,
+        zxAnBgpAfiPeerPrefixListOut               DisplayString,
+        zxAnBgpAfiPeerRouteMapIn                  DisplayString,
+        zxAnBgpAfiPeerRouteMapOut                 DisplayString,
+        zxAnBgpAfiPeerAdminStatus                 INTEGER,
+        zxAnBgpAfiPeerActivate                    INTEGER,
+        zxAnBgpAfiPeerKeepAliveTime               Integer32,
+        zxAnBgpAfiPeerHoldDownTime                Integer32,
+        zxAnBgpAfiPeerRowStatus                   RowStatus
+    }
+    
+    zxAnBgpAfiPeerIpAddrType    OBJECT-TYPE 
+        SYNTAX      InetAddressType
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+            "The ip address type of BGP peer neighbor."
+        ::= { zxAnBgpAfiPeerConfEntry 1 }
+        
+    zxAnBgpAfiPeerIpAddr    OBJECT-TYPE 
+        SYNTAX      InetAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+            "The ip address of BGP peer neighbor."
+        ::= { zxAnBgpAfiPeerConfEntry 2 }
+        
+    zxAnBgpAfiPeerRemoteAs    OBJECT-TYPE 
+        SYNTAX      InetAutonomousSystemNumber
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The remote AS number of peer neighbor.If the value is 0,all 
+             configurations of the peer neighbor will be deleted."
+        ::= { zxAnBgpAfiPeerConfEntry 3 }
+        
+    zxAnBgpAfiPeerIfName    OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The interface name which is used to establish with the ip address
+            of peer neighbor."
+        DEFVAL  { "" }
+        ::= { zxAnBgpAfiPeerConfEntry 4 }
+        
+    zxAnBgpAfiPeerDescription    OBJECT-TYPE 
+        SYNTAX     DisplayString(SIZE(0..80))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The discription string of the peer neighbor."
+        DEFVAL  { "" }
+        ::= { zxAnBgpAfiPeerConfEntry 5}
+        
+    zxAnBgpAfiPeerAdvInterval    OBJECT-TYPE 
+        SYNTAX      Integer32(1..600)
+        UNITS       "seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The minimum interval between sending BGP routing update packets
+            which is not locally originated."
+        DEFVAL  { 30 }
+        ::= { zxAnBgpAfiPeerConfEntry 6 }
+        
+    zxAnBgpAfiPeerAllowAsInEnable    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To allow the local BGP AS number appeared in the AS-PATHS of 
+            received update routes.
+            
+            case 1: to enable the function.If zxAnBgpAfiPeerAllowAsInNum
+            isn't seted with zxAnBgpAfiPeerAllowAsInEnable, 
+            zxAnBgpAfiPeerAllowAsInNum will be the default value.
+            
+                mandatory: zxAnBgpAfiPeerAllowAsInEnable(enabled), 
+                optional : zxAnBgpAfiPeerAllowAsInNum
+                
+            case 2: disable the fuction,It will set the value of 
+                   zxAnBgpAfiPeerAllowAsInNum to be 0.
+                mandatory: zxAnBgpAfiPeerAllowAsInEnable(disabled),  
+                optional: none
+                
+            "
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiPeerConfEntry 7 }
+        
+    zxAnBgpAfiPeerAllowAsInNum    OBJECT-TYPE 
+        SYNTAX      Integer32(0|1..10)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The allowed repeat times of the local BGP AS number finded in 
+            the AS-PATHS of received update routes.By default, the BGP will 
+            deny the routes who's AS-path contains it's local AS number."
+        DEFVAL  { 3 }
+        ::= { zxAnBgpAfiPeerConfEntry 8 }
+        
+    zxAnBgpAfiPeerExternalMultiHop    OBJECT-TYPE 
+        SYNTAX      Integer32(1..255)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "Config the TTL of BGP OPEN messages when establishing external
+             BGP session with the peer neighbor."
+        DEFVAL  { 8 }
+        ::= { zxAnBgpAfiPeerConfEntry 9 }
+        
+    zxAnBgpAfiPeerMaxPrefixNum    OBJECT-TYPE 
+        SYNTAX      Unsigned32(0..4294967295)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The maximum number of prefixs learned from the peer neighbor.
+             There are some configuration cases:
+             
+             case 1: to configure the maximum prefix limit when the value of
+                zxAnBgpAfiPeerMaxPrefixNum is not 0.
+                     
+                mandatory: zxAnBgpAfiPeerMaxPrefixNum, 
+                optional : zxAnBgpAfiPeerMaxPrefixThresh
+                           zxAnBgpAfiPeerMaxPrefixAction
+                           
+             case 2: to delete the max prefix limit and set 
+             zxAnBgpAfiPeerMaxPrefixNum,zxAnBgpAfiPeerMaxPrefixThresh and 
+             zxAnBgpAfiPeerMaxPrefixReset to be the default values.
+                mandatory: zxAnBgpAfiPeerMaxPrefixNum(0), 
+                optional : none
+            "
+        DEFVAL  {4294967295}
+        ::= { zxAnBgpAfiPeerConfEntry 10 }        
+        
+    zxAnBgpAfiPeerMaxPrefixThresh    OBJECT-TYPE 
+        SYNTAX      Integer32(1..100)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "A warning will be generated ,If the total number of routes
+            learned form peer neighbor exceeds the value of 
+            zxAnBgpAfiPeerMaxPrefixThresh multiply zxAnBgpAfiPeerMaxPrefixNum."
+        DEFVAL  { 75 }
+        ::= { zxAnBgpAfiPeerConfEntry 11 }
+        
+    zxAnBgpAfiPeerMaxPrefixAction   OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            noAction(1),
+            dropRoutes(2),
+            restart(3),
+            warningOnly(4)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The actions of BGP routes when the total number of routes learned
+            form peer neighbor exceeds the value of zxAnBgpAfiPeerMaxPrefixNum.
+            There are some configuration cases:
+            case 1 : when zxAnBgpAfiPeerMaxPrefixAction is dropRoutes(2) or 
+                warningOnly(4).
+                mandatory: zxAnBgpAfiPeerMaxPrefixNum, 
+                           zxAnBgpAfiPeerMaxPrefixAction
+                optional : zxAnBgpAfiPeerMaxPrefixThresh
+                
+            case 2 : when zxAnBgpAfiPeerMaxPrefixAction is restart(3).
+                mandatory: zxAnBgpAfiPeerMaxPrefixNum, 
+                           zxAnBgpAfiPeerMaxPrefixAction,
+                           zxAnBgpAfiPeerMaxPrefixReset
+                optional : zxAnBgpAfiPeerMaxPrefixThresh 
+            "
+        DEFVAL  { noAction }
+        ::= { zxAnBgpAfiPeerConfEntry 12 } 
+
+    zxAnBgpAfiPeerMaxPrefixReset    OBJECT-TYPE 
+        SYNTAX      Integer32(0..30000)
+        UNITS       "minutes"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The BGP router will restart the session after the value of 
+            zxAnBgpAfiPeerMaxPrefixReset minutes,when the total number of routes 
+            learned form peer neighbor exceeds the value of 
+            zxAnBgpAfiPeerMaxPrefixNum."
+        DEFVAL  { 0 }    
+        ::= { zxAnBgpAfiPeerConfEntry 13 }
+        
+    zxAnBgpAfiPeerOrigInterval    OBJECT-TYPE 
+        SYNTAX      Integer32(1..600)
+        UNITS       "seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The minimum time interval of advertising routes where learned from 
+             local AS."
+        DEFVAL  { 15 }
+        ::= { zxAnBgpAfiPeerConfEntry 14 }    
+
+    zxAnBgpAfiPeerDefOriginate    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "Allow BGP router advertising default route to the peer neighbor."
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiPeerConfEntry 15 }  
+        
+    zxAnBgpAfiPeerNextHopSelf    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "Force to modify the next hops of received routes with the BGP 
+            router ID,and advertise them to the peer neighbor."
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiPeerConfEntry 16 }      
+        
+    zxAnBgpAfiPeerPassive    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To establish the TCP connection with the peer neighbor passively."
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiPeerConfEntry 17 }  
+
+    zxAnBgpAfiPeerRouteReflectClient    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "Make the peer neighbor to play the role of client if 
+            route reflection is enabled. "
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiPeerConfEntry 18 }  
+        
+    zxAnBgpAfiPeerSendCommunity    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To send community attribution to the peer neighbor."
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiPeerConfEntry 19 }  
+        
+    zxAnBgpAfiPeerFallOverBfd    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To enable the BFD over the peer neighbor."
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiPeerConfEntry 20 }  
+
+    zxAnBgpAfiPeerSendMed    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To send MED attribution to the peer neighbor."
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiPeerConfEntry 21 }  
+
+    zxAnBgpAfiPeerSoftReconfig    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The soft reconfiguration capability for the peer neighbor."
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiPeerConfEntry 22 }  
+
+    zxAnBgpAfiPeerRemovePrivateAs    OBJECT-TYPE  
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To filter the routes which has the private AS number in AS-PATHS,
+             These routes will not be advertised to it's peer neighbor."
+        DEFVAL  { enabled }
+        ::= { zxAnBgpAfiPeerConfEntry 23 }  
+        
+    zxAnBgpAfiPeerPassword    OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(0|3..80))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The MD5 passwords of the peer neighbor."
+        DEFVAL  { "" }
+        ::= { zxAnBgpAfiPeerConfEntry 24 } 
+
+    zxAnBgpAfiPeerPasswordEncrypt    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To encrypt the MD5 password for the peer neighbor."
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiPeerConfEntry 25 } 
+
+    zxAnBgpAfiPeerPrefixListIn    OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The ip prefix ACL list name which is applyed to filter the routes
+             received from it's peer neighbor."
+        DEFVAL  { "" }
+        ::= { zxAnBgpAfiPeerConfEntry 26 } 
+
+    zxAnBgpAfiPeerPrefixListOut    OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The ip prefix ACL list name which is applyed to filter the routes
+             advertised to it's peer neighbor."
+        DEFVAL  { "" }
+        ::= { zxAnBgpAfiPeerConfEntry 27 } 
+   
+    zxAnBgpAfiPeerRouteMapIn    OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(0..64))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The route-map name which is applyed to modify the attributions 
+            of routes received from it's peer neighbor,such as modifying the 
+            route tag, metric and priority,etc."
+        DEFVAL  { "" }
+        ::= { zxAnBgpAfiPeerConfEntry 28 }         
+        
+    zxAnBgpAfiPeerRouteMapOut    OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(0..64))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The route-map name which is applyed to modify the attributions 
+            of routes advertised to it's peer neighbor,such as modifying the 
+            route tag, metric and priority,etc."
+        DEFVAL  { "" }
+        ::= { zxAnBgpAfiPeerConfEntry 29 }   
+
+    zxAnBgpAfiPeerAdminStatus    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            started(1),
+            stopped(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The administrative status of the BGP neighbor,the default
+             administration status is started(1)."
+        DEFVAL  { started }   
+        ::= { zxAnBgpAfiPeerConfEntry 30 }  
+        
+    zxAnBgpAfiPeerActivate    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To active the BGP peer neighbor."
+        DEFVAL  { enabled }   
+        ::= { zxAnBgpAfiPeerConfEntry 31 }  
+
+    zxAnBgpAfiPeerKeepAliveTime    OBJECT-TYPE 
+        SYNTAX      Integer32(0..65535)
+        UNITS       "seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To configure the keep-alive interval of the peer neighbor."
+        DEFVAL { 30 }
+        ::= { zxAnBgpAfiPeerConfEntry 32 }   
+
+    zxAnBgpAfiPeerHoldDownTime    OBJECT-TYPE 
+        SYNTAX      Integer32(0|3..65535)
+        UNITS       "seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To configure the hold-down interval of the peer neighbor."
+        DEFVAL  { 90 }
+        ::= { zxAnBgpAfiPeerConfEntry 33 }   
+
+    zxAnBgpAfiPeerRowStatus    OBJECT-TYPE 
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnBgpAfiPeerConfEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnBgpAfiPeerConfEntry 50 }
+
+--------------------------------------------------------------------------------
+-- zxAnBgpAfiPeerGrpAttrTable
+--------------------------------------------------------------------------------
+    zxAnBgpAfiPeerGrpObjects   OBJECT IDENTIFIER ::= { zxAnBgpAfiObjects 4}
+    zxAnBgpAfiPeerGrpAttrTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnBgpAfiPeerGrpAttrEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The attributions of BGP peer group,only when zxAnBgpAfiType is 
+            ipv4Unicast(1) or ipv4Vrf(5)."
+        ::= { zxAnBgpAfiPeerGrpObjects 2 }
+
+    zxAnBgpAfiPeerGrpAttrEntry   OBJECT-TYPE
+        SYNTAX      ZxAnBgpAfiPeerGrpAttrEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The attributions of BGP peer group.
+            
+            The multi-variables binding rule should be complied with when a 
+            manager creates an entry. According to this rule, all the related 
+            mib variables must be included in one SNMP set operation.
+                    
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set 
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used alone. 
+
+            Case 1: to create a peer group attribution entry.
+                mandatory: zxAnBgpAfiPeerGrpRowStatus(4)
+                optional : none
+ 
+            Case 2: to delete a peer group attribution entry,and will deleting 
+             the zxAnBgpAfiPeerGrpMemEntry related at the same time.
+                mandatory: zxAnBgpAfiPeerGrpRowStatus(6)
+                optional : none
+
+            or 
+                mandatory:  zxAnBgpAfiPeerGrpRemoteAs(0)
+                optional : none
+            "
+        INDEX   
+        { 
+            zxAnBgpAfiType,
+            zxAnBgpAfiIpVrfName,
+            zxAnBgpAfiPeerGrpName
+        }
+        ::= { zxAnBgpAfiPeerGrpAttrTable 1 }
+
+    ZxAnBgpAfiPeerGrpAttrEntry ::= SEQUENCE {
+        zxAnBgpAfiPeerGrpName                  DisplayString,
+        zxAnBgpAfiPeerGrpRemoteAs              InetAutonomousSystemNumber,
+        zxAnBgpAfiPeerGrpIfName                DisplayString,
+        zxAnBgpAfiPeerGrpDescription           DisplayString,
+        zxAnBgpAfiPeerGrpAdvInterval           Integer32,
+        zxAnBgpAfiPeerGrpAllowAsInEnable       INTEGER,
+        zxAnBgpAfiPeerGrpAllowAsInNum          Integer32,
+        zxAnBgpAfiPeerGrpExtMultiHop           Integer32,
+        zxAnBgpAfiPeerGrpMaxPrefixNum          Unsigned32,
+        zxAnBgpAfiPeerGrpMaxPrefixThresh       Integer32,
+        zxAnBgpAfiPeerGrpMaxPrefixAction       INTEGER,
+        zxAnBgpAfiPeerGrpMaxPrefixReset        Integer32,
+        zxAnBgpAfiPeerGrpOrigInterval          Integer32,
+        zxAnBgpAfiPeerGrpDefOriginate          INTEGER,
+        zxAnBgpAfiPeerGrpNextHopSelf           INTEGER,
+        zxAnBgpAfiPeerGrpPassive               INTEGER,
+        zxAnBgpAfiPeerGrpRouteReflClient       INTEGER,
+        zxAnBgpAfiPeerGrpSendCommunity         INTEGER,
+        zxAnBgpAfiPeerGrpFallOverBfd           INTEGER,
+        zxAnBgpAfiPeerGrpSendMed               INTEGER,
+        zxAnBgpAfiPeerGrpSoftReconfig          INTEGER,
+        zxAnBgpAfiPeerGrpRemovePrivateAs       INTEGER,
+        zxAnBgpAfiPeerGrpPassword              DisplayString,
+        zxAnBgpAfiPeerGrpPasswordEncrypt       INTEGER,
+        zxAnBgpAfiPeerGrpPrefixListIn          DisplayString,
+        zxAnBgpAfiPeerGrpPrefixListOut         DisplayString,
+        zxAnBgpAfiPeerGrpRouteMapIn            DisplayString,
+        zxAnBgpAfiPeerGrpRouteMapOut           DisplayString,
+        zxAnBgpAfiPeerGrpAdminStatus           INTEGER,
+        zxAnBgpAfiPeerGrpActivate              INTEGER,
+        zxAnBgpAfiPeerGrpKeepAliveTime         Integer32,
+        zxAnBgpAfiPeerGrpHoldDownTime          Integer32,
+        zxAnBgpAfiPeerGrpRowStatus             RowStatus
+    }
+
+    zxAnBgpAfiPeerGrpName    OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(1..64))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+            "The peer group name."
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 1 }
+
+    zxAnBgpAfiPeerGrpRemoteAs    OBJECT-TYPE 
+        SYNTAX      InetAutonomousSystemNumber
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The remote AS number of peer group.If the value is 0,all 
+             configurations of this peer group will be deleted."
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 2 }
+        
+    zxAnBgpAfiPeerGrpIfName    OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The interface name which is used to establish with the peers of
+             group."
+        DEFVAL {""}
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 3 }
+        
+    zxAnBgpAfiPeerGrpDescription    OBJECT-TYPE 
+        SYNTAX     DisplayString(SIZE(0..80))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The discription string of the peer group."
+        DEFVAL {""}
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 4}
+        
+    zxAnBgpAfiPeerGrpAdvInterval    OBJECT-TYPE 
+        SYNTAX      Integer32(1..600)
+        UNITS       "seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The minimum interval between sending BGP routing update packets
+            which is not locally originated."
+        DEFVAL  { 30 }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 5 }
+        
+    zxAnBgpAfiPeerGrpAllowAsInEnable    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To allow the local BGP AS number appeared in the AS-PATHS of 
+            received update routes.
+            
+            case 1: to enable the function.If zxAnBgpAfiPeerGrpAllowAsInNum
+            isn't seted with zxAnBgpAfiPeerGrpAllowAsInEnable,
+            zxAnBgpAfiPeerGrpAllowAsInNum will be the default value.
+            
+                mandatory: zxAnBgpAfiPeerGrpAllowAsInEnable(enabled), 
+                optional : zxAnBgpAfiPeerGrpAllowAsInNum
+                
+            case 2: disable the fuction,It will set the value of 
+                   zxAnBgpAfiPeerGrpAllowAsInNum to be 0.
+                mandatory: zxAnBgpAfiPeerGrpAllowAsInEnable(disabled),  
+                optional: none
+                
+            "
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 6 }   
+        
+    zxAnBgpAfiPeerGrpAllowAsInNum    OBJECT-TYPE 
+        SYNTAX      Integer32(0|1..10)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The allowed repeat times of the local BGP AS number finded in 
+            the AS-PATHS of received update routes.By default, the BGP will 
+            deny the routes who's AS-path contains it's local AS number. "
+        DEFVAL  { 3 }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 7 }
+        
+    zxAnBgpAfiPeerGrpExtMultiHop    OBJECT-TYPE 
+        SYNTAX      Integer32(1..255)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "Configure the TTL of BGP OPEN messages when establishing external
+             BGP session with the peer group."
+        DEFVAL  { 8 }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 8 }
+        
+    zxAnBgpAfiPeerGrpMaxPrefixNum    OBJECT-TYPE 
+        SYNTAX      Unsigned32(0..4294967295)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The maximum number of prefixs learned from the peer group.
+             There are some configuration cases:
+             
+             case 1: to configure the max prefix limit when the value of
+                zxAnBgpAfiPeerGrpMaxPrefixNum is not 0.
+                     
+                mandatory: zxAnBgpAfiPeerGrpMaxPrefixNum, 
+                optional : zxAnBgpAfiPeerGrpMaxPrefixThresh
+                           zxAnBgpAfiPeerGrpMaxPrefixAction
+                           
+             case 2: to delete the max prefix limit.
+                mandatory: zxAnBgpAfiPeerGrpMaxPrefixNum(0), 
+                optional : none
+            "
+        DEFVAL  {4294967295 }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 9 }        
+        
+    zxAnBgpAfiPeerGrpMaxPrefixThresh    OBJECT-TYPE 
+        SYNTAX      Integer32(1..100)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "A warning will be generated ,If the total number of routes
+            learned form the peer group exceeds the value of 
+            zxAnBgpAfiPeerGrpMaxPrefixThresh multiply 
+            zxAnBgpAfiPeerGrpMaxPrefixNum."
+        DEFVAL  { 75 }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 10 }
+        
+    zxAnBgpAfiPeerGrpMaxPrefixAction    OBJECT-TYPE 
+        SYNTAX      INTEGER{
+            dropRoutes(1),
+            restart(2),
+            warningOnly(3)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The actions of BGP routes when the total number of routes learned
+            form peer group exceeds the value of zxAnBgpAfiPeerGrpMaxPrefixNum.
+            There are some configuration cases:
+            case 1 : when zxAnBgpAfiPeerGrpMaxPrefixAction is dropRoutes(1) or 
+                warningOnly(3).
+                mandatory: zxAnBgpAfiPeerGrpMaxPrefixNum, 
+                           zxAnBgpAfiPeerGrpMaxPrefixAction
+                optional : zxAnBgpAfiPeerGrpMaxPrefixThresh
+                
+            case 2 : when zxAnBgpAfiPeerGrpMaxPrefixAction is restart(2).
+                mandatory: zxAnBgpAfiPeerGrpMaxPrefixNum, 
+                           zxAnBgpAfiPeerGrpMaxPrefixAction,
+                           zxAnBgpAfiPeerGrpMaxPrefixReset
+                optional : zxAnBgpAfiPeerGrpMaxPrefixThresh 
+                "
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 11 } 
+
+    zxAnBgpAfiPeerGrpMaxPrefixReset    OBJECT-TYPE 
+        SYNTAX      Integer32(1..30000)
+        UNITS       "minutes"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The BGP router will restart the session after the value of 
+            zxAnBgpAfiPeerGrpMaxPrefixReset minutes
+            when the total number of routes learned form the peer group exceeds
+            the value of zxAnBgpAfiPeerGrpMaxPrefixNum."
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 12 }
+        
+    zxAnBgpAfiPeerGrpOrigInterval    OBJECT-TYPE 
+        SYNTAX      Integer32(1..600)
+        UNITS       "seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The min time interval of advertising routes where learned from 
+             local AS."
+        DEFVAL  { 15 }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 13 }    
+
+    zxAnBgpAfiPeerGrpDefOriginate    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "Allow BGP router advertising default route to the peer neighbor."
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 14 }  
+        
+    zxAnBgpAfiPeerGrpNextHopSelf    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "Force to modify the next hops of received routes with the BGP 
+            router ID,and advertise them to the peer group."
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 15 }      
+        
+    zxAnBgpAfiPeerGrpPassive    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To establish the TCP connection with the peer group passively."
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 16 }  
+
+    zxAnBgpAfiPeerGrpRouteReflClient    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "Make the peer group to play the role of client if 
+            route reflection is enabled. "
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 17 }  
+        
+    zxAnBgpAfiPeerGrpSendCommunity    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To send community attribution to the peer group."
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 18 }  
+        
+    zxAnBgpAfiPeerGrpFallOverBfd    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To enable BFD over the peer group."
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 19 }  
+
+    zxAnBgpAfiPeerGrpSendMed    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To send MED attribution to the peer group."
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 20 }  
+
+    zxAnBgpAfiPeerGrpSoftReconfig    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The soft reconfiguration capability of the peer group."
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 21 }  
+
+    zxAnBgpAfiPeerGrpRemovePrivateAs    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To filter the routes which has the private AS number in AS-PATHS,
+             These routes will not be advertised to the peer neighbor."
+        DEFVAL  { enabled }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 22 }  
+ 
+    zxAnBgpAfiPeerGrpPassword    OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(0|3..80))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The MD5 passwords of the peer group."
+        DEFVAL  { "" }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 23 } 
+
+    zxAnBgpAfiPeerGrpPasswordEncrypt    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To encrypt the MD5 password for the peer group."
+        DEFVAL  { disabled }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 24 } 
+  
+    zxAnBgpAfiPeerGrpPrefixListIn    OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The ip prefix ACL list name which is applyed to filter the routes
+             received from it's peer neighbor."
+        DEFVAL  { "" }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 25 } 
+
+    zxAnBgpAfiPeerGrpPrefixListOut    OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The ip prefix ACL list name which is applyed to filter the routes
+             advertised to it's peer neighbor."
+        DEFVAL  { "" }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 26 } 
+ 
+    zxAnBgpAfiPeerGrpRouteMapIn    OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(0..64))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The route-map name which is applyed to modify the attributions 
+            of routes received from it's peer neighbor,such as modifying the 
+            route tag, metric and priority,etc."
+        DEFVAL  { "" }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 27 }         
+        
+    zxAnBgpAfiPeerGrpRouteMapOut    OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(0..64))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The route-map name which is applyed to modify the attributions 
+            of routes advertised to it's peer neighbor,such as modifying the 
+            route tag, metric and priority,etc."
+        DEFVAL  { "" }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 28 }   
+
+    zxAnBgpAfiPeerGrpAdminStatus    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            started(1),
+            stopped(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The administrative status of the BGP peer group,the default
+             administrative status is started(1)."
+        DEFVAL  { started }   
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 29 }  
+        
+    zxAnBgpAfiPeerGrpActivate    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To active the BGP peer neighbor."
+        DEFVAL  { enabled }   
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 30 }  
+   
+    zxAnBgpAfiPeerGrpKeepAliveTime    OBJECT-TYPE 
+        SYNTAX      Integer32(0..65535)
+        UNITS       "seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To configure the keepalive interval of the peer group."
+        DEFVAL  { 30 }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 31 }   
+
+    zxAnBgpAfiPeerGrpHoldDownTime    OBJECT-TYPE 
+        SYNTAX      Integer32(0|3..65535)
+        UNITS       "seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "To configure the hold interval of the peer group."
+        DEFVAL  { 90 }
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 32 } 
+ 
+    zxAnBgpAfiPeerGrpRowStatus    OBJECT-TYPE 
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnBgpAfiPeerGrpAttrEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnBgpAfiPeerGrpAttrEntry 50 }
+ 
+--------------------------------------------------------------------------------
+-- zxAnBgpAfiPeerGrpMemTable
+--------------------------------------------------------------------------------
+
+    zxAnBgpAfiPeerGrpMemTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnBgpAfiPeerGrpMemEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The member table of BGP peer group,when zxAnBgpAfiType is 
+            ipv4Unicast(1) or ipv4Vrf(5)."
+        ::= { zxAnBgpAfiPeerGrpObjects 3 }
+
+    zxAnBgpAfiPeerGrpMemEntry   OBJECT-TYPE
+        SYNTAX      ZxAnBgpAfiPeerGrpMemEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The member entry of BGP peer group.
+            
+            The multi-variables binding rule should be complied with when a 
+            manager creates an entry. According to this rule, all the related 
+            mib variables must be included in one SNMP set operation.
+                    
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set 
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used alone. 
+
+            Case 1: to create a member of peer group, we should create a 
+                   zxAnBgpAfiPeerGrpAttrEntry and set the 
+                zxAnBgpAfiPeerGrpRemoteAs object first.
+                mandatory: zxAnBgpAfiPeerGrpMemRowStatus(4)
+                optional : none
+
+            Case 2: to delete a member of peer group.
+                mandatory: zxAnBgpAfiPeerGrpMemRowStatus(6)
+                optional : none
+            "
+        INDEX   
+        { 
+            zxAnBgpAfiType,
+            zxAnBgpAfiIpVrfName,
+            zxAnBgpAfiPeerGrpName,
+            zxAnBgpAfiPeerIpAddrType,
+            zxAnBgpAfiPeerIpAddr
+        }
+        ::= { zxAnBgpAfiPeerGrpMemTable 1 }
+
+    ZxAnBgpAfiPeerGrpMemEntry ::= SEQUENCE {
+        zxAnBgpAfiPeerGrpMemRowStatus                   RowStatus
+    }
+    
+    zxAnBgpAfiPeerGrpMemRowStatus    OBJECT-TYPE 
+        SYNTAX     RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnBgpAfiPeerGrpMemEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnBgpAfiPeerGrpMemEntry 50}
+
+--------------------------------------------------------------------------------
+-- zxAnBgpPeerTable
+--------------------------------------------------------------------------------
+    zxAnBgpPeerObjects        OBJECT IDENTIFIER ::= { zxAnBgpObjects 5}
+    
+    zxAnBgpPeerTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnBgpPeerEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "BGP peer table. This table contains information about the 
+             connections with BGP peers. 
+             This table currently only used for BGP4+."
+        ::= { zxAnBgpPeerObjects 1 }
+
+    zxAnBgpPeerEntry   OBJECT-TYPE
+        SYNTAX      ZxAnBgpPeerEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "BGP peer entry."
+        INDEX    { zxAnBgpPeerIpAddrType, zxAnBgpPeerIpAddr }
+        ::= { zxAnBgpPeerTable 1 }
+
+    ZxAnBgpPeerEntry ::= SEQUENCE {
+        zxAnBgpPeerIpAddrType   InetAddressType,
+        zxAnBgpPeerIpAddr       InetAddress,
+        zxAnBgpPeerLastError    OCTET STRING,
+        zxAnBgpPeerState        INTEGER
+    }
+
+    zxAnBgpPeerIpAddrType    OBJECT-TYPE 
+        SYNTAX      InetAddressType
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The IP address type of BGP peer neighbour. 
+             It is only used for IPv6 currently."
+        ::= { zxAnBgpPeerEntry 1 }
+        
+    zxAnBgpPeerIpAddr    OBJECT-TYPE 
+        SYNTAX      InetAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+            "The IP address of BGP peer neighbour."
+        ::= { zxAnBgpPeerEntry 2 }
+        
+    zxAnBgpPeerLastError OBJECT-TYPE
+        SYNTAX     OCTET STRING (SIZE (2))
+        MAX-ACCESS accessible-for-notify
+        STATUS     current
+        DESCRIPTION
+            "The last error code and subcode seen by this peer on this 
+             connection.  If no error has occurred, this field is zero.
+             Otherwise, the first byte of this two byte OCTET STRING 
+             contains the error code, and the second byte contains the 
+             subcode."
+        ::= { zxAnBgpPeerEntry 3 }
+        
+    zxAnBgpPeerState OBJECT-TYPE
+        SYNTAX     INTEGER {
+            idle(1),
+            connect(2),
+            active(3),
+            opensent(4),
+            openconfirm(5),
+            established(6)
+        }
+        MAX-ACCESS accessible-for-notify
+        STATUS     current
+        DESCRIPTION
+            "The BGP peer connection state."
+        ::= { zxAnBgpPeerEntry 4 }
+
+--------------------------------------------------------------------------------
+-- 3. zxAnBgpTraps
+--------------------------------------------------------------------------------
+        zxAnBgpTraps    OBJECT IDENTIFIER ::= { zxAnBgpMib  3 }
+
+        zxAnBgpEstablished NOTIFICATION-TYPE
+            OBJECTS { zxAnBgpAfiPeerLastError, zxAnBgpAfiPeerState }
+            STATUS  current
+            DESCRIPTION
+                "The BGP Established event is generated when the BGP FSM enters 
+                 the ESTABLISHED state."
+            ::= { zxAnBgpTraps 1 }
+
+        zxAnBgpBackwardTransition NOTIFICATION-TYPE
+            OBJECTS { zxAnBgpAfiPeerLastError, zxAnBgpAfiPeerState }
+            STATUS  current
+            DESCRIPTION
+                "The BGPBackwardTransition Event is generated when the BGP FSM 
+                 moves from a higher numbered state to a lower numbered state."
+            ::= { zxAnBgpTraps 2 }
+         
+--------------------------------------------------------------------------------
+-- 4. zxAnBgpConformance
+--------------------------------------------------------------------------------
+    zxAnBgpConformance      OBJECT IDENTIFIER ::= {zxAnBgpMib 4}
+    zxAnBgpCompliances      OBJECT IDENTIFIER ::= {zxAnBgpConformance 1}
+    zxAnBgpGroups           OBJECT IDENTIFIER ::= {zxAnBgpConformance 2}
+
+    zxAnBgpCompliance MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION
+            "The compliance statement for entities which implement the
+             ZTE-AN-BGP-MIB."
+        MODULE
+        
+            MANDATORY-GROUPS {
+                zxAnBgpInstanceAttrGroup,
+                zxAnBgpConfedPeerObjectsGroup,
+                zxAnBgpAfiAttrObjectsGroup,
+                zxAnBgpAfiPolicyGroup,
+                zxAnBgpAfiPeerConfGroup,
+                zxAnBgpAfiPeerGrpObjectsGroup
+            }
+        ::= { zxAnBgpCompliances 1 }
+ 
+    zxAnBgpInstanceAttrGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnBgpInstAdminStatus,
+            zxAnBgpInstRouterId,
+            zxAnBgpInstClusterIdType,
+            zxAnBgpInstClusterId,
+            zxAnBgpInstAlwaysCompareMed,
+            zxAnBgpInstCToCReflection,
+            zxAnBgpInstDefLocPreference,
+            zxAnBgpInstDefIpv4Unicast,
+            zxAnBgpInstDefRouteTargetFilter,
+            zxAnBgpInstFastExternalFallover,
+            zxAnBgpInstGraceRestartEnable,
+            zxAnBgpInstGraceRestartStaleTime,
+            zxAnBgpInstGraceRestartTime,
+            zxAnBgpInstRapidConvergence,
+            zxAnBgpInstUpdateDelayTime,
+            zxAnBgpInstKeepAliveTime,
+            zxAnBgpInstHoldDownTime,
+            zxAnBgpInstRouteCheckTick,
+            zxAnBgpInstRouteChangeCheckTick,
+            zxAnBgpInstExtendCommCompatible
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing the BGP instance attributions."
+        ::= { zxAnBgpGroups 1 } 
+        
+    zxAnBgpConfedPeerObjectsGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnBgpInstConfedId
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing BGP confederation information."
+        ::= { zxAnBgpGroups 2 } 
+        
+    zxAnBgpAfiAttrObjectsGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnBgpAfiOriginateDefRoute,
+            zxAnBgpAfiDefMed,
+            zxAnBgpAfiExternalDistance,
+            zxAnBgpAfiInternalDistance,
+            zxAnBgpAfiInternalMaxPaths,
+            zxAnBgpAfiExternalMaxPaths,
+            zxAnBgpAfiSynchronization,
+            zxAnBgpAfiDampEnable,
+            zxAnBgpAfiDampRouteMap,
+            zxAnBgpAfiDampHalfLifeTime,
+            zxAnBgpAfiDampReuse,
+            zxAnBgpAfiDampSuppress,
+            zxAnBgpAfiDampMaxSuppressTime,
+            zxAnBgpAfiFrrEnable
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing BGP AFI attibutions."
+        ::= { zxAnBgpGroups 3 }
+        
+    zxAnBgpAfiPolicyGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnBgpAfiNetworkRouteMap,
+            zxAnBgpAfiRedisMed,
+            zxAnBgpAfiRedisRouteMap,
+            zxAnBgpAfiAggPolicyFlag,
+            zxAnBgpAfiAggSubnets
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing the route policy 
+            information of BGP AFI."
+        ::= { zxAnBgpGroups 4 }
+        
+    zxAnBgpAfiPeerConfGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnBgpAfiPeerRemoteAs,
+            zxAnBgpAfiPeerIfName,
+            zxAnBgpAfiPeerDescription,
+            zxAnBgpAfiPeerAdvInterval,
+            zxAnBgpAfiPeerAllowAsInEnable,
+            zxAnBgpAfiPeerAllowAsInNum,
+            zxAnBgpAfiPeerExternalMultiHop,
+            zxAnBgpAfiPeerMaxPrefixNum,
+            zxAnBgpAfiPeerMaxPrefixThresh,
+            zxAnBgpAfiPeerMaxPrefixAction,
+            zxAnBgpAfiPeerMaxPrefixReset,
+            zxAnBgpAfiPeerOrigInterval,
+            zxAnBgpAfiPeerDefOriginate,
+            zxAnBgpAfiPeerNextHopSelf,
+            zxAnBgpAfiPeerPassive,
+            zxAnBgpAfiPeerRouteReflectClient,
+            zxAnBgpAfiPeerSendCommunity,
+            zxAnBgpAfiPeerFallOverBfd,
+            zxAnBgpAfiPeerSendMed ,
+            zxAnBgpAfiPeerSoftReconfig,
+            zxAnBgpAfiPeerRemovePrivateAs,
+            zxAnBgpAfiPeerPassword,
+            zxAnBgpAfiPeerPasswordEncrypt,
+            zxAnBgpAfiPeerPrefixListIn,
+            zxAnBgpAfiPeerPrefixListOut,
+            zxAnBgpAfiPeerRouteMapIn,
+            zxAnBgpAfiPeerRouteMapOut,
+            zxAnBgpAfiPeerAdminStatus,
+            zxAnBgpAfiPeerActivate,
+            zxAnBgpAfiPeerKeepAliveTime,
+            zxAnBgpAfiPeerHoldDownTime
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing peer neighbor configuration."
+        ::= { zxAnBgpGroups 5 }   
+        
+    zxAnBgpAfiPeerGrpObjectsGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnBgpAfiPeerGrpRemoteAs,
+            zxAnBgpAfiPeerGrpIfName,
+            zxAnBgpAfiPeerGrpDescription,
+            zxAnBgpAfiPeerGrpAdvInterval,
+            zxAnBgpAfiPeerGrpAllowAsInEnable,
+            zxAnBgpAfiPeerGrpAllowAsInNum,
+            zxAnBgpAfiPeerGrpExtMultiHop,
+            zxAnBgpAfiPeerGrpMaxPrefixNum,
+            zxAnBgpAfiPeerGrpMaxPrefixThresh,
+            zxAnBgpAfiPeerGrpMaxPrefixAction,
+            zxAnBgpAfiPeerGrpMaxPrefixReset,
+            zxAnBgpAfiPeerGrpOrigInterval,
+            zxAnBgpAfiPeerGrpDefOriginate,
+            zxAnBgpAfiPeerGrpNextHopSelf,
+            zxAnBgpAfiPeerGrpPassive,
+            zxAnBgpAfiPeerGrpRouteReflClient,
+            zxAnBgpAfiPeerGrpSendCommunity,
+            zxAnBgpAfiPeerGrpFallOverBfd,
+            zxAnBgpAfiPeerGrpSendMed,
+            zxAnBgpAfiPeerGrpSoftReconfig,
+            zxAnBgpAfiPeerGrpRemovePrivateAs,
+            zxAnBgpAfiPeerGrpPassword,
+            zxAnBgpAfiPeerGrpPasswordEncrypt,
+            zxAnBgpAfiPeerGrpPrefixListIn,
+            zxAnBgpAfiPeerGrpPrefixListOut,
+            zxAnBgpAfiPeerGrpRouteMapIn,
+            zxAnBgpAfiPeerGrpRouteMapOut,
+            zxAnBgpAfiPeerGrpAdminStatus,
+            zxAnBgpAfiPeerGrpActivate,
+            zxAnBgpAfiPeerGrpKeepAliveTime,
+            zxAnBgpAfiPeerGrpHoldDownTime
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing peer group configuration."
+        ::= { zxAnBgpGroups 6 }    
+
+END

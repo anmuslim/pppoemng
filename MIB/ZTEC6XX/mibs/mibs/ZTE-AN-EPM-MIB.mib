@@ -1,0 +1,3225 @@
+ZTE-AN-EPM-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE, 
+        NOTIFICATION-TYPE,
+        IpAddress, Integer32                FROM SNMPv2-SMI
+        
+        DisplayString, RowStatus,
+        DateAndTime                         FROM SNMPv2-TC
+        
+        zxAn                                FROM ZTE-AN-TC-MIB;
+
+    zxAnEpmMib          MODULE-IDENTITY
+        LAST-UPDATED    "202102010000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "sunyangbai
+                         Mail: sun.yangbai1@zte.com.cn
+                         Tel : +86-021-68897481"
+        DESCRIPTION     "The MIB module for the management of EPM(Environment
+                         Power Management)."
+        REVISION        "202102010000Z"
+        DESCRIPTION     "Support heat exchanger."
+        REVISION        "201402140000Z"
+        DESCRIPTION
+            "Initial version of this MIB module."
+        ::= {zxAn 320}
+
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. Global Objects
+-- 2. Function Objects
+--    2.1 System Objects
+--        2.1.1 System Global Objects
+--        2.1.2 System Version Objects
+--        2.1.3 System File Objects
+--        2.1.4 System FTP Objects
+--        2.1.5 System SNMP Objects
+--        2.1.6 System Alarm Objects
+--    2.2 Event Objects
+--        2.2.1 Alarm Confirmation Objects
+--        2.2.2 Alarm Synchronization Objects
+--    2.3 Environment Objects
+--    2.4 Power Objects
+--    2.5 Digit/Analog Input/Output Objects
+--    2.6 Battery Objects
+--    2.7 Heat Exchanger Objects
+--        2.7.1 Heat Exchanger Global Objects
+--        2.7.2 Heat Exchanger Configuration Table
+--        2.7.3 Heat Exchanger Version Table
+--        2.7.4 Heat Exchanger Environment Table
+--        2.7.5 Heat Exchanger Fan Speed Table
+--        2.7.6 Heat Exchanger Fan Strategy Table
+-- 3. zxAnEpmNotifications
+--    3.1 System Traps
+--    3.2 Environment Traps
+--    3.3 Power Traps
+--    3.4 Digit/Analog Input/Output Traps
+--    3.6 Heat Exchanger Traps
+-- 4. zxAnEpmConformance
+--------------------------------------------------------------------------------
+    
+    -- zxAnEpmGlobalObjects            OBJECT IDENTIFIER ::= {zxAnEpmMib 1}
+    zxAnEpmObjects                  OBJECT IDENTIFIER ::= {zxAnEpmMib 2}
+    zxAnEpmNotifications            OBJECT IDENTIFIER ::= {zxAnEpmMib 3}
+
+    zxAnEpmSysObjects               OBJECT IDENTIFIER ::= {zxAnEpmObjects 1}
+    zxAnEpmEventObjects             OBJECT IDENTIFIER ::= {zxAnEpmObjects 2}   
+    zxAnEpmEnvObjects               OBJECT IDENTIFIER ::= {zxAnEpmObjects 3}
+    zxAnEpmPowerObjects             OBJECT IDENTIFIER ::= {zxAnEpmObjects 4}  
+    zxAnEpmDigitalAnalogIfObjects   OBJECT IDENTIFIER ::= {zxAnEpmObjects 5}
+    zxAnEpmBatteryObjects           OBJECT IDENTIFIER ::= {zxAnEpmObjects 6}
+    zxAnEpmHecObjects               OBJECT IDENTIFIER ::= {zxAnEpmObjects 7}
+
+    zxAnEpmSysTraps               OBJECT IDENTIFIER ::= {zxAnEpmNotifications 1}  
+    zxAnEpmEnvTraps               OBJECT IDENTIFIER ::= {zxAnEpmNotifications 3}
+    zxAnEpmPowerTraps             OBJECT IDENTIFIER ::= {zxAnEpmNotifications 4}  
+    zxAnEpmDigitalAnalogIfTraps   OBJECT IDENTIFIER ::= {zxAnEpmNotifications 5}
+    zxAnEpmHecTraps               OBJECT IDENTIFIER ::= {zxAnEpmNotifications 6}
+
+--------------------------------------------------------------------------------
+--  2.1 System Objects
+--------------------------------------------------------------------------------
+    
+--------------------------------------------------------------------------------
+--  2.1.1 System Global Objects
+--------------------------------------------------------------------------------
+    
+    zxAnEpmSysGlobalObjects   OBJECT IDENTIFIER ::= {zxAnEpmSysObjects 1} 
+    
+    zxAnEpmSysTime          OBJECT-TYPE
+        SYNTAX      DateAndTime
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "System time of EPM."
+        ::= { zxAnEpmSysGlobalObjects 1 }
+        
+    zxAnEpmSysReset         OBJECT-TYPE
+        SYNTAX  INTEGER {
+            reset(1)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Reset EPM.
+             When get this variable, always return 1."
+        ::= { zxAnEpmSysGlobalObjects 11 }
+        
+    zxAnEpmSysSaveData     OBJECT-TYPE
+        SYNTAX  INTEGER {
+            save(1)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Save data of EPM.
+             When get this variable, always return 1."
+        ::= { zxAnEpmSysGlobalObjects 12 }
+        
+    zxAnEpmLinkStatus  OBJECT-TYPE
+        SYNTAX  INTEGER {
+            normal(1),
+            broken(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Link status of EPM."
+        ::= { zxAnEpmSysGlobalObjects 20 }         
+
+--------------------------------------------------------------------------------
+--  2.1.2 System Version Objects
+--------------------------------------------------------------------------------
+
+    zxAnEpmSysVersionObjects   OBJECT IDENTIFIER ::= {zxAnEpmSysObjects 2}
+    
+    zxAnEpmSysVersionGlobalObjects  OBJECT IDENTIFIER 
+                                    ::= {zxAnEpmSysVersionObjects 1}
+       
+    zxAnEpmSysSoftware  OBJECT-TYPE
+        SYNTAX          DisplayString (SIZE (1..64))
+        MAX-ACCESS      read-only
+        STATUS          current
+        DESCRIPTION
+            "Software version of EPM."
+        ::= { zxAnEpmSysVersionGlobalObjects 1 }    
+        
+    zxAnEpmSysHardware  OBJECT-TYPE
+        SYNTAX          DisplayString (SIZE (1..64))
+        MAX-ACCESS      read-only
+        STATUS          current
+        DESCRIPTION
+            "Hardware version of EPM."
+        ::= { zxAnEpmSysVersionGlobalObjects 2 }   
+
+--------------------------------------------------------------------------------
+--  2.1.3 System File Objects
+--------------------------------------------------------------------------------
+        
+    zxAnEpmSysFileObjects   OBJECT IDENTIFIER ::= {zxAnEpmSysObjects 3}
+    
+    zxAnEpmSysFileGlobalObjects  OBJECT IDENTIFIER 
+                                    ::= {zxAnEpmSysFileObjects 1}
+    
+    zxAnEpmSysFileDelFileName   OBJECT-TYPE
+        SYNTAX                  DisplayString (SIZE (1..64))
+        MAX-ACCESS              read-write
+        STATUS                  current
+        DESCRIPTION
+            "File name to be deleted."
+        ::= { zxAnEpmSysFileGlobalObjects 1 }
+    
+    zxAnEpmSysFileUpDownloadObjects  OBJECT IDENTIFIER 
+                                    ::= {zxAnEpmSysFileGlobalObjects 11}
+    
+    zxAnEpmSysFileUpDownFileName    OBJECT-TYPE
+        SYNTAX          DisplayString (SIZE (1..64))
+        MAX-ACCESS      read-write
+        STATUS          current
+        DESCRIPTION
+            "Uploading or downloading file name."
+        ::= { zxAnEpmSysFileUpDownloadObjects 1 }
+        
+    zxAnEpmSysFileUpDownDirName     OBJECT-TYPE
+        SYNTAX          DisplayString (SIZE (1..100))
+        MAX-ACCESS      read-write
+        STATUS          current
+        DESCRIPTION
+            "Uploading or downloading directory name."
+        ::= { zxAnEpmSysFileUpDownloadObjects 2 } 
+        
+    zxAnEpmSysFileUpDownDirection   OBJECT-TYPE
+        SYNTAX  INTEGER{
+            up(1),
+            down(2)
+        }
+        MAX-ACCESS      read-write
+        STATUS          current
+        DESCRIPTION
+            "Uploading or downloading direction."
+        ::= { zxAnEpmSysFileUpDownloadObjects 3 }
+    
+    zxAnEpmSysFileUpDownFileType    OBJECT-TYPE
+        SYNTAX  INTEGER{
+            version(1),
+            data(2)
+        }
+        MAX-ACCESS      read-write
+        STATUS          current
+        DESCRIPTION
+            "Uploading or downloading file type."
+        ::= { zxAnEpmSysFileUpDownloadObjects 4 }
+        
+    zxAnEpmSysFileUpDownAction      OBJECT-TYPE
+        SYNTAX  INTEGER {
+            start(1)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Uploading or downloading action.
+             When get this variable, always return 1."
+        ::= { zxAnEpmSysFileUpDownloadObjects 5 }
+    
+    zxAnEpmSysFileInfoTable     OBJECT-TYPE
+        SYNTAX          SEQUENCE OF ZxAnEpmSysFileInfoEntry
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "File information table."
+        ::= { zxAnEpmSysFileObjects 2 }
+
+    zxAnEpmSysFileInfoEntry     OBJECT-TYPE
+        SYNTAX         ZxAnEpmSysFileInfoEntry
+        MAX-ACCESS     not-accessible
+        STATUS         current
+        DESCRIPTION
+            "File information entry. "
+        INDEX     {zxAnEpmSysFileIndex}
+        ::= { zxAnEpmSysFileInfoTable 1 }
+
+    ZxAnEpmSysFileInfoEntry ::= SEQUENCE {
+        zxAnEpmSysFileIndex         Integer32,
+        zxAnEpmSysFileName          DisplayString,
+        zxAnEpmSysFileDesc          DisplayString,
+        zxAnEpmSysFileSize          Integer32,
+        zxAnEpmSysFileBuildTime     DateAndTime
+    }
+
+    zxAnEpmSysFileIndex     OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "File index."
+        ::= { zxAnEpmSysFileInfoEntry 1 }
+        
+    zxAnEpmSysFileName      OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (1..64))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "File Name."
+        ::= { zxAnEpmSysFileInfoEntry 2 }
+        
+    zxAnEpmSysFileDesc      OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (1..64))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "File Description."
+        ::= { zxAnEpmSysFileInfoEntry 3 }
+    
+    zxAnEpmSysFileSize      OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "File size."
+        ::= { zxAnEpmSysFileInfoEntry 4 }
+    
+    zxAnEpmSysFileBuildTime      OBJECT-TYPE
+        SYNTAX      DateAndTime
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "File building time."
+        ::= { zxAnEpmSysFileInfoEntry 5 } 
+        
+--------------------------------------------------------------------------------
+--  2.1.4 System FTP Objects
+--------------------------------------------------------------------------------
+    
+    zxAnEpmSysFtpObjects   OBJECT IDENTIFIER ::= {zxAnEpmSysObjects 4}
+    
+    zxAnEpmSysFtpGlobalObjects  OBJECT IDENTIFIER 
+                                    ::= {zxAnEpmSysFtpObjects 1}
+    
+    zxAnEpmSysFtpIpAddress      OBJECT-TYPE
+        SYNTAX      IpAddress
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "IP Address of FTP server." 
+        ::= { zxAnEpmSysFtpGlobalObjects 1 }
+
+    zxAnEpmSysFtpUser      OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (1..20))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "User name for FTP server login."
+        ::= { zxAnEpmSysFtpGlobalObjects 2 }
+
+    zxAnEpmSysFtpPassword  OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (1..20))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Password for FTP server login."
+        ::= { zxAnEpmSysFtpGlobalObjects 3 }    
+    
+--------------------------------------------------------------------------------
+--  2.1.5 System SNMP Objects
+--------------------------------------------------------------------------------    
+        
+    zxAnEpmSysSnmpObjects        OBJECT IDENTIFIER ::= {zxAnEpmSysObjects 5}
+    
+    zxAnEpmSysSnmpGlobalObjects  OBJECT IDENTIFIER ::= {zxAnEpmSysSnmpObjects 1}
+    
+    zxAnEpmSysSnmpOperStatus  OBJECT-TYPE
+        SYNTAX  INTEGER {
+            unknown(1),
+            completed(2),
+            processing(3),
+            failed(4)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "SNMP operational status."
+        ::= { zxAnEpmSysSnmpGlobalObjects 1 }
+
+    zxAnEpmSysSnmpOperErrorCode     OBJECT-TYPE       
+        SYNTAX      Integer32
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Error code of SNMP set operation."
+        ::= { zxAnEpmSysSnmpGlobalObjects 2 }        
+    
+    zxAnEpmSysTrapSvrTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmSysTrapSvrEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "SNMP trap server table."
+        ::= { zxAnEpmSysSnmpObjects 2 }
+
+    zxAnEpmSysTrapSvrEntry   OBJECT-TYPE
+        SYNTAX      ZxAnEpmSysTrapSvrEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "SNMP trap server entry."
+        INDEX { zxAnEpmSysTrapSvrIndex }
+        ::= { zxAnEpmSysTrapSvrTable 1 }
+
+    ZxAnEpmSysTrapSvrEntry ::= SEQUENCE {
+        zxAnEpmSysTrapSvrIndex        Integer32,
+        zxAnEpmSysTrapSvrIpAddr       IpAddress,
+        zxAnEpmSysTrapSvrSnmpVersion  INTEGER,
+        zxAnEpmSysTrapSvrEventFormat  INTEGER,
+        zxAnEpmSysTrapSvrCommunity    DisplayString,
+        zxAnEpmSysTrapSvrRowStatus    RowStatus
+        }
+
+    zxAnEpmSysTrapSvrIndex          OBJECT-TYPE
+        SYNTAX      Integer32(1..8)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "SNMP trap server index."
+        ::= { zxAnEpmSysTrapSvrEntry 1 }
+
+    zxAnEpmSysTrapSvrIpAddr         OBJECT-TYPE
+        SYNTAX      IpAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "SNMP trap server IP address."
+        ::= { zxAnEpmSysTrapSvrEntry 2 }
+
+    zxAnEpmSysTrapSvrSnmpVersion    OBJECT-TYPE
+        SYNTAX  INTEGER {
+            v1(1),
+            v2c(2),
+            v3(3)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "SNMP trap server version."
+        ::= { zxAnEpmSysTrapSvrEntry 3 }
+
+    zxAnEpmSysTrapSvrEventFormat    OBJECT-TYPE
+        SYNTAX  INTEGER {
+            trap(1),
+            inform(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "SNMP trap server event format."
+        ::= { zxAnEpmSysTrapSvrEntry 4 }
+
+    zxAnEpmSysTrapSvrCommunity      OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (0..30))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "SNMP trap server community."
+        ::= { zxAnEpmSysTrapSvrEntry 5 }
+
+    zxAnEpmSysTrapSvrRowStatus   OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnEpmSysTrapSvrEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnEpmSysTrapSvrEntry 50 }
+
+--------------------------------------------------------------------------------
+--  2.2 Event Objects
+--------------------------------------------------------------------------------        
+
+--------------------------------------------------------------------------------
+--  2.2.1 Alarm Confirmation Objects
+--------------------------------------------------------------------------------    
+    
+    zxAnEpmEventConfirmObjects      OBJECT IDENTIFIER 
+                                        ::= {zxAnEpmEventObjects 2}    
+        
+    zxAnEpmEventAlmConfirm          OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Alarm confirmation.
+             This variable value is alarm ID."
+        ::= { zxAnEpmEventConfirmObjects 1 }
+
+    zxAnEpmEventClrAndInformConfirm OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Alarm clear and notification confirmation.
+             This variable value is alarm ID."
+        ::= { zxAnEpmEventConfirmObjects 2 }
+        
+--------------------------------------------------------------------------------
+--  2.2.2 Alarm Synchronization Objects
+--------------------------------------------------------------------------------
+    
+    zxAnEpmEventAlarmSyncObjects         OBJECT IDENTIFIER 
+                                            ::= {zxAnEpmEventObjects 3}
+        
+    zxAnEpmEventAllAlarmIdsOfNe     OBJECT-TYPE
+        SYNTAX      OCTET STRING (SIZE (0..2000))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Current all alarm IDs of NE."
+        ::= { zxAnEpmEventAlarmSyncObjects 1 }
+   
+    zxAnEpmEventNeedSyncAlarmIds    OBJECT-TYPE
+        SYNTAX      OCTET STRING (SIZE (0..2000))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Alarm IDs which need to be synchronized from NE."
+        ::= { zxAnEpmEventAlarmSyncObjects 2 }  
+
+--------------------------------------------------------------------------------
+--  2.3 Environment Objects
+--------------------------------------------------------------------------------
+
+    zxAnEpmEnvGlobalObjects         OBJECT IDENTIFIER 
+                                            ::= {zxAnEpmEnvObjects 1}
+                                            
+    zxAnEpmEnvTempHighThresh        OBJECT-TYPE
+        SYNTAX      Integer32(-10000..10000)
+        UNITS       "0.01Centigrade"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Environment temperature high threshold."
+        DEFVAL { 5500 }
+        ::= { zxAnEpmEnvGlobalObjects 1 }
+
+    zxAnEpmEnvTempLowThresh         OBJECT-TYPE
+        SYNTAX      Integer32(-10000..10000)
+        UNITS       "0.01Centigrade"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Environment temperature low threshold."
+        DEFVAL { -2000 }
+        ::= { zxAnEpmEnvGlobalObjects 2 }
+
+    zxAnEpmEnvHumidityHighThresh    OBJECT-TYPE
+        SYNTAX      Integer32(0..10000)
+        UNITS       "0.01percent"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Environment humidity high threshold."
+        DEFVAL { 9500 }
+        ::= { zxAnEpmEnvGlobalObjects 6 }
+        
+    zxAnEpmEnvHumidityLowThresh     OBJECT-TYPE
+        SYNTAX      Integer32(0..10000)
+        UNITS       "0.01percent"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Environment humidity low threshold."
+        DEFVAL { 1000 }
+        ::= { zxAnEpmEnvGlobalObjects 7 }     
+
+    zxAnEpmEnvTempTable             OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmEnvTempEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Environment temperature table."
+        ::= { zxAnEpmEnvObjects 2}
+
+    zxAnEpmEnvTempEntry             OBJECT-TYPE
+        SYNTAX      ZxAnEpmEnvTempEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Environment temperature entry."
+        INDEX     {zxAnEpmEnvTempPortId}
+        ::= { zxAnEpmEnvTempTable 1 }
+
+    ZxAnEpmEnvTempEntry ::= SEQUENCE {
+        zxAnEpmEnvTempPortId       Integer32,
+        zxAnEpmEnvTempUsedStatus   INTEGER,
+        zxAnEpmEnvCurrentTemp      Integer32,
+        zxAnEpmEnvTempSensorType   INTEGER
+        }
+
+    zxAnEpmEnvTempPortId            OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Eenvironment temperature port ID."
+        ::= { zxAnEpmEnvTempEntry 1 }
+
+    zxAnEpmEnvTempUsedStatus        OBJECT-TYPE
+        SYNTAX  INTEGER {
+            unused(1),
+            used(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Environment temperature used status of the port."
+        ::= { zxAnEpmEnvTempEntry 2 }
+
+    zxAnEpmEnvCurrentTemp           OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01Centigrade"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Current environment temperature of the port."
+        ::= { zxAnEpmEnvTempEntry 3 }
+
+    zxAnEpmEnvTempSensorType        OBJECT-TYPE
+        SYNTAX  INTEGER {
+            dallas(1),
+            pwm(2)
+        }  
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Environment temperature sensor type of the port."
+        ::= { zxAnEpmEnvTempEntry 4 }
+
+    zxAnEpmEnvHumidityTable         OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmEnvHumidityEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Environment humidity table."
+        ::= { zxAnEpmEnvObjects 6}
+
+    zxAnEpmEnvHumidityEntry         OBJECT-TYPE
+        SYNTAX      ZxAnEpmEnvHumidityEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Environment humidity entry."
+        INDEX     {zxAnEpmEnvHumidityPortId}
+        ::= { zxAnEpmEnvHumidityTable 1 }
+
+    ZxAnEpmEnvHumidityEntry ::= SEQUENCE {
+        zxAnEpmEnvHumidityPortId        Integer32,
+        zxAnEpmEnvHumidityUsedStatus    INTEGER,
+        zxAnEpmEnvCurrentHumidity       Integer32
+        }
+
+    zxAnEpmEnvHumidityPortId        OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Environment humidity port ID."
+        ::= { zxAnEpmEnvHumidityEntry 1 }
+
+    zxAnEpmEnvHumidityUsedStatus    OBJECT-TYPE
+        SYNTAX  INTEGER {
+            unused(1),
+            used(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Environment humidity used status of the port."
+        ::= { zxAnEpmEnvHumidityEntry 2 }
+
+    zxAnEpmEnvCurrentHumidity       OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01percent"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Current environment humidity of the port."
+        ::= { zxAnEpmEnvHumidityEntry 3 }
+        
+    zxAnEpmEnvGuardTable            OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmEnvGuardEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Environment guard table."
+        ::= { zxAnEpmEnvObjects 11}
+
+    zxAnEpmEnvGuardEntry            OBJECT-TYPE
+        SYNTAX      ZxAnEpmEnvGuardEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Environment guard entry."
+        INDEX     {zxAnEpmEnvGuardPortId}
+        ::= { zxAnEpmEnvGuardTable 1 }
+
+    ZxAnEpmEnvGuardEntry ::= SEQUENCE {
+        zxAnEpmEnvGuardPortId       Integer32,
+        zxAnEpmEnvGuardUsedStatus   INTEGER,
+        zxAnEpmEnvCurrentGuard      INTEGER,
+        zxAnEpmEnvGuardSensorType   INTEGER
+        }
+
+    zxAnEpmEnvGuardPortId           OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Environment guard port ID."
+        ::= { zxAnEpmEnvGuardEntry 1 }
+
+    zxAnEpmEnvGuardUsedStatus       OBJECT-TYPE
+        SYNTAX  INTEGER {
+            unused(1),
+            used(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Environment guard used status of the port."
+        ::= { zxAnEpmEnvGuardEntry 2 }
+
+    zxAnEpmEnvCurrentGuard          OBJECT-TYPE
+        SYNTAX  INTEGER {
+            normal(1),
+            abnormal(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Environment current guard value."
+        ::= { zxAnEpmEnvGuardEntry 3 }
+        
+    zxAnEpmEnvGuardSensorType        OBJECT-TYPE
+        SYNTAX  INTEGER {
+            zte(1),
+            other(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Environment guard sensor type."
+        ::= { zxAnEpmEnvGuardEntry 4 }
+
+    zxAnEpmEnvSmokeTable        OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmEnvSmokeEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Environment smoke table."
+        ::= { zxAnEpmEnvObjects 16}
+
+    zxAnEpmEnvSmokeEntry        OBJECT-TYPE
+        SYNTAX      ZxAnEpmEnvSmokeEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Environment smoke entry."
+        INDEX     {zxAnEpmEnvSmokePortId}
+        ::= { zxAnEpmEnvSmokeTable 1 }
+
+    ZxAnEpmEnvSmokeEntry ::= SEQUENCE {
+        zxAnEpmEnvSmokePortId       Integer32,
+        zxAnEpmEnvSmokeUsedStatus   INTEGER,
+        zxAnEpmEnvCurrentSmoke      INTEGER
+        }
+
+    zxAnEpmEnvSmokePortId       OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Environment smoke port ID."
+        ::= { zxAnEpmEnvSmokeEntry 1 }
+
+    zxAnEpmEnvSmokeUsedStatus   OBJECT-TYPE
+        SYNTAX  INTEGER {
+            unused(1),
+            used(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Environment smoke used status of the port."
+        ::= { zxAnEpmEnvSmokeEntry 2 }
+
+    zxAnEpmEnvCurrentSmoke      OBJECT-TYPE
+        SYNTAX  INTEGER {
+            normal(1),
+            abnormal(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Current environment smoke of the port."
+        ::= { zxAnEpmEnvSmokeEntry 3 }
+
+    zxAnEpmEnvLiquidTable       OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmEnvLiquidEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Environment liquid table."
+        ::= { zxAnEpmEnvObjects 21}
+
+    zxAnEpmEnvLiquidEntry       OBJECT-TYPE
+        SYNTAX      ZxAnEpmEnvLiquidEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Environment liquid port ID."
+        INDEX     {zxAnEpmEnvLiquidPortId}
+        ::= { zxAnEpmEnvLiquidTable 1 }
+
+    ZxAnEpmEnvLiquidEntry ::= SEQUENCE {
+        zxAnEpmEnvLiquidPortId      Integer32,
+        zxAnEpmEnvLiquidUsedStatus  INTEGER,
+        zxAnEpmEnvCurrentLiquid     INTEGER
+        }
+
+    zxAnEpmEnvLiquidPortId      OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Environment liquid port ID."
+        ::= { zxAnEpmEnvLiquidEntry 1 }
+
+    zxAnEpmEnvLiquidUsedStatus  OBJECT-TYPE
+        SYNTAX  INTEGER {
+            unused(1),
+            used(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Environment liquid used status of the port."
+        ::= { zxAnEpmEnvLiquidEntry 2 }
+
+    zxAnEpmEnvCurrentLiquid     OBJECT-TYPE
+        SYNTAX  INTEGER {
+            normal(1),
+            abnormal(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Current environment liquid of the port."
+        ::= { zxAnEpmEnvLiquidEntry 3 }        
+
+--------------------------------------------------------------------------------
+--  2.4 Power Objects
+--------------------------------------------------------------------------------
+     
+    zxAnEpmPowerGlobalObjects   OBJECT IDENTIFIER 
+                                    ::= {zxAnEpmPowerObjects 1}
+                                            
+    zxAnEpmPwrDevAvailDevNo     OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Current available power configuration device No.."
+        ::= { zxAnEpmPowerGlobalObjects 1}
+    
+--------------------------------------------------------------------------------
+--  2.4.1 Power Device Table
+-------------------------------------------------------------------------------- 
+    
+    zxAnEpmPwrDevTable          OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmPwrDevEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Power device table."
+        ::= { zxAnEpmPowerObjects 2}
+
+    zxAnEpmPwrDevEntry          OBJECT-TYPE
+        SYNTAX      ZxAnEpmPwrDevEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Power device entry."
+        INDEX     {zxAnEpmPwrDevType}
+        ::= { zxAnEpmPwrDevTable 1 }
+
+    ZxAnEpmPwrDevEntry ::= SEQUENCE {
+        zxAnEpmPwrDevType           INTEGER,
+        zxAnEpmPwrDevComType        INTEGER,
+        zxAnEpmPwrDevComProtoType   INTEGER,
+        zxAnEpmPwrDevComBaud        Integer32,
+        zxAnEpmPwrDevComStartBit    Integer32,
+        zxAnEpmPwrDevComEndBit      Integer32,
+        zxAnEpmPwrDevComDataBits    Integer32,
+        zxAnEpmPwrDevComCheckBit    Integer32,
+        zxAnEpmPwrDevRightMap       DisplayString,
+        zxAnEpmPwrDevBatteryNum     Integer32,
+        zxAnEpmPwrDevSmrNum         Integer32
+        }
+
+    zxAnEpmPwrDevType             OBJECT-TYPE
+        SYNTAX  INTEGER {
+            du45(1),
+            du58(25)
+        }
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Power device Type."
+        ::= { zxAnEpmPwrDevEntry 1 }
+        
+    zxAnEpmPwrDevComType        OBJECT-TYPE
+        SYNTAX  INTEGER {
+            rs232(1),
+            rs485(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power device COM Type."
+        ::= { zxAnEpmPwrDevEntry 2 }
+        
+    zxAnEpmPwrDevComProtoType   OBJECT-TYPE
+        SYNTAX  INTEGER {
+            oneBit(1),
+            post(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power device protocol type."
+        ::= { zxAnEpmPwrDevEntry 3 }
+        
+    zxAnEpmPwrDevComBaud        OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "bps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power device baud."
+        ::= { zxAnEpmPwrDevEntry 4 }
+
+    zxAnEpmPwrDevComStartBit    OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power device starting bit."
+        ::= { zxAnEpmPwrDevEntry 5 }
+        
+    zxAnEpmPwrDevComEndBit      OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power device ending bit."
+        ::= { zxAnEpmPwrDevEntry 6 }
+        
+    zxAnEpmPwrDevComDataBits    OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power device data bits."
+        ::= { zxAnEpmPwrDevEntry 7 }
+        
+    zxAnEpmPwrDevComCheckBit    OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power device check bit."
+        ::= { zxAnEpmPwrDevEntry 8 }
+
+    zxAnEpmPwrDevRightMap       OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (1..55))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power device right map."
+        ::= { zxAnEpmPwrDevEntry 9 }
+        
+    zxAnEpmPwrDevBatteryNum     OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The total number of power device batteries."
+        ::= { zxAnEpmPwrDevEntry 10 }
+        
+    zxAnEpmPwrDevSmrNum         OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The total number of power device switching mode rectifiers."
+        ::= { zxAnEpmPwrDevEntry 11 }
+
+--------------------------------------------------------------------------------
+--  2.4.2 Power Configuration Table
+--------------------------------------------------------------------------------         
+        
+    zxAnEpmPwrConfTable         OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmPwrConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Power configuration table."
+        ::= { zxAnEpmPowerObjects 3}
+
+    zxAnEpmPwrConfEntry         OBJECT-TYPE
+        SYNTAX      ZxAnEpmPwrConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Power configuration entry."
+        INDEX     {zxAnEpmPwrConfDevNo}
+        ::= { zxAnEpmPwrConfTable 1 }
+
+    ZxAnEpmPwrConfEntry ::= SEQUENCE {
+        zxAnEpmPwrConfDevNo         Integer32,
+        zxAnEpmPwrConfPortId        Integer32,
+        zxAnEpmPwrConfDevType       INTEGER,
+        zxAnEpmPwrConfRowStatus     RowStatus
+    }
+    
+    zxAnEpmPwrConfDevNo         OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Power device No.."
+        ::= { zxAnEpmPwrConfEntry 1 }   
+        
+    zxAnEpmPwrConfPortId        OBJECT-TYPE
+        SYNTAX      Integer32 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Port ID connected with the power device."
+        ::= { zxAnEpmPwrConfEntry 2 }
+        
+    zxAnEpmPwrConfDevType       OBJECT-TYPE
+        SYNTAX  INTEGER {
+            du45(1),
+            du58(25)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Power device type of the power device."
+        ::= { zxAnEpmPwrConfEntry 3 }
+        
+    zxAnEpmPwrConfRowStatus     OBJECT-TYPE
+        SYNTAX          RowStatus
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnEpmPowerEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnEpmPwrConfEntry 50 }
+    
+--------------------------------------------------------------------------------
+--  2.4.3 Power AC Table
+--------------------------------------------------------------------------------    
+    
+    zxAnEpmPwrAcTable           OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmPwrAcEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Power AC table."
+        ::= { zxAnEpmPowerObjects 4}
+
+    zxAnEpmPwrAcEntry           OBJECT-TYPE
+        SYNTAX      ZxAnEpmPwrAcEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Power AC entry."
+        INDEX     {zxAnEpmPwrConfDevNo}
+        ::= { zxAnEpmPwrAcTable 1 }
+
+    ZxAnEpmPwrAcEntry ::= SEQUENCE {
+        zxAnEpmPwrAcInHighThresh    Integer32,
+        zxAnEpmPwrAcInLowThresh     Integer32,
+        zxAnEpmPwrAcInVoltageUa     Integer32,
+        zxAnEpmPwrAcInVoltageUb     Integer32,
+        zxAnEpmPwrAcInVoltageUc     Integer32,
+        zxAnEpmPwrAcOutCurrentIa    Integer32,
+        zxAnEpmPwrAcOutCurrentIb    Integer32,
+        zxAnEpmPwrAcOutCurrentIc    Integer32,
+        zxAnEpmPwrAcInStatus        INTEGER  
+        }
+  
+    zxAnEpmPwrAcInHighThresh    OBJECT-TYPE
+        SYNTAX      Integer32(6000..35000)
+        UNITS       "0.01volts"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Power AC input voltage high threshold."
+        DEFVAL { 28000 }
+        ::= { zxAnEpmPwrAcEntry 1 }
+        
+    zxAnEpmPwrAcInLowThresh     OBJECT-TYPE
+        SYNTAX      Integer32(6000..35000)
+        UNITS       "0.01volts"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Power AC input voltage low threshold."
+        DEFVAL { 16000 }
+        ::= { zxAnEpmPwrAcEntry 2 } 
+         
+    zxAnEpmPwrAcInVoltageUa     OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01volts"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power AC input A phase voltage."
+        ::= { zxAnEpmPwrAcEntry 3 }
+                 
+    zxAnEpmPwrAcInVoltageUb     OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01volts"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power AC input B phase voltage."
+        ::= { zxAnEpmPwrAcEntry 4 }
+                      
+    zxAnEpmPwrAcInVoltageUc     OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01volts"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power AC input C phase voltage."
+        ::= { zxAnEpmPwrAcEntry 5 }
+
+    zxAnEpmPwrAcOutCurrentIa     OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01amps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power AC output A phase current."
+        ::= { zxAnEpmPwrAcEntry 6 }
+                 
+    zxAnEpmPwrAcOutCurrentIb     OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01amps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power AC output B phase current."
+        ::= { zxAnEpmPwrAcEntry 7 }
+                      
+    zxAnEpmPwrAcOutCurrentIc     OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01amps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power AC output C phase current."
+        ::= { zxAnEpmPwrAcEntry 8 }
+        
+    zxAnEpmPwrAcInStatus    OBJECT-TYPE
+        SYNTAX      INTEGER   {
+            normal(1),
+            abnormal(2)
+        }        
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power AC input status."
+        ::= { zxAnEpmPwrAcEntry 9 }
+        
+--------------------------------------------------------------------------------
+--  2.4.4 Power DC Table
+-------------------------------------------------------------------------------- 
+        
+    zxAnEpmPwrDcTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmPwrDcEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Power DC table."
+        ::= { zxAnEpmPowerObjects 9}
+
+    zxAnEpmPwrDcEntry   OBJECT-TYPE
+        SYNTAX      ZxAnEpmPwrDcEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Power DC entry."
+        INDEX     {zxAnEpmPwrConfDevNo}
+        ::= { zxAnEpmPwrDcTable 1 }
+
+    ZxAnEpmPwrDcEntry ::= SEQUENCE {
+        zxAnEpmPwrDcOutVoltHighThresh       Integer32,
+        zxAnEpmPwrDcOutVoltLowThresh        Integer32,
+        zxAnEpmPwrBattVoltLowThresh         Integer32,
+        zxAnEpmPwrBattTempHighThresh        Integer32,
+        zxAnEpmPwrDcLoadCurrent             Integer32,
+        zxAnEpmPwrDcVolt                    Integer32,
+        zxAnEpmPwrChargeMode                INTEGER,
+        zxAnEpmPwrBattChargeCoefficient     Integer32,
+        zxAnEpmPwrSmrFloatChargeVolt        Integer32, 
+        zxAnEpmPwrBattTempCompensateVolt    Integer32,
+        zxAnEpmPwrFirstDownVoltThresh       Integer32,
+        zxAnEpmPwrSecondDownVoltThresh      Integer32,
+        zxAnEpmPwrDischargeTestStartTime    DateAndTime,
+        zxAnEpmPwrDischargeTestDuration     Integer32,
+        zxAnEpmPwrDischargeTestCapacity     Integer32
+    }
+          
+    zxAnEpmPwrDcOutVoltHighThresh       OBJECT-TYPE
+        SYNTAX      Integer32(3000..8000)
+        UNITS       "0.01volts"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Pwr DC output voltage high threshold."
+        DEFVAL { 5800 }
+        ::= { zxAnEpmPwrDcEntry 1 }
+        
+    zxAnEpmPwrDcOutVoltLowThresh        OBJECT-TYPE
+        SYNTAX      Integer32(3000..8000)
+        UNITS       "0.01volts"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Power DC output voltage low threshold."
+        DEFVAL { 4600 }
+        ::= { zxAnEpmPwrDcEntry 2 }      
+
+    zxAnEpmPwrBattVoltLowThresh         OBJECT-TYPE
+        SYNTAX      Integer32(0..10000)
+        UNITS       "0.01volts"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Power battery voltage low threshold."
+        DEFVAL { 4500 }
+        ::= { zxAnEpmPwrDcEntry 3 }  
+
+    zxAnEpmPwrBattTempHighThresh        OBJECT-TYPE
+        SYNTAX      Integer32(-10000..10000)
+        UNITS       "0.01Centigrade"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Power battery temperature high threshold."
+        DEFVAL { 5000 }
+        ::= { zxAnEpmPwrDcEntry 4 }  
+
+    zxAnEpmPwrDcLoadCurrent             OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01amps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power DC load current."
+        ::= { zxAnEpmPwrDcEntry 7 } 
+  
+    zxAnEpmPwrDcVolt                    OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01volts"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power DC voltage."
+        ::= { zxAnEpmPwrDcEntry 8 } 
+
+    zxAnEpmPwrChargeMode                OBJECT-TYPE
+        SYNTAX  INTEGER {
+            floating(1),
+            equalized(2),
+            test(3)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Power charging mode."
+        ::= { zxAnEpmPwrDcEntry 9 }
+
+    zxAnEpmPwrBattChargeCoefficient     OBJECT-TYPE
+        SYNTAX      Integer32(0..100)
+        UNITS       "0.01amps per Ah"        
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Power battery charging weight coefficient."
+        DEFVAL { 10 }
+        ::= { zxAnEpmPwrDcEntry 10 }
+    
+    zxAnEpmPwrSmrFloatChargeVolt        OBJECT-TYPE
+        SYNTAX      Integer32(4500..6000)
+        UNITS       "0.01volts"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Power battery floating charging voltage."
+        DEFVAL { 5350 }
+        ::= { zxAnEpmPwrDcEntry 11 }    
+
+    zxAnEpmPwrBattTempCompensateVolt    OBJECT-TYPE
+        SYNTAX      Integer32(-300..300)
+        UNITS       "millivolts per degrees Celsius"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Power battery temperature compensating voltage."
+        DEFVAL { 72 }
+        ::= { zxAnEpmPwrDcEntry 12 }
+    
+    zxAnEpmPwrFirstDownVoltThresh       OBJECT-TYPE
+        SYNTAX      Integer32(3600..6000)
+        UNITS       "0.01volts"         
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Firstly power down voltage threshold."
+        DEFVAL { 4500 }
+        ::= { zxAnEpmPwrDcEntry 13 } 
+
+    zxAnEpmPwrSecondDownVoltThresh      OBJECT-TYPE
+        SYNTAX      Integer32(3600..6000)
+        UNITS       "0.01volts"         
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Secondary power down voltage threshold."
+        DEFVAL { 4400 }
+        ::= { zxAnEpmPwrDcEntry 14 }
+
+    zxAnEpmPwrDischargeTestStartTime    OBJECT-TYPE
+        SYNTAX      DateAndTime       
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power battery discharge test starting time."
+        ::= { zxAnEpmPwrDcEntry 15 } 
+
+    zxAnEpmPwrDischargeTestDuration      OBJECT-TYPE
+        SYNTAX      Integer32(0..1440)  
+        UNITS       "Minutes"         
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power battery discharge test duration."
+        ::= { zxAnEpmPwrDcEntry 16 } 
+
+    zxAnEpmPwrDischargeTestCapacity      OBJECT-TYPE
+        SYNTAX      Integer32(0..200000)
+        UNITS       "0.01Ah"         
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power battery discharge test capacity."
+        DEFVAL { 10000 }
+        ::= { zxAnEpmPwrDcEntry 17 }         
+
+--------------------------------------------------------------------------------
+--  2.4.5 Power Battery Table
+--------------------------------------------------------------------------------         
+        
+    zxAnEpmPwrBatteryTable        OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmPwrBatteryEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Power battery table."
+        ::= { zxAnEpmPowerObjects 10}
+
+    zxAnEpmPwrBatteryEntry        OBJECT-TYPE
+        SYNTAX      ZxAnEpmPwrBatteryEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Power battery entry."
+        INDEX     {zxAnEpmPwrConfDevNo, zxAnEpmPwrBatteryNo}
+        ::= { zxAnEpmPwrBatteryTable 1 }
+
+    ZxAnEpmPwrBatteryEntry ::= SEQUENCE {
+        zxAnEpmPwrBatteryNo           Integer32,
+        zxAnEpmPwrBatteryVoltage      Integer32,
+        zxAnEpmPwrBatteryCapacity     Integer32,
+        zxAnEpmPwrBatteryCurrent      Integer32,
+        zxAnEpmPwrBatteryTemperature  Integer32
+        }   
+
+    zxAnEpmPwrBatteryNo           OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Battery No.."
+        ::= { zxAnEpmPwrBatteryEntry 1 }  
+        
+    zxAnEpmPwrBatteryVoltage      OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01volts"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Battery voltage."
+        ::= { zxAnEpmPwrBatteryEntry 2 } 
+         
+    zxAnEpmPwrBatteryCapacity     OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01Ah"        
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Battery capacity."
+        ::= { zxAnEpmPwrBatteryEntry 3 }  
+            
+    zxAnEpmPwrBatteryCurrent      OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01amps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Battery current."
+        ::= { zxAnEpmPwrBatteryEntry 4 }    
+                                 
+    zxAnEpmPwrBatteryTemperature  OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01Centigrade"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Battery temperature."
+        ::= { zxAnEpmPwrBatteryEntry 5 } 
+        
+--------------------------------------------------------------------------------
+--  2.4.6 Power Battery Information Table
+--------------------------------------------------------------------------------         
+        
+    zxAnEpmPwrBatteryInfoTable          OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmPwrBatteryInfoEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Power battery information table."
+        ::= { zxAnEpmPowerObjects 14}
+
+    zxAnEpmPwrBatteryInfoEntry          OBJECT-TYPE
+        SYNTAX      ZxAnEpmPwrBatteryInfoEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Power battery information entry."
+        INDEX     {zxAnEpmPwrConfDevNo, zxAnEpmPwrBatteryNo,
+                   zxAnEpmPwrBatterySupplyBoardNo }
+        ::= { zxAnEpmPwrBatteryInfoTable 1 }
+
+    ZxAnEpmPwrBatteryInfoEntry ::= SEQUENCE {
+        zxAnEpmPwrBatterySupplyBoardNo      Integer32,
+        zxAnEpmPwrBatteryInfoPwrDevType     INTEGER
+        }   
+
+    zxAnEpmPwrBatterySupplyBoardNo      OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Battery supply board No.."
+        ::= { zxAnEpmPwrBatteryInfoEntry 1 }  
+                                 
+    zxAnEpmPwrBatteryInfoPwrDevType     OBJECT-TYPE
+        SYNTAX      INTEGER {
+            du45(1),
+            du58(25)
+        }
+        MAX-ACCESS  accessible-for-notify
+        STATUS      current
+        DESCRIPTION
+            "Power device type of battery."
+        ::= { zxAnEpmPwrBatteryInfoEntry 2 }
+
+--------------------------------------------------------------------------------
+--  2.4.7 Power Switching Mode Rectifier Table
+--------------------------------------------------------------------------------        
+        
+    zxAnEpmPwrSmrTable        OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmPwrSmrEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Power switching mode rectifier table."
+        ::= { zxAnEpmPowerObjects 15}
+
+    zxAnEpmPwrSmrEntry        OBJECT-TYPE
+        SYNTAX      ZxAnEpmPwrSmrEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Power switching mode rectifier entry."
+        INDEX     {zxAnEpmPwrConfDevNo, zxAnEpmPwrSmrNo}
+        ::= { zxAnEpmPwrSmrTable 1 }
+
+    ZxAnEpmPwrSmrEntry ::= SEQUENCE {
+        zxAnEpmPwrSmrNo               Integer32,
+        zxAnEpmPwrSmrEnable           INTEGER, 
+        zxAnEpmPwrSmrOpenStatus       INTEGER,
+        zxAnEpmPwrSmrChargeMode       INTEGER,
+        zxAnEpmPwrSmrOnlineStatus     INTEGER,
+        zxAnEpmPwrSmrOutVoltage       Integer32,
+        zxAnEpmPwrSmrOutCurrent       Integer32,
+        zxAnEpmPwrSmrPwrDevType       INTEGER
+        }
+
+    zxAnEpmPwrSmrNo             OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Switching mode rectifier No.."
+        ::= { zxAnEpmPwrSmrEntry 1 }  
+     
+    zxAnEpmPwrSmrEnable         OBJECT-TYPE
+        SYNTAX  INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Switching mode rectifier enabling status."
+        ::= { zxAnEpmPwrSmrEntry 2 }
+              
+    zxAnEpmPwrSmrOpenStatus     OBJECT-TYPE
+        SYNTAX  INTEGER {
+            closed(1),
+            opened(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Switching mode rectifier opening status."
+        ::= { zxAnEpmPwrSmrEntry 3 }  
+        
+    zxAnEpmPwrSmrChargeMode     OBJECT-TYPE
+        SYNTAX  INTEGER {
+            floating(1),
+            equalized(2),
+            test(3)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Switching mode rectifier charging mode."
+        ::= { zxAnEpmPwrSmrEntry 4 }         
+
+    zxAnEpmPwrSmrOnlineStatus   OBJECT-TYPE
+        SYNTAX  INTEGER {
+            offline(1),
+            online(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Switching mode rectifier online status."
+        ::= { zxAnEpmPwrSmrEntry 5 } 
+        
+    zxAnEpmPwrSmrOutVoltage     OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01volts"        
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Switching mode rectifier output voltage."
+        ::= { zxAnEpmPwrSmrEntry 6 }   
+        
+    zxAnEpmPwrSmrOutCurrent     OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01amps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Switching mode rectifier output current."
+        ::= { zxAnEpmPwrSmrEntry 7 }
+
+    zxAnEpmPwrSmrPwrDevType     OBJECT-TYPE
+        SYNTAX      INTEGER {
+            du45(1),
+            du58(25)
+        }
+        MAX-ACCESS  accessible-for-notify
+        STATUS      current
+        DESCRIPTION
+            "Power device type of switching mode rectifier."
+        ::= { zxAnEpmPwrSmrEntry 50 }      
+     
+--------------------------------------------------------------------------------
+--  2.5 Digit/Analog Input/Output Objects
+--------------------------------------------------------------------------------
+    zxAnEpmDigitalAnalogIfGlbObjects    OBJECT IDENTIFIER 
+                                           ::= {zxAnEpmDigitalAnalogIfObjects 1}
+     
+    zxAnEpmDigitalInputAvailDevId    OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Current available digital input device ID."
+        ::= { zxAnEpmDigitalAnalogIfGlbObjects 1}
+     
+--------------------------------------------------------------------------------
+--  2.5.1 Digitial Input Device Table
+--------------------------------------------------------------------------------
+
+    zxAnEpmDigitalInputDevTable     OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmDigitalInputDevEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Digital input device table."
+        ::= { zxAnEpmDigitalAnalogIfObjects 2}
+
+    zxAnEpmDigitalInputDevEntry     OBJECT-TYPE
+        SYNTAX      ZxAnEpmDigitalInputDevEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Digital input device entry."
+        INDEX     {zxAnEpmDigitalInputDevId}
+        ::= { zxAnEpmDigitalInputDevTable 1 }
+
+    ZxAnEpmDigitalInputDevEntry ::= SEQUENCE {
+        zxAnEpmDigitalInputDevId        Integer32,
+        zxAnEpmDigitalInputDevName      DisplayString,
+        zxAnEpmDigitalInputDevPhase     INTEGER,
+        zxAnEpmDigitalInputDevRowStatus RowStatus 
+        }
+
+    zxAnEpmDigitalInputDevId        OBJECT-TYPE
+        SYNTAX      Integer32(1..512)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Digital input device ID."
+        ::= { zxAnEpmDigitalInputDevEntry 1 }
+        
+    zxAnEpmDigitalInputDevName      OBJECT-TYPE
+        SYNTAX      DisplayString   (SIZE(1..255))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Digital input device name."
+        ::= { zxAnEpmDigitalInputDevEntry 2 }
+    
+    zxAnEpmDigitalInputDevPhase    OBJECT-TYPE
+        SYNTAX  INTEGER {   
+            lowLevel(1),
+            highLevel(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Digital input device phase."
+        ::= { zxAnEpmDigitalInputDevEntry 3 }
+
+    zxAnEpmDigitalInputDevRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnEpmDigitalInputDevEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnEpmDigitalInputDevEntry 50 }  
+
+--------------------------------------------------------------------------------
+--  2.5.2 Digitial Input Table
+--------------------------------------------------------------------------------
+
+    zxAnEpmDigitalInputConfTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmDigitalInputConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Digital input configuration table."
+        ::= { zxAnEpmDigitalAnalogIfObjects 3}
+
+    zxAnEpmDigitalInputConfEntry    OBJECT-TYPE
+        SYNTAX      ZxAnEpmDigitalInputConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Digital input configuration entry."
+        INDEX     {zxAnEpmDigitalInputConfPortId}
+        ::= { zxAnEpmDigitalInputConfTable 1 }
+
+    ZxAnEpmDigitalInputConfEntry ::= SEQUENCE {
+        zxAnEpmDigitalInputConfPortId   Integer32,
+        zxAnEpmDigitalInputConfDevId    Integer32,
+        zxAnEpmDigitalInputConfUsed     INTEGER,
+        zxAnEpmDigitalInputCurrStatus   INTEGER,
+        zxAnEpmDigitalInputConfDevName  DisplayString
+        }
+
+    zxAnEpmDigitalInputConfPortId       OBJECT-TYPE
+        SYNTAX      Integer32 
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Digital input port ID."
+        ::= { zxAnEpmDigitalInputConfEntry 1 }
+
+    zxAnEpmDigitalInputConfDevId        OBJECT-TYPE
+        SYNTAX      Integer32   (1..512)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Digital input device ID."
+        ::= { zxAnEpmDigitalInputConfEntry 2 }
+        
+    zxAnEpmDigitalInputConfUsed         OBJECT-TYPE
+        SYNTAX  INTEGER {
+            unused(1),
+            used(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Digital input used status."
+        ::= { zxAnEpmDigitalInputConfEntry 3 } 
+
+    zxAnEpmDigitalInputCurrStatus       OBJECT-TYPE
+        SYNTAX  INTEGER {
+            normal(1),
+            abnormal(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Digital input current status."
+        ::= { zxAnEpmDigitalInputConfEntry 4 }
+        
+     zxAnEpmDigitalInputConfDevName      OBJECT-TYPE
+        SYNTAX      DisplayString   (SIZE(1..255))
+        MAX-ACCESS  accessible-for-notify
+        STATUS      current
+        DESCRIPTION
+            "Digital input device name."
+        ::= { zxAnEpmDigitalInputConfEntry 50 }
+        
+--------------------------------------------------------------------------------
+--  2.6 Battery Objects
+--------------------------------------------------------------------------------
+     
+    zxAnEpmBatteryGlobalObjects   OBJECT IDENTIFIER 
+                                    ::= {zxAnEpmBatteryObjects 1}
+                                            
+    zxAnEpmBatteryDevAvailDevNo     OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Current available battery configuration device No.."
+        ::= { zxAnEpmBatteryGlobalObjects 1}
+    
+--------------------------------------------------------------------------------
+--  2.6.1 Battery Device Table
+-------------------------------------------------------------------------------- 
+    
+    zxAnEpmBatteryDevTable          OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmBatteryDevEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Battery device table."
+        ::= { zxAnEpmBatteryObjects 2}
+
+    zxAnEpmBatteryDevEntry          OBJECT-TYPE
+        SYNTAX      ZxAnEpmBatteryDevEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Battery device entry."
+        INDEX     {zxAnEpmBatteryDevType}
+        ::= { zxAnEpmBatteryDevTable 1 }
+
+    ZxAnEpmBatteryDevEntry ::= SEQUENCE {
+        zxAnEpmBatteryDevType           INTEGER,
+        zxAnEpmBatteryDevComType        INTEGER,
+        zxAnEpmBatteryDevProtocolType   INTEGER,
+        zxAnEpmBatteryDevComBaudRate    Integer32,
+        zxAnEpmBatteryDevComStartBit    Integer32,
+        zxAnEpmBatteryDevComStopBit     Integer32,
+        zxAnEpmBatteryDevComDataBits    Integer32,
+        zxAnEpmBatteryDevComParityBits  Integer32
+        }
+
+    zxAnEpmBatteryDevType             OBJECT-TYPE
+        SYNTAX  INTEGER {
+            zxBattery(1)
+        }
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Battery device type."
+        ::= { zxAnEpmBatteryDevEntry 1 }
+        
+    zxAnEpmBatteryDevComType        OBJECT-TYPE
+        SYNTAX  INTEGER {
+            rs232(1),
+            rs485(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The serial communication transmission type of the battery device."
+        ::= { zxAnEpmBatteryDevEntry 2 }
+        
+    zxAnEpmBatteryDevProtocolType   OBJECT-TYPE
+        SYNTAX  INTEGER {
+            oneBit(1),
+            post(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The protocol type of data transmission of the battery device."
+        ::= { zxAnEpmBatteryDevEntry 3 }
+        
+    zxAnEpmBatteryDevComBaudRate        OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "bps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The baud rate for serial communication transmission."
+        ::= { zxAnEpmBatteryDevEntry 4 }
+
+    zxAnEpmBatteryDevComStartBit    OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of starting bit of serial data."
+        ::= { zxAnEpmBatteryDevEntry 5 }
+        
+    zxAnEpmBatteryDevComStopBit      OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of stopping bit of serial data."
+        ::= { zxAnEpmBatteryDevEntry 6 }
+        
+    zxAnEpmBatteryDevComDataBits    OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of data bits of serial data."
+        ::= { zxAnEpmBatteryDevEntry 7 }
+        
+    zxAnEpmBatteryDevComParityBits    OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of parity bits of serial data."
+        ::= { zxAnEpmBatteryDevEntry 8 }
+        
+--------------------------------------------------------------------------------
+--  2.6.2 Battery Configuration Table
+--------------------------------------------------------------------------------         
+        
+    zxAnEpmBatteryConfTable         OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmBatteryConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Battery configuration table."
+        ::= { zxAnEpmBatteryObjects 3}
+
+    zxAnEpmBatteryConfEntry         OBJECT-TYPE
+        SYNTAX      ZxAnEpmBatteryConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Battery configuration entry."
+        INDEX     {zxAnEpmBatteryConfDevNo}
+        ::= { zxAnEpmBatteryConfTable 1 }
+
+    ZxAnEpmBatteryConfEntry ::= SEQUENCE {
+        zxAnEpmBatteryConfDevNo         Integer32,
+        zxAnEpmBatteryConfPortId        Integer32,
+        zxAnEpmBatteryConfDevType       INTEGER,
+        zxAnEpmBatteryManufacturer      DisplayString,
+        zxAnEpmBatterySoftwareVersion   DisplayString,
+        zxAnEpmBatteryConfRowStatus     RowStatus
+    }
+    
+    zxAnEpmBatteryConfDevNo         OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Batter device No.."
+        ::= { zxAnEpmBatteryConfEntry 1 }   
+        
+    zxAnEpmBatteryConfPortId        OBJECT-TYPE
+        SYNTAX      Integer32 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "ID of the serial port connected with the battery device."
+        ::= { zxAnEpmBatteryConfEntry 2 }
+        
+    zxAnEpmBatteryConfDevType       OBJECT-TYPE
+        SYNTAX  INTEGER {
+            zxBattery(1)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Battery device type of the battery device."
+        ::= { zxAnEpmBatteryConfEntry 3 }
+        
+    zxAnEpmBatteryManufacturer     OBJECT-TYPE
+        SYNTAX      DisplayString   (SIZE(1..255))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Battery manufacturer."
+        ::= { zxAnEpmBatteryConfEntry 4 }  
+        
+    zxAnEpmBatterySoftwareVersion      OBJECT-TYPE
+        SYNTAX      DisplayString   (SIZE(1..255))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Battery software version."
+        ::= { zxAnEpmBatteryConfEntry 5 }        
+        
+    zxAnEpmBatteryConfRowStatus     OBJECT-TYPE
+        SYNTAX          RowStatus
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnEpmPowerEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnEpmBatteryConfEntry 50 }
+        
+--------------------------------------------------------------------------------
+--  2.6.3 Battery Pack Table
+--------------------------------------------------------------------------------         
+        
+    zxAnEpmBatteryPackTable        OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmBatteryPackEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Battery pack table."
+        ::= { zxAnEpmBatteryObjects 4}
+
+    zxAnEpmBatteryPackEntry        OBJECT-TYPE
+        SYNTAX      ZxAnEpmBatteryPackEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Battery pack entry."
+        INDEX     {zxAnEpmBatteryConfDevNo, zxAnEpmBatteryPackNo}
+        ::= { zxAnEpmBatteryPackTable 1 }
+
+    ZxAnEpmBatteryPackEntry ::= SEQUENCE {
+        zxAnEpmBatteryPackNo             Integer32,
+        zxAnEpmBatteryPackVoltage        Integer32,
+        zxAnEpmBatteryPackHighTemp       Integer32,
+        zxAnEpmBatteryPackLowTemp        Integer32,
+        zxAnEpmBatteryPackRemainElecQty  Integer32,
+        zxAnEpmBatteryPackTotalElecQty   Integer32,
+        zxAnEpmBatteryPackCurrent        Integer32
+        }
+
+    zxAnEpmBatteryPackNo           OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Battery pack No.."
+        ::= { zxAnEpmBatteryPackEntry 1 }  
+        
+    zxAnEpmBatteryPackVoltage      OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01volts"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Battery pack voltage."
+        ::= { zxAnEpmBatteryPackEntry 2 }
+        
+    zxAnEpmBatteryPackHighTemp     OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01Centigrade"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The highest temperature of the battery pack."
+        ::= { zxAnEpmBatteryPackEntry 3 }  
+        
+    zxAnEpmBatteryPackLowTemp      OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01Centigrade"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The lowest temperature of the battery pack."
+        ::= { zxAnEpmBatteryPackEntry 4 } 
+        
+    zxAnEpmBatteryPackRemainElecQty  OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01percent"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Battery pack percentage of electric quantity remaining."
+        ::= { zxAnEpmBatteryPackEntry 5 } 
+        
+    zxAnEpmBatteryPackTotalElecQty  OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01Ah"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Battery pack total electric quantity."
+        ::= { zxAnEpmBatteryPackEntry 6 } 
+
+    zxAnEpmBatteryPackCurrent  OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01amps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Battery pack current."
+        ::= { zxAnEpmBatteryPackEntry 7 } 
+
+
+--------------------------------------------------------------------------------
+--  2.6.4 Battery Cell Table
+--------------------------------------------------------------------------------         
+        
+    zxAnEpmBatteryCellTable        OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmBatteryCellEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Battery cell table."
+        ::= { zxAnEpmBatteryObjects 5}
+
+    zxAnEpmBatteryCellEntry        OBJECT-TYPE
+        SYNTAX      ZxAnEpmBatteryCellEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Battery cell entry."
+        INDEX     {zxAnEpmBatteryConfDevNo, zxAnEpmBatteryPackNo, 
+                   zxAnEpmBatteryCellNo}
+        ::= { zxAnEpmBatteryCellTable 1 }
+
+    ZxAnEpmBatteryCellEntry ::= SEQUENCE {
+        zxAnEpmBatteryCellNo             Integer32,
+        zxAnEpmBatteryCellVoltage        Integer32
+        }
+
+    zxAnEpmBatteryCellNo           OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Battery cell No.."
+        ::= { zxAnEpmBatteryCellEntry 1 }  
+        
+    zxAnEpmBatteryCellVoltage      OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01volts"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Battery cell voltage."
+        ::= { zxAnEpmBatteryCellEntry 2 }
+        
+--------------------------------------------------------------------------------
+--  2.6.5 Battery Temperature Table
+--------------------------------------------------------------------------------         
+        
+    zxAnEpmBatteryPackTempTable        OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmBatteryPackTempEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Battery pack temperature table."
+        ::= { zxAnEpmBatteryObjects 6}
+
+    zxAnEpmBatteryPackTempEntry        OBJECT-TYPE
+        SYNTAX      ZxAnEpmBatteryPackTempEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Battery pack temperature entry."
+        INDEX     {zxAnEpmBatteryConfDevNo, zxAnEpmBatteryPackNo, 
+                   zxAnEpmBatteryPackTempNo}
+        ::= { zxAnEpmBatteryPackTempTable 1 }
+
+    ZxAnEpmBatteryPackTempEntry ::= SEQUENCE {
+        zxAnEpmBatteryPackTempNo             Integer32,
+        zxAnEpmBatteryPackTemperature        Integer32
+        }
+
+    zxAnEpmBatteryPackTempNo           OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Battery pack temperature No.."
+        ::= { zxAnEpmBatteryPackTempEntry 1 }  
+        
+    zxAnEpmBatteryPackTemperature      OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.01Centigrade"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Battery pack temperature."
+        ::= { zxAnEpmBatteryPackTempEntry 2 }
+        
+        
+--------------------------------------------------------------------------------
+--  2.7 Heat Exchanger Objects
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+--  2.7.1 Heat Exchanger Global Objects
+--------------------------------------------------------------------------------
+    zxAnEpmHecGlobalObjects OBJECT IDENTIFIER ::= {zxAnEpmHecObjects 1}
+
+    zxAnEpmHecAvailDevNo OBJECT-TYPE
+        SYNTAX      Integer32 (5..9)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "Available device No. for heat exchanger to create."
+        ::= {zxAnEpmHecGlobalObjects 1}
+
+--------------------------------------------------------------------------------
+--  2.7.2 Heat Exchanger Configuration Table
+--------------------------------------------------------------------------------
+    zxAnEpmHecConfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmHecConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION "Heat exchanger configuration table."
+        ::= {zxAnEpmHecObjects 2}
+
+    zxAnEpmHecConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnEpmHecConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION "Heat exchanger configuration entry."
+        INDEX       {zxAnEpmHecConfDevNo}
+        ::= {zxAnEpmHecConfTable 1}
+
+    ZxAnEpmHecConfEntry ::= SEQUENCE {
+        zxAnEpmHecConfDevNo              Integer32,
+        zxAnEpmHecConfPortId             Integer32,
+        zxAnEpmHecConfDevType            INTEGER,
+        zxAnEpmHecInFanCtrlMode          INTEGER,
+        zxAnEpmHecOutFanCtrlMode         INTEGER,
+        zxAnEpmHecInFanPwmEnable         INTEGER,
+        zxAnEpmHecOutFanPwmEnable        INTEGER,
+        zxAnEpmHecDustExtractionCycle    Integer32,
+        zxAnEpmHecInFanFixSpeed          Integer32,
+        zxAnEpmHecOutFanFixSpeed         Integer32,
+        zxAnEpmHecInFanEnable            BITS,
+        zxAnEpmHecOutFanEnable           BITS,
+        zxAnEpmHecConfRowStatus          RowStatus
+    }
+
+    zxAnEpmHecConfDevNo OBJECT-TYPE
+        SYNTAX      Integer32 (5..9)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION "Device No. of heat exchanger configuration."
+        ::= {zxAnEpmHecConfEntry 1}
+
+    zxAnEpmHecConfPortId OBJECT-TYPE
+        SYNTAX      Integer32 (1..5)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION "Port ID of heat exchanger configuration."
+        ::= {zxAnEpmHecConfEntry 2}
+
+    zxAnEpmHecConfDevType OBJECT-TYPE
+        SYNTAX      INTEGER {
+            zxHec(41)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION "Device type of heat exchanger configuration."
+        ::= {zxAnEpmHecConfEntry 3}
+
+    zxAnEpmHecInFanCtrlMode OBJECT-TYPE
+        SYNTAX      INTEGER {
+            auto(1),
+            manual(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "Inside fan control mode of heat exchanger."
+        ::= {zxAnEpmHecConfEntry 4}
+
+    zxAnEpmHecOutFanCtrlMode OBJECT-TYPE
+        SYNTAX      INTEGER {
+            auto(1),
+            manual(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "Outside fan control mode of heat exchanger."
+        ::= {zxAnEpmHecConfEntry 5}
+
+    zxAnEpmHecInFanPwmEnable OBJECT-TYPE
+        SYNTAX      INTEGER {
+            disabled(1),
+            enabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION "Inside fan PWM enabling of heat exchanger."
+        ::= {zxAnEpmHecConfEntry 6}
+
+    zxAnEpmHecOutFanPwmEnable OBJECT-TYPE
+        SYNTAX      INTEGER {
+            disabled(1),
+            enabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION "Outside fan PWM enabling of heat exchanger."
+        ::= {zxAnEpmHecConfEntry 7}
+
+    zxAnEpmHecDustExtractionCycle OBJECT-TYPE
+        SYNTAX      Integer32 (1..127)
+        UNITS       "Days"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION "Dust extraction cycle of heat exchanger."
+        ::= {zxAnEpmHecConfEntry 8}
+
+    zxAnEpmHecInFanFixSpeed OBJECT-TYPE
+        SYNTAX      Integer32 (30..100)
+        UNITS       "percent"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION "Inside fan fixed speed of heat exchanger."
+        ::= {zxAnEpmHecConfEntry 9}
+
+    zxAnEpmHecOutFanFixSpeed OBJECT-TYPE
+        SYNTAX      Integer32 (30..100)
+        UNITS       "percent"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION "Outside fan fixed speed of heat exchanger."
+        ::= {zxAnEpmHecConfEntry 10}
+
+    zxAnEpmHecInFanEnable OBJECT-TYPE
+        SYNTAX      BITS {
+            inFan1Enabled(0),
+            inFan2Enabled(1),
+            inFan3Enabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Inside fan enabling of heat exchanger. The bit value 1 means that
+             the inside fan is enabled."
+        ::= {zxAnEpmHecConfEntry 11}
+
+    zxAnEpmHecOutFanEnable OBJECT-TYPE
+        SYNTAX      BITS {
+            outFan1Enabled(0),
+            outFan2Enabled(1),
+            outFan3Enabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Outside fan enabling of heat exchanger. The bit value 1 means that
+             the outside fan is enabled."
+        ::= {zxAnEpmHecConfEntry 12}
+
+    zxAnEpmHecConfRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to
+            createAndGo(4), and must comply with the multi-variables binding
+            rule described in zxAnEpmHecConfEntry.
+
+            To delete a row in this table, a manager must set this object to
+            destroy(6).
+
+            To get this object, the agent always returns active(1)."
+        ::= {zxAnEpmHecConfEntry 50}
+
+--------------------------------------------------------------------------------
+--  2.7.3 Heat Exchanger Version Table
+--------------------------------------------------------------------------------
+    zxAnEpmHecVerTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmHecVerEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION "Heat exchanger version table."
+        ::= {zxAnEpmHecObjects 3}
+
+    zxAnEpmHecVerEntry OBJECT-TYPE
+        SYNTAX      ZxAnEpmHecVerEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION "Heat exchanger version entry."
+        INDEX       {zxAnEpmHecConfDevNo}
+        ::= {zxAnEpmHecVerTable 1}
+
+    ZxAnEpmHecVerEntry ::= SEQUENCE {
+        zxAnEpmHecSoftwareVer            DisplayString,
+        zxAnEpmHecHardwareVer            DisplayString,
+        zxAnEpmHecCpldVer                DisplayString,
+        zxAnEpmHecCardSn                 DisplayString
+    }
+
+    zxAnEpmHecSoftwareVer OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (1..64))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "Software version of heat exchanger."
+        ::= {zxAnEpmHecVerEntry 1}
+
+    zxAnEpmHecHardwareVer OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (1..64))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "Hardware version of heat exchanger."
+        ::= {zxAnEpmHecVerEntry 2}
+
+    zxAnEpmHecCpldVer OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (1..64))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "CPLD version of heat exchanger."
+        ::= {zxAnEpmHecVerEntry 3}
+
+    zxAnEpmHecCardSn OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (1..64))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "Card serial number of heat exchanger."
+        ::= {zxAnEpmHecVerEntry 4}
+
+--------------------------------------------------------------------------------
+--  2.7.4 Heat Exchanger Environment Table
+--------------------------------------------------------------------------------
+    zxAnEpmHecEnvTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmHecEnvEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION "Heat exchanger environment table."
+        ::= {zxAnEpmHecObjects 4}
+
+    zxAnEpmHecEnvEntry OBJECT-TYPE
+        SYNTAX      ZxAnEpmHecEnvEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION "Heat exchanger environment entry."
+        INDEX       {zxAnEpmHecConfDevNo}
+        ::= {zxAnEpmHecEnvTable 1}
+
+    ZxAnEpmHecEnvEntry ::= SEQUENCE {
+        zxAnEpmHecCardTemp               Integer32,
+        zxAnEpmHecAirOutletTemp          Integer32,
+        zxAnEpmHecLowerTempThreshhold    Integer32,
+        zxAnEpmHecUpperTempThreshhold    Integer32
+    }
+
+    zxAnEpmHecCardTemp OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "Centigrade"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "Card temperature of heat exchanger."
+        ::= {zxAnEpmHecEnvEntry 1}
+
+    zxAnEpmHecAirOutletTemp OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "Centigrade"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "Air outlet temperature of heat exchanger."
+        ::= {zxAnEpmHecEnvEntry 2}
+
+    zxAnEpmHecLowerTempThreshhold OBJECT-TYPE
+        SYNTAX      Integer32 (-100..100)
+        UNITS       "Centigrade"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "Lower temperature threshold of heat exchanger."
+        ::= {zxAnEpmHecEnvEntry 3}
+
+    zxAnEpmHecUpperTempThreshhold OBJECT-TYPE
+        SYNTAX      Integer32 (-100..100)
+        UNITS       "Centigrade"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "Upper temperature threshold of heat exchanger."
+        ::= {zxAnEpmHecEnvEntry 4}
+
+--------------------------------------------------------------------------------
+--  2.7.5 Heat Exchanger Fan Speed Table
+--------------------------------------------------------------------------------
+    zxAnEpmHecFanSpeedTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmHecFanSpeedEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION "Heat exchanger fan speed table."
+        ::= {zxAnEpmHecObjects 5}
+
+    zxAnEpmHecFanSpeedEntry OBJECT-TYPE
+        SYNTAX      ZxAnEpmHecFanSpeedEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION "Heat exchanger fan speed entry."
+        INDEX       {zxAnEpmHecConfDevNo, zxAnEpmHecFanNo}
+        ::= {zxAnEpmHecFanSpeedTable 1}
+
+    ZxAnEpmHecFanSpeedEntry ::= SEQUENCE {
+        zxAnEpmHecFanNo                  Integer32,
+        zxAnEpmHecInFanSpeed             Integer32,
+        zxAnEpmHecOutFanSpeed            Integer32
+    }
+
+    zxAnEpmHecFanNo OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION "Fan No. of heat exchanger."
+        ::= {zxAnEpmHecFanSpeedEntry 1}
+
+    zxAnEpmHecInFanSpeed OBJECT-TYPE
+        SYNTAX      Integer32 (0..100)
+        UNITS       "percent"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "Inside fan speed of heat exchanger."
+        ::= {zxAnEpmHecFanSpeedEntry 2}
+
+    zxAnEpmHecOutFanSpeed OBJECT-TYPE
+        SYNTAX      Integer32 (0..100)
+        UNITS       "percent"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "Outside fan speed of heat exchanger."
+        ::= {zxAnEpmHecFanSpeedEntry 3}
+
+--------------------------------------------------------------------------------
+--  2.7.6 Heat Exchanger Fan Strategy Table
+--------------------------------------------------------------------------------
+    zxAnEpmHecFanStrategyTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEpmHecFanStrategyEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION "Heat exchanger fan strategy table."
+        ::= {zxAnEpmHecObjects 6}
+
+    zxAnEpmHecFanStrategyEntry OBJECT-TYPE
+        SYNTAX      ZxAnEpmHecFanStrategyEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION "Heat exchanger fan strategy entry."
+        INDEX       {zxAnEpmHecConfDevNo, zxAnEpmHecFanStrategyFanType}
+        ::= {zxAnEpmHecFanStrategyTable 1}
+
+    ZxAnEpmHecFanStrategyEntry ::= SEQUENCE {
+        zxAnEpmHecFanStrategyFanType     INTEGER,
+        zxAnEpmHecFanStrategyLevel1Temp  Integer32,
+        zxAnEpmHecFanStrategyLevel2Temp  Integer32,
+        zxAnEpmHecFanStrategyLevel3Temp  Integer32,
+        zxAnEpmHecFanStrategyLevel4Temp  Integer32,
+        zxAnEpmHecFanStrategyLevel1Speed Integer32,
+        zxAnEpmHecFanStrategyLevel2Speed Integer32,
+        zxAnEpmHecFanStrategyLevel3Speed Integer32,
+        zxAnEpmHecFanStrategyLevel4Speed Integer32
+    }
+
+    zxAnEpmHecFanStrategyFanType OBJECT-TYPE
+        SYNTAX      INTEGER {
+            inside(1),
+            outside(2)
+        }
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION "Fan type of heat exchanger fan strategy."
+        ::= {zxAnEpmHecFanStrategyEntry 1}
+
+    zxAnEpmHecFanStrategyLevel1Temp OBJECT-TYPE
+        SYNTAX      Integer32 (0..100)
+        UNITS       "Centigrade"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "Level 1 temperature of heat exchanger fan strategy."
+        ::= {zxAnEpmHecFanStrategyEntry 2}
+
+    zxAnEpmHecFanStrategyLevel2Temp OBJECT-TYPE
+        SYNTAX      Integer32 (0..100)
+        UNITS       "Centigrade"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "Level 2 temperature of heat exchanger fan strategy."
+        ::= {zxAnEpmHecFanStrategyEntry 3}
+
+    zxAnEpmHecFanStrategyLevel3Temp OBJECT-TYPE
+        SYNTAX      Integer32 (0..100)
+        UNITS       "Centigrade"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "Level 3 temperature of heat exchanger fan strategy."
+        ::= {zxAnEpmHecFanStrategyEntry 4}
+
+    zxAnEpmHecFanStrategyLevel4Temp OBJECT-TYPE
+        SYNTAX      Integer32 (0..100)
+        UNITS       "Centigrade"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "Level 4 temperature of heat exchanger fan strategy."
+        ::= {zxAnEpmHecFanStrategyEntry 5}
+
+    zxAnEpmHecFanStrategyLevel1Speed OBJECT-TYPE
+        SYNTAX      Integer32 (20..100)
+        UNITS       "percent"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "Level 1 speed of heat exchanger fan strategy."
+        ::= {zxAnEpmHecFanStrategyEntry 10}
+
+    zxAnEpmHecFanStrategyLevel2Speed OBJECT-TYPE
+        SYNTAX      Integer32 (20..100)
+        UNITS       "percent"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "Level 2 speed of heat exchanger fan strategy."
+        ::= {zxAnEpmHecFanStrategyEntry 11}
+
+    zxAnEpmHecFanStrategyLevel3Speed OBJECT-TYPE
+        SYNTAX      Integer32 (20..100)
+        UNITS       "percent"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "Level 3 speed of heat exchanger fan strategy."
+        ::= {zxAnEpmHecFanStrategyEntry 12}
+
+    zxAnEpmHecFanStrategyLevel4Speed OBJECT-TYPE
+        SYNTAX      Integer32 (20..100)
+        UNITS       "percent"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "Level 4 speed of heat exchanger fan strategy."
+        ::= {zxAnEpmHecFanStrategyEntry 13}
+
+--------------------------------------------------------------------------------
+-- 3. zxAnEpmNotifications
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 3.1 System Traps
+--------------------------------------------------------------------------------
+    zxAnEpmSysTrapGroup     OBJECT IDENTIFIER ::= {zxAnEpmSysTraps 2}
+    
+    zxAnEpmCommunicationBrokenAlm NOTIFICATION-TYPE
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmCommunicationBrokenAlm trap is sent when the agent has
+             detected that the EPM communication is broken."
+        ::= { zxAnEpmSysTrapGroup 1 }
+
+    zxAnEpmCommunicationBrokenClr NOTIFICATION-TYPE
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmCommunicationBrokenClr trap is sent when the agent has
+             detected that the EPM communication is normal."
+        ::= { zxAnEpmSysTrapGroup 2 }  
+
+--------------------------------------------------------------------------------
+-- 3.2 Environment Traps
+--------------------------------------------------------------------------------    
+    zxAnEpmEnvTrapObjects OBJECT IDENTIFIER ::= {zxAnEpmEnvTraps 1}
+    zxAnEpmEnvTrapGroup   OBJECT IDENTIFIER ::= {zxAnEpmEnvTraps 2}
+    
+    zxAnEpmEnvTrapTempPortId    OBJECT-TYPE
+        SYNTAX      Integer32   
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Environment temperature port ID."
+        ::= { zxAnEpmEnvTrapObjects 1 }
+    
+    zxAnEpmEnvTrapHumidityPortId    OBJECT-TYPE
+        SYNTAX      Integer32   
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Environment humidity port ID."
+        ::= { zxAnEpmEnvTrapObjects 2 } 
+        
+    zxAnEpmEnvTrapGuardPortId    OBJECT-TYPE
+        SYNTAX      Integer32   
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Environment guard port ID."
+        ::= { zxAnEpmEnvTrapObjects 3 }
+    
+    zxAnEpmEnvTrapSmokePortId    OBJECT-TYPE
+        SYNTAX      Integer32   
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Environment smoke port ID."
+        ::= { zxAnEpmEnvTrapObjects 4 }
+
+    zxAnEpmEnvTrapLiquidPortId    OBJECT-TYPE
+        SYNTAX      Integer32   
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Environment liquid port ID."
+        ::= { zxAnEpmEnvTrapObjects 5 }         
+    
+    zxAnEpmEnvHighTempAlm     NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmEnvCurrentTemp }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmEnvHighTempAlm trap is sent when the agent has
+             detected that the environment temperature exceeds the environment
+             temperature high threshold."
+        ::= { zxAnEpmEnvTrapGroup 1 }
+        
+    zxAnEpmEnvHighTempClr     NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmEnvCurrentTemp }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmEnvHighTempClr trap is sent when the agent has
+             detected that the environment temperature is below the environment
+             temperature high threshold."
+        ::= { zxAnEpmEnvTrapGroup 2 }
+    
+    zxAnEpmEnvLowTempAlm      NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmEnvCurrentTemp }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmEnvHighTempAlm trap is sent when the agent has
+             detected that the environment temperature is below the environment
+             temperature low threshold."
+        ::= { zxAnEpmEnvTrapGroup 3 }
+        
+    zxAnEpmEnvLowTempClr      NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmEnvCurrentTemp }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmEnvLowTempClr trap is sent when the agent has
+             detected that the environment temperature exceeds the environment
+             temperature low threshold."
+        ::= { zxAnEpmEnvTrapGroup 4 }
+
+    zxAnEpmEnvHighHumidityAlm     NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmEnvCurrentHumidity }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmEnvHighHumidityAlm trap is sent when the agent has
+             detected that the environment humidity exceeds the environment
+             humidity high threshold."
+        ::= { zxAnEpmEnvTrapGroup 5 }
+
+    zxAnEpmEnvHighHumidityClr     NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmEnvCurrentHumidity }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmEnvHighHumidityClr trap is sent when the agent has
+             detected that the environment humidity is below the environment
+             humidity high threshold."
+        ::= { zxAnEpmEnvTrapGroup 6 }         
+    
+    zxAnEpmEnvLowHumidityAlm      NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmEnvCurrentHumidity }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmEnvLowHumidityAlm trap is sent when the agent has
+             detected that the environment humidity is below the environment
+             humidity low threshold."
+        ::= { zxAnEpmEnvTrapGroup 7 }
+    
+    zxAnEpmEnvLowHumidityClr      NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmEnvCurrentHumidity }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmEnvLowHumidityAlm trap is sent when the agent has
+             detected that the environment humidity exceeds the environment
+             humidity low threshold."
+        ::= { zxAnEpmEnvTrapGroup 8 } 
+    
+    zxAnEpmEnvGuardAlm    NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmEnvCurrentGuard }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmEnvGuardAlm trap is sent when the agent has
+             detected that the environment guard is opened status."
+        ::= { zxAnEpmEnvTrapGroup 9 }
+
+    zxAnEpmEnvGuardClr    NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmEnvCurrentGuard }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmEnvGuardClr trap is sent when the agent has
+             detected that the environment guard is closed status."
+        ::= { zxAnEpmEnvTrapGroup 10 }        
+    
+    zxAnEpmEnvSmokeAlm    NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmEnvCurrentSmoke }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmEnvSmokeAlm trap is sent when the agent has
+             detected that the environment has been smoking."
+        ::= { zxAnEpmEnvTrapGroup 11 }
+    
+    zxAnEpmEnvSmokeClr    NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmEnvCurrentSmoke }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmEnvSmokeClr trap is sent when the agent has
+             detected that the smoke has been disappeared."
+        ::= { zxAnEpmEnvTrapGroup 12 }    
+        
+    zxAnEpmEnvLiquidAlm   NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmEnvCurrentLiquid }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmEnvLiquidAlm trap is sent when the agent has
+             detected that the environment has flooding."
+        ::= { zxAnEpmEnvTrapGroup 13 }
+        
+    zxAnEpmEnvLiquidClr   NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmEnvCurrentLiquid }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmEnvLiquidClr trap is sent when the agent has
+             detected that the flooding has been disappeared."
+        ::= { zxAnEpmEnvTrapGroup 14 }
+
+--------------------------------------------------------------------------------
+-- 3.3 Power Traps
+--------------------------------------------------------------------------------
+    
+    zxAnEpmPowerTrapObjects OBJECT IDENTIFIER ::= {zxAnEpmPowerTraps 1}
+    zxAnEpmPowerTrapGroup   OBJECT IDENTIFIER ::= {zxAnEpmPowerTraps 2}
+    
+    zxAnEpmPowerTrapPwrConfDevNo   OBJECT-TYPE
+        SYNTAX      Integer32   
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power device No.."
+        ::= { zxAnEpmPowerTrapObjects 1 } 
+    
+    zxAnEpmPowerTrapPwrSupplyBoardNo   OBJECT-TYPE
+        SYNTAX      Integer32   
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power supply board No.."
+        ::= { zxAnEpmPowerTrapObjects 2 }
+
+    zxAnEpmPowerTrapPwrDevType    OBJECT-TYPE
+        SYNTAX      Integer32   
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power device type."
+        ::= { zxAnEpmPowerTrapObjects 3 } 
+        
+    zxAnEpmPowerTrapBatteryNo   OBJECT-TYPE
+        SYNTAX      Integer32   
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Power battery No.."
+        ::= { zxAnEpmPowerTrapObjects 4 }
+    
+    zxAnEpmPowerTrapSmrNo       OBJECT-TYPE
+        SYNTAX      Integer32   
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Switching mode rectifier No.."
+        ::= { zxAnEpmPowerTrapObjects 5 }
+    
+    zxAnEpmPwrCommunicationFaultAlm  NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrConfDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmPwrCommunicationFaultAlm trap is sent when the agent has
+             detected the power communication failure status."
+        ::= { zxAnEpmPowerTrapGroup 1 }
+        
+    zxAnEpmPwrCommunicationFaultClr  NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrConfDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmPwrCommunicationFaultClr trap is sent when the agent has
+             detected the power communication normal status."
+        ::= { zxAnEpmPowerTrapGroup 2 }
+
+    zxAnEpmAcPowerFailureAlm  NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrConfDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmAcPowerFailureAlm trap is sent when the agent has
+             detected the AC power failure status."
+        ::= { zxAnEpmPowerTrapGroup 3 }
+
+    zxAnEpmAcPowerFailureClr  NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrConfDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmAcPowerFailureClr trap is sent when the agent has
+             detected the AC power normal status."
+        ::= { zxAnEpmPowerTrapGroup 4 }        
+        
+    zxAnEpmRectifierModuleFaultAlm NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrSmrPwrDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmRectifierModuleFaultAlm trap is sent when the agent has
+             detected the rectifier module abnormal status."
+        ::= { zxAnEpmPowerTrapGroup 5 }
+        
+    zxAnEpmRectifierModuleFaultClr NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrSmrPwrDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmRectifierModuleFaultClr trap is sent when the agent has
+             detected the rectifier module normal status."
+        ::= { zxAnEpmPowerTrapGroup 6 }
+        
+    zxAnEpmFirstlyPowerDownAlm   NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrConfDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmFirstlyPowerDownAlm trap is sent when the agent has
+             detected that the battery voltage is below the firstly power down 
+             voltage threshold."
+        ::= { zxAnEpmPowerTrapGroup 7 }
+        
+    zxAnEpmFirstlyPowerDownClr   NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrConfDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmFirstlyPowerDownClr trap is sent when the agent has
+             detected that the battery voltage exceeds the firstly power down 
+             voltage threshold."
+        ::= { zxAnEpmPowerTrapGroup 8 }
+        
+    zxAnEpmSecondaryPowerDownAlm   NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrConfDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmSecondaryPowerDownAlm trap is sent when the agent has
+             detected that the battery voltage is below the secondary power down 
+             voltage threshold."
+        ::= { zxAnEpmPowerTrapGroup 9 }
+        
+    zxAnEpmSecondaryPowerDownClr   NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrConfDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmSecondaryPowerDownClr trap is sent when the agent has
+             detected that the battery voltage exceeds the secondary power down 
+             voltage threshold."
+        ::= { zxAnEpmPowerTrapGroup 10 }
+        
+    zxAnEpmBatteryFuseBrokenAlm    NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrBatteryInfoPwrDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmBatteryFuseBrokenAlm trap is sent when the agent has
+             detected the battery's fuse broken."
+        ::= { zxAnEpmPowerTrapGroup 11 }
+        
+    zxAnEpmBatteryFuseBrokenClr    NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrBatteryInfoPwrDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmBatteryFuseBrokenClr trap is sent when the agent has
+             detected the battery's fuse normal."
+        ::= { zxAnEpmPowerTrapGroup 12 }
+        
+    zxAnEpmBatteryVoltageLowAlm    NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrBatteryInfoPwrDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmBatteryVoltageLowAlm trap is sent when the agent has
+             detected that the battery voltage is below the battery voltage
+             low threshold."
+        ::= { zxAnEpmPowerTrapGroup 13 }
+        
+    zxAnEpmBatteryVoltageLowClr    NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrBatteryInfoPwrDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmBatteryVoltageLowClr trap is sent when the agent has
+             detected that the battery voltage exceeds the battery voltage
+             low threshold."
+        ::= { zxAnEpmPowerTrapGroup 14 }
+        
+    zxAnEpmBatteryHighTempAlm  NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrBatteryInfoPwrDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmBatteryHighTempAlm trap is sent when the agent has
+             detected that the battery temperature exceeds the battery 
+             temperature high threshold."
+        ::= { zxAnEpmPowerTrapGroup 15 }
+        
+    zxAnEpmBatteryHighTempClr  NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrBatteryInfoPwrDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmBatteryHighTempClr trap is sent when the agent has
+             detected that the battery temperature is below the battery 
+             temperature high threshold."
+        ::= { zxAnEpmPowerTrapGroup 16 }
+        
+    zxAnEpmBatteryAbsentAlm    NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrBatteryInfoPwrDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmBatteryAbsentAlm trap is sent when the agent has
+             detected that the battery is absent."
+        ::= { zxAnEpmPowerTrapGroup 17 }
+
+    zxAnEpmBatteryAbsentClr    NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrBatteryInfoPwrDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmBatteryAbsentClr trap is sent when the agent has
+             detected that the battery is present."
+        ::= { zxAnEpmPowerTrapGroup 18 }        
+
+    zxAnEpmRectifierAbsentAlm    NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrSmrPwrDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmRectifierAbsentAlm trap is sent when the agent has
+             detected that the rectifier is absent."
+        ::= { zxAnEpmPowerTrapGroup 19 }
+
+    zxAnEpmRectifierAbsentClr    NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrSmrPwrDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmRectifierAbsentClr trap is sent when the agent has
+             detected that the rectifier is present."
+        ::= { zxAnEpmPowerTrapGroup 20 }
+        
+    zxAnEpmSmrOutVolHighPowerOffAlm    NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrSmrPwrDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmSmrOutVolHighPowerOffAlm trap is sent when the agent has
+             detected that the switching mode rectifier's output voltage
+             exceeds the output voltage threshold and switching mode rectifier
+             power off."
+        ::= { zxAnEpmPowerTrapGroup 21 }
+
+    zxAnEpmSmrOutVolHighPowerOffClr    NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrSmrPwrDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmSmrOutVolHighPowerOffClr trap is sent when the agent has
+             detected that the switching mode rectifier's output voltage is
+             below the output voltage threshold and switching mode rectifier
+             power on."
+        ::= { zxAnEpmPowerTrapGroup 22 }
+        
+    zxAnEpmDcOutputVoltageHighAlm    NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrConfDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmDcOutputVoltageHighAlm trap is sent when the agent has
+             detected that the DC output voltage exceeds the DC output voltage
+             high threshold."
+        ::= { zxAnEpmPowerTrapGroup 23 }
+
+    zxAnEpmDcOutputVoltageHighClr    NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrConfDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmDcOutputVoltageHighClr trap is sent when the agent has
+             detected that the DC output voltage is below the DC output voltage
+             high threshold."
+        ::= { zxAnEpmPowerTrapGroup 24 }
+        
+    zxAnEpmDcOutputVoltageLowAlm    NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrConfDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmDcOutputVoltageLowAlm trap is sent when the agent has
+             detected that the DC output voltage is below the DC output voltage
+             low threshold."
+        ::= { zxAnEpmPowerTrapGroup 25 }
+
+    zxAnEpmDcOutputVoltageLowClr    NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmPwrConfDevType }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmDcOutputVoltageLowClr trap is sent when the agent has
+             detected that the DC output voltage exceeds the DC output voltage
+             low threshold."
+        ::= { zxAnEpmPowerTrapGroup 26 }
+--------------------------------------------------------------------------------
+-- 3.3 3.4 Digitial/Analog Input/Output Traps
+--------------------------------------------------------------------------------
+    zxAnEpmDigiAnalogIfTrapObjects  OBJECT IDENTIFIER 
+                                            ::= {zxAnEpmDigitalAnalogIfTraps 1}
+    zxAnEpmDigitalAnalogIfTrapGroup    OBJECT IDENTIFIER 
+                                            ::= {zxAnEpmDigitalAnalogIfTraps 2}
+    
+    zxAnEpmTrapDigitalInputPortId       OBJECT-TYPE
+        SYNTAX      Integer32   
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Digital input port ID."
+        ::= { zxAnEpmDigiAnalogIfTrapObjects 1 }
+
+    zxAnEpmTrapDigitalInputDevName       OBJECT-TYPE
+        SYNTAX      Integer32   
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Digital input device name."
+        ::= { zxAnEpmDigiAnalogIfTrapObjects 2 }        
+    
+    zxAnEpmDigitalInputAlm NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmDigitalInputConfDevName }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmDigitalInputAlm trap is sent when the agent has
+             detected that the digital input device is abnormal."
+        ::= { zxAnEpmDigitalAnalogIfTrapGroup 1 }
+
+    zxAnEpmDigitalInputClr NOTIFICATION-TYPE
+        OBJECTS { zxAnEpmDigitalInputConfDevName }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnEpmDigitalInputClr trap is sent when the agent has
+             detected that the digital input device is normal."
+        ::= { zxAnEpmDigitalAnalogIfTrapGroup 2 }         
+        
+--------------------------------------------------------------------------------
+-- 3.6 Heat Exchanger Traps
+--------------------------------------------------------------------------------
+    zxAnEpmHecTrapGroup OBJECT IDENTIFIER ::= {zxAnEpmHecTraps 2}
+
+    zxAnEpmHecInFanFaultAlm NOTIFICATION-TYPE
+        OBJECTS     {zxAnEpmHecConfPortId, zxAnEpmHecInFanSpeed}
+        STATUS      current
+        DESCRIPTION
+            "A zxAnEpmHecInFanFaultAlm trap is sent when the agent has
+             detected the heat exchanger inside fan failure status."
+        ::= {zxAnEpmHecTrapGroup 1}
+
+    zxAnEpmHecInFanFaultClr NOTIFICATION-TYPE
+        OBJECTS     {zxAnEpmHecConfPortId, zxAnEpmHecInFanSpeed}
+        STATUS      current
+        DESCRIPTION
+            "A zxAnEpmHecInFanFaultClr trap is sent when the agent has
+             detected the heat exchanger inside fan normal status."
+        ::= {zxAnEpmHecTrapGroup 2}
+
+    zxAnEpmHecOutFanFaultAlm NOTIFICATION-TYPE
+        OBJECTS     {zxAnEpmHecConfPortId, zxAnEpmHecOutFanSpeed}
+        STATUS      current
+        DESCRIPTION
+            "A zxAnEpmHecOutFanFaultAlm trap is sent when the agent has
+             detected the heat exchanger outside fan failure status."
+        ::= {zxAnEpmHecTrapGroup 3}
+
+    zxAnEpmHecOutFanFaultClr NOTIFICATION-TYPE
+        OBJECTS     {zxAnEpmHecConfPortId, zxAnEpmHecOutFanSpeed}
+        STATUS      current
+        DESCRIPTION
+            "A zxAnEpmHecOutFanFaultClr trap is sent when the agent has
+             detected the heat exchanger outside fan normal status."
+        ::= {zxAnEpmHecTrapGroup 4}
+
+    zxAnEpmHecHighTempAlm NOTIFICATION-TYPE
+        OBJECTS     {zxAnEpmHecConfPortId}
+        STATUS      current
+        DESCRIPTION
+            "A zxAnEpmHecHighTempAlm trap is sent when the agent has
+             detected the heat exchanger temperature above the upper threshold."
+        ::= {zxAnEpmHecTrapGroup 5}
+
+    zxAnEpmHecHighTempClr NOTIFICATION-TYPE
+        OBJECTS     {zxAnEpmHecConfPortId}
+        STATUS      current
+        DESCRIPTION
+            "A zxAnEpmHecHighTempClr trap is sent when the agent has
+             detected the heat exchanger temperature below the upper threshold."
+        ::= {zxAnEpmHecTrapGroup 6}
+
+    zxAnEpmHecLowTempAlm NOTIFICATION-TYPE
+        OBJECTS     {zxAnEpmHecConfPortId}
+        STATUS      current
+        DESCRIPTION
+            "A zxAnEpmHecLowTempAlm trap is sent when the agent has
+             detected the heat exchanger temperature below the lower threshold."
+        ::= {zxAnEpmHecTrapGroup 7}
+
+    zxAnEpmHecLowTempClr NOTIFICATION-TYPE
+        OBJECTS     {zxAnEpmHecConfPortId}
+        STATUS      current
+        DESCRIPTION
+            "A zxAnEpmHecLowTempClr trap is sent when the agent has
+             detected the heat exchanger temperature above the lower threshold."
+        ::= {zxAnEpmHecTrapGroup 8}
+
+    zxAnEpmHecCardFaultAlm NOTIFICATION-TYPE
+        OBJECTS     {zxAnEpmHecConfPortId}
+        STATUS      current
+        DESCRIPTION
+            "A zxAnEpmHecCardFaultAlm trap is sent when the agent has
+             detected the heat exchanger card failure status."
+        ::= {zxAnEpmHecTrapGroup 9}
+
+    zxAnEpmHecCardFaultClr NOTIFICATION-TYPE
+        OBJECTS     {zxAnEpmHecConfPortId}
+        STATUS      current
+        DESCRIPTION
+            "A zxAnEpmHecCardFaultClr trap is sent when the agent has
+             detected the heat exchanger card normal status."
+        ::= {zxAnEpmHecTrapGroup 10}
+
+    zxAnEpmHecTempSensorFaultAlm NOTIFICATION-TYPE
+        OBJECTS     {zxAnEpmHecConfPortId}
+        STATUS      current
+        DESCRIPTION
+            "A zxAnEpmHecTempSensorFaultAlm trap is sent when the agent has
+             detected the heat exchanger temperature sensor failure status."
+        ::= {zxAnEpmHecTrapGroup 11}
+
+    zxAnEpmHecTempSensorFaultClr NOTIFICATION-TYPE
+        OBJECTS     {zxAnEpmHecConfPortId}
+        STATUS      current
+        DESCRIPTION
+            "A zxAnEpmHecTempSensorFaultClr trap is sent when the agent has
+             detected the heat exchanger temperature sensor normal status."
+        ::= {zxAnEpmHecTrapGroup 12}
+
+    zxAnEpmHecHeaterFaultAlm NOTIFICATION-TYPE
+        OBJECTS     {zxAnEpmHecConfPortId}
+        STATUS      current
+        DESCRIPTION
+            "A zxAnEpmHecHeaterFaultAlm trap is sent when the agent has
+             detected the heat exchanger heater failure status."
+        ::= {zxAnEpmHecTrapGroup 13}
+
+    zxAnEpmHecHeaterFaultClr NOTIFICATION-TYPE
+        OBJECTS     {zxAnEpmHecConfPortId}
+        STATUS      current
+        DESCRIPTION
+            "A zxAnEpmHecHeaterFaultClr trap is sent when the agent has
+             detected the heat exchanger heater normal status."
+        ::= {zxAnEpmHecTrapGroup 14}
+
+    zxAnEpmHecLinkDownAlm NOTIFICATION-TYPE
+        OBJECTS     {zxAnEpmHecConfPortId}
+        STATUS      current
+        DESCRIPTION
+            "A zxAnEpmHecLinkDownAlm trap is sent when the agent has
+             detected the heat exchanger communication failure status."
+        ::= {zxAnEpmHecTrapGroup 15}
+
+    zxAnEpmHecLinkDownClr NOTIFICATION-TYPE
+        OBJECTS     {zxAnEpmHecConfPortId}
+        STATUS      current
+        DESCRIPTION
+            "A zxAnEpmHecLinkDownClr trap is sent when the agent has
+             detected the heat exchanger communication normal status."
+        ::= {zxAnEpmHecTrapGroup 16}
+
+END

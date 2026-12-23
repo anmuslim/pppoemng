@@ -1,0 +1,572 @@
+ZTE-AN-LSP-TRACE-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        InetAddress, InetAddressPrefixLength, InetAddressType
+            FROM INET-ADDRESS-MIB
+        OBJECT-GROUP, MODULE-COMPLIANCE
+            FROM SNMPv2-CONF
+        Integer32, OBJECT-TYPE, MODULE-IDENTITY, NOTIFICATION-TYPE
+            FROM SNMPv2-SMI
+        TruthValue, DisplayString, TEXTUAL-CONVENTION  ,RowStatus
+            FROM SNMPv2-TC
+        zxAnOam
+            FROM ZTE-AN-SMI;
+
+
+    zxAnLspTraceMib MODULE-IDENTITY
+        LAST-UPDATED    "201308291500Z"   
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "liangkun : ZTE Corporation
+                         Mail     : liang.kun@zte.com.cn
+                         Tel      : +86-21-68895679"
+        DESCRIPTION     "The MIB module for the management of LSP traceroute."
+        REVISION        "201308291500Z"
+        DESCRIPTION     "Initial version of LSP trace test MIB"
+        ::= { zxAnOam 3 }
+  --------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. zxAnLspTraceGlobalObjects Objects
+-- 2. FzxAnLspTraceObjects Objects
+-- 3.     zxAnLspTraceFunc
+-- 4.     zxAnLspTraceHopResultFunc
+-- 5.     zxAnLspTraceNotifications
+
+-- Following notification objects are defined.
+-- 20. zxAnLspTraceNotifications
+
+-- Following conformance information is defined.
+-- 31. zxAnLspTraceConformances
+-- 33.     zxAnLspTraceCompliances
+-- 34.         zxAnLspTraceGroups
+-- 35.         zxAnLspTraceCtlGroup
+-- 36.         zxAnLspTraceResultGroup
+-- 37.         zxAnLspTraceHopsGroup
+-- 38.         zxAnLspTraceNotificationGroup
+-- 39.         zxAnLspTraceGroup
+
+--------------------------------------------------------------------------------
+  zxAnLspTraceGlobalObjects       OBJECT IDENTIFIER ::= {zxAnLspTraceMib 1}
+  zxAnLspTraceObjects             OBJECT IDENTIFIER ::= {zxAnLspTraceMib 2}
+  zxAnLspTraceNotifications       OBJECT IDENTIFIER ::= {zxAnLspTraceMib 3}
+
+-------------------------------------------------------------------------------
+-- 1. Global Objects
+--------------------------------------------------------------------------------
+
+    zxAnLspTraceNextAvailIndex    OBJECT-TYPE
+        SYNTAX      INTEGER (0..128)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The next available zxAnLspTraceIndex."
+        ::= {zxAnLspTraceGlobalObjects 1 }
+
+    zxAnLspTraceTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnLspTraceEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+             "The LSP traceroute table."
+        ::= { zxAnLspTraceObjects 2 }
+
+    zxAnLspTraceEntry OBJECT-TYPE
+        SYNTAX      ZxAnLspTraceEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION    
+            "An entry in zxAnLspTraceTable.
+            
+            The multi-variables binding rule should be complied with when a 
+            manager creates a LSP traceroute configuration or start a LSP trace
+            process. According to this rule, all the related MIB variables
+            must be included in one SNMP set operation.
+                    
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set 
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used alone. 
+                    
+            To create a LSP traceroute configuration, 
+            there are several cases based 
+            on the variable zxAnLspTraceType. The mandatory and optional 
+            variables are different in each case.
+             
+            Case 1   : To create a LSP traceroute with zxAnLspTraceType 
+                       is ldp(1).
+            mandatory: zxAnLspTraceType, zxAnLspTraceRmIpAddr,
+                       zxAnLspTraceRmIpAddrPfxLen,
+                       zxAnLspTraceRmIpAddrType,zxAnLspTraceRowStatus 
+            optional : zxAnLspTraceOption is custom(1),
+                       zxAnLspTraceTimeout,
+                       zxAnLspTraceMaxTtl
+
+            Case 2   : to create a LSP traceroute with zxAnLspTraceType 
+                       is vccv(3).
+            mandatory: zxAnLspTraceType, zxAnLspTracePwName,
+                       zxAnLspTraceRowStatus
+            optional : zxAnLspTraceOption is custom(1),
+                       zxAnLspTraceTimeout,zxAnLspTraceVcTtl
+            Case 3   : To start a LSP test with zxAnLspTraceActiveStatus
+                       with zxAnLspPingIfOption  
+                       and zxAnLspTraceType is ldp(1)
+            mandatory: zxAnLspTraceActiveStatus 
+            optional : zxAnLspPingIfOption is optional(2),
+                       zxAnLspTraceTimeout,zxAnLspTraceMaxTtl
+            Case 4:    To start a LSP ping zxAnLspPingAdminStatus 
+                       with zxAnLspPingIfOption  and zxAnLspTraceType 
+                       is vccv(3)
+            mandatory: zxAnLspTraceActiveStatus 
+            optional : zxAnLspPingIfOption is optional(2),
+                       zxAnLspTraceTimeout,zxAnLspTraceVcTtl."
+        INDEX { zxAnLspTraceIndex }
+        ::= { zxAnLspTraceTable 1 }
+        
+    ZxAnLspTraceEntry ::= SEQUENCE {
+            zxAnLspTraceIndex                 Integer32,
+            zxAnLspTraceType                  INTEGER,
+            zxAnLspTraceRmIpAddrType          InetAddressType,            
+            zxAnLspTraceRmIpAddr              InetAddress,
+            zxAnLspTraceRmIpAddrPfxLen        InetAddressPrefixLength,
+            zxAnLspTraceOption                INTEGER,
+            zxAnLspTraceTimeout               Integer32,
+            zxAnLspTraceMaxTtl                Integer32,
+            zxAnLspTraceVcTtl                 Integer32,
+            zxAnLspTraceActiveStatus          INTEGER,
+            zxAnLspTraceTestName              DisplayString,
+            zxAnLspTracePwName                DisplayString,
+            zxAnLspTraceRowStatus             RowStatus
+       }
+
+    zxAnLspTraceIndex OBJECT-TYPE
+        SYNTAX     Integer32 (1..128)
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "The unique index for the conceptual row identifying 
+            a LSP traceroute."
+       ::= { zxAnLspTraceEntry 1 }
+
+    zxAnLspTraceType OBJECT-TYPE
+        SYNTAX     INTEGER {
+            ldp(1),
+            rsvpTe(2),
+            vccv(3)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The type of trace. This type is to distinguish 
+            different type of tunnel.
+            ldp(1) : LDP trace test.
+            rsvpTe(2): RSVP-TE trace test.
+            vccv(3): VCCV trace test.
+            
+            'rsvpTe(2)' is not support in this version.
+            
+            If zxAnLspTraceType is modified, 
+            some objects should be modified too, 
+            or the result of LSP traceroute will fail.
+            case 1: zxAnLspTraceType change from 'ldp(1)' to 'vccv(3)', 
+            zxAnLspTraceRmIpAddr,zxAnLspTraceRmIpAddrPfxLen,
+            zxAnLspTraceRmIpAddrType should be changed.
+            
+            case 2: zxAnLspTraceType change from 'vccv(3)' to 'ldp(1)',
+            zxAnLspTracePwName should be changed."
+        ::= { zxAnLspTraceEntry 2 }
+
+    zxAnLspTraceRmIpAddrType OBJECT-TYPE
+        SYNTAX     InetAddressType
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The remote host IP address type."
+        DEFVAL { unknown }
+        ::= { zxAnLspTraceEntry 3 }
+
+    zxAnLspTraceRmIpAddr OBJECT-TYPE
+        SYNTAX     InetAddress
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The remote host IP address.
+             The IP address type is determined by zxAnLspTraceRmIpAddrType."
+        ::= { zxAnLspTraceEntry 4 }
+
+    zxAnLspTraceRmIpAddrPfxLen OBJECT-TYPE
+        SYNTAX     InetAddressPrefixLength
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+             "The remote host IP address prefix length."
+        DEFVAL  { 32 } 
+        ::= { zxAnLspTraceEntry 5 }
+
+    zxAnLspTraceOption OBJECT-TYPE
+        SYNTAX     INTEGER {
+            default(1),
+            custom(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The option status of LSP traceroute test. 
+             default(1):timeout, maximum TTL and VC TTL is 
+                        the default value.
+             custom(2): timeout, maximum TTL and VC TTL can be set by host."
+        DEFVAL { default }
+        ::= { zxAnLspTraceEntry 6 }
+
+    zxAnLspTraceTimeout OBJECT-TYPE
+        SYNTAX     Integer32 (1..60)
+        UNITS      "Seconds"
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The timeout of LSP traceroute test ."
+        DEFVAL { 2 }
+        ::= { zxAnLspTraceEntry 7 }
+
+    zxAnLspTraceMaxTtl OBJECT-TYPE
+        SYNTAX     Integer32 (1..255)
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The maximum time-to-live value."
+        DEFVAL { 30 }
+        ::= { zxAnLspTraceEntry 8 }
+
+    zxAnLspTraceVcTtl OBJECT-TYPE
+        SYNTAX     Integer32 (1..255)
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The VC TTL for the PW traceroute test. 
+            If zxAnLspTraceVcTtl is not specified, 
+            the trace will not stop until reaching the destination LSR."
+        DEFVAL  { 1 }
+        ::= { zxAnLspTraceEntry 9 }
+        
+    zxAnLspTraceActiveStatus OBJECT-TYPE
+        SYNTAX     INTEGER {
+            activate(1),
+            deactivate(2)
+        }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "LSP traceroute test action status. 
+            activate(1) : activate the ping test.
+            deactivate(2): deactivate the ping test."
+        DEFVAL { deactivate }
+        ::= { zxAnLspTraceEntry 10 }
+        
+    zxAnLspTraceTestName OBJECT-TYPE
+        SYNTAX     DisplayString(SIZE (0..255))
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The name of a LSP traceroute test."
+        DEFVAL { "" }
+        ::= { zxAnLspTraceEntry 11 }
+
+    zxAnLspTracePwName OBJECT-TYPE
+        SYNTAX     DisplayString (SIZE (0..63))
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The name of MPLS L2VPN PW."
+        DEFVAL  {""}
+        ::= { zxAnLspTraceEntry 12 }
+
+    zxAnLspTraceRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+            
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnLspTraceEntry.
+            
+            To delete a row in this table, a manager must set this object to 
+            destroy(6).           
+            To get this object, the agent always returns 1. "
+        ::= {zxAnLspTraceEntry 50 }
+--
+-- Node definitions
+--
+    zxAnLspTraceResultTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnLspTraceResultEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The LSP traceroute results table.
+    
+             An entry is added to the zxAnLspTraceResultTable when an
+             zxAnLspTraceEntry is started by successful setting
+             zxAnLspTraceActiveStatus to activate(1)."
+        ::= { zxAnLspTraceObjects 3 }
+
+    zxAnLspTraceResultEntry OBJECT-TYPE
+        SYNTAX      ZxAnLspTraceResultEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnLspTraceResultEntry."
+        INDEX { zxAnLspTraceIndex }
+        ::= { zxAnLspTraceResultTable 1 }
+
+    ZxAnLspTraceResultEntry ::= SEQUENCE {
+            zxAnLspTraceResultTestStatus    INTEGER,
+            zxAnLspTraceResultCurrTtl       Integer32
+       }
+
+    zxAnLspTraceResultTestStatus OBJECT-TYPE
+        SYNTAX      INTEGER {
+            inProgress(1),
+            finished(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The test status. 
+            inProgress(1): LSP traceroute is in processing.
+            finished(2): Test has completed."
+        ::= { zxAnLspTraceResultEntry 1 }
+
+    zxAnLspTraceResultCurrTtl OBJECT-TYPE
+        SYNTAX      Integer32 (1..255)
+        UNITS       "hops"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The current TTL value for a LSP traceroute test."
+        ::= { zxAnLspTraceResultEntry 2 }
+
+    zxAnLspTraceHopsTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnLspTraceHopsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The LSP traceroute hop table for
+            keeping track of the results of LSP traceroute tests on 
+            a per hop basis."
+        ::= { zxAnLspTraceObjects 4 }
+
+    zxAnLspTraceHopsEntry OBJECT-TYPE
+        SYNTAX      ZxAnLspTraceHopsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnLspTraceHopsTable. "
+        INDEX {
+              zxAnLspTraceIndex,
+              zxAnLspTraceHopsHopIndex
+        }
+        ::= { zxAnLspTraceHopsTable 1 }
+
+
+    ZxAnLspTraceHopsEntry ::= SEQUENCE {
+            zxAnLspTraceHopsHopIndex      Integer32,
+            zxAnLspTraceHopsTestResult    INTEGER,
+            zxAnLspTraceHopsType          INTEGER,
+            zxAnLspTraceHopsIpAddrType    InetAddressType,
+            zxAnLspTraceHopsIpAddr        InetAddress,
+            zxAnLspTraceHopsLabel         Integer32,
+            zxAnLspTraceHopsMtu           Integer32,
+            zxAnLspTraceHopsRtt           Integer32
+       }
+
+    zxAnLspTraceHopsHopIndex OBJECT-TYPE
+        SYNTAX      Integer32 (1..128)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The hop index for a LSP traceroute hop."
+        ::= { zxAnLspTraceHopsEntry 1 }
+
+    zxAnLspTraceHopsTestResult OBJECT-TYPE
+        SYNTAX      INTEGER {
+            valid(1),
+            success(2),
+            downstreamRouterButNotTarget(3),
+            requestNotTransmitted(4),
+            timeout(5),
+            unreachable(6)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The test result of each hop of LSP traceroute.
+            If traceroute response message is received, 
+            zxAnLspTraceHopsTestResult will be 'valid(1)', 'success(2)', 
+            or 'downstreamRouterButNotTarget(3)'. 
+            If no response message is received, 
+            zxAnLspTraceHopsTestResult will be 'requestNotTransmitted(4)', 
+            'timeout(5)' or 'unreachable(6)'.
+            If response message is returned by target node, 
+            the zxAnLspTraceHopsTestResult is 'success(2)', 
+            if returned by intermediate node, 
+            the zxAnLspTraceHopsTestResult is 'downstreamRouterButNotTarget(3)',
+            otherwise zxAnLspTraceHopsTestResult is 'valid(1)', 
+            which means that the traceroute result is valid.
+            valid(1): default value of hops.
+            success(2): successful value of hops.
+            downstreamRouterButNotTarget(3): downstream-router-but-not-target, 
+                                            downstream map is not target object.
+            requestNotTransmitted(4): request-not-transmitted, 
+                                      the request message can not be sent.
+            timeout(5): received response packet is timeout.
+            unreachable(6): unreachable, the target is unreachable."
+        ::= { zxAnLspTraceHopsEntry 2 }
+
+    zxAnLspTraceHopsType OBJECT-TYPE
+        SYNTAX      INTEGER {
+            ingress(1),
+            egress(2),
+            downstream(3)
+
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The type of received hops.
+            ingress(1): the hop information shows that the reply node  
+                       is ingress node
+            egress(2): the hop information shows that 
+                       the reply node is egress node.
+            downstream(3): the hop information shows 
+                       that the reply node is downstream node."
+        ::= { zxAnLspTraceHopsEntry 3 }
+
+    zxAnLspTraceHopsIpAddrType OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The IP address type of LSP traceroute test."
+        ::= { zxAnLspTraceHopsEntry 4 }
+
+    zxAnLspTraceHopsIpAddr OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The IP address of LSP traceroute test."
+        ::= { zxAnLspTraceHopsEntry 5 }
+
+    zxAnLspTraceHopsLabel OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The LSP traceroute label received for the hop."
+        ::= { zxAnLspTraceHopsEntry 6 }
+
+    zxAnLspTraceHopsMtu OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The reply message MTU of target node."
+        ::= { zxAnLspTraceHopsEntry 7 }
+
+    zxAnLspTraceHopsRtt OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "Milliseconds"        
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The LSP traceroute round-trip-time (RTT) received for this hop.  
+            Value 0 means no RTT has been received."
+        ::= { zxAnLspTraceHopsEntry 8 }
+
+
+    zxAnLspTraceConformances OBJECT IDENTIFIER ::= { zxAnLspTraceMib 4 }
+    
+    zxAnLspTraceCompliances OBJECT IDENTIFIER ::= { zxAnLspTraceConformances 1 }
+    zxAnLspTraceGroups      OBJECT IDENTIFIER ::= { zxAnLspTraceConformances 2 }
+
+    zxAnLspTraceCompliance MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION
+            "The compliance statement for entities which implement the
+            ZTE-AN-LSP-TRACE-MIB."
+        MODULE -- this module
+        MANDATORY-GROUPS {
+            zxAnLspTraceLdpGroup,
+            zxAnLspTraceResultGroup,
+            zxAnLspTraceHopsGroup }
+        GROUP zxAnLspTracePwGroup
+        DESCRIPTION
+                "This group is optional."
+        ::= { zxAnLspTraceCompliances 1 }
+
+    zxAnLspTraceLdpGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnLspTraceType,
+            zxAnLspTraceRmIpAddr,
+            zxAnLspTraceRmIpAddrPfxLen,
+            zxAnLspTraceOption,
+            zxAnLspTraceTimeout,
+            zxAnLspTraceMaxTtl,
+            zxAnLspTraceTestName,
+            zxAnLspTraceActiveStatus,
+            zxAnLspTraceRowStatus
+           }
+        STATUS current
+        DESCRIPTION
+            "The basic config of LSP traceroute."
+        ::= { zxAnLspTraceGroups 1 }
+
+    zxAnLspTraceResultGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnLspTraceResultCurrTtl,
+            zxAnLspTraceHopsType,
+            zxAnLspTraceHopsIpAddrType,
+            zxAnLspTraceHopsIpAddr,
+            zxAnLspTraceHopsLabel,
+            zxAnLspTraceHopsMtu,
+            zxAnLspTraceHopsRtt ,
+            zxAnLspTraceResultTestStatus}
+        STATUS current
+        DESCRIPTION
+           "The result of LSP traceroute."
+        ::= { zxAnLspTraceGroups 2 }
+
+    zxAnLspTraceHopsGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnLspTraceHopsTestResult,
+            zxAnLspTraceHopsType,
+            zxAnLspTraceHopsIpAddr,
+            zxAnLspTraceHopsLabel,
+            zxAnLspTraceHopsMtu,
+            zxAnLspTraceHopsRtt,
+            zxAnLspTraceHopsIpAddrType }
+        STATUS current
+        DESCRIPTION
+           "The hop result of LSP traceroute."
+        ::= { zxAnLspTraceGroups 3 }
+
+    zxAnLspTracePwGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnLspTraceOption,
+            zxAnLspTraceType,
+            zxAnLspTraceTimeout,
+            zxAnLspTraceMaxTtl,
+            zxAnLspTraceTestName,
+            zxAnLspTracePwName,
+            zxAnLspTraceVcTtl,
+            zxAnLspTraceActiveStatus,
+            zxAnLspTraceRowStatus 
+            }
+        STATUS current
+        DESCRIPTION
+           "The expand config of LSP traceroute."
+        ::= { zxAnLspTraceGroups 4 }
+
+  END

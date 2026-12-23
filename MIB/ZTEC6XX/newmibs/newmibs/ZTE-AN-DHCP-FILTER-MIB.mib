@@ -1,0 +1,88 @@
+ZTE-AN-DHCP-FILTER-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+    MODULE-IDENTITY, OBJECT-TYPE     FROM SNMPv2-SMI
+    MODULE-COMPLIANCE, OBJECT-GROUP  FROM SNMPv2-CONF
+    RowStatus                        FROM SNMPv2-TC     
+    zxAnServiceSecurity              FROM ZTE-AN-SMI
+    VlanId                           FROM ZTE-AN-TC-MIB;   
+    
+    zxAnDhcpFilterMib MODULE-IDENTITY
+        LAST-UPDATED    "201709250000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Lu HanXiong
+                         Mail: lu.hanxiong@zte.com.cn 
+                         Tel : +86-21-68897286"
+        DESCRIPTION     "The MIB module for the management of 
+                         DHCP filtering configuration." 
+        REVISION        "201709250000Z"
+        DESCRIPTION
+            "Initial version of this MIB module."
+        ::= { zxAnServiceSecurity 42 }
+ 
+-------------------------------------------------------------------------------- 
+-- Following management objects are defined.
+
+-- 1. DHCP Filtering Objects
+-- 1.1 IPv4 DHCP Filtering VLAN Table
+--------------------------------------------------------------------------------
+ 
+    zxAnDhcpFilterObjects   OBJECT IDENTIFIER ::= { zxAnDhcpFilterMib 2 }
+    zxAnDhcpV4FilterObjects OBJECT IDENTIFIER ::= { zxAnDhcpFilterObjects 1 }
+
+--------------------------------------------------------------------------------
+-- 1.1 IPv4 DHCP Filtering VLAN Table
+--------------------------------------------------------------------------------
+
+    zxAnDhcpV4FilterVlanTable OBJECT-TYPE 
+        SYNTAX      SEQUENCE OF ZxAnDhcpV4FilterVlanEntry 
+        MAX-ACCESS  not-accessible 
+        STATUS      current 
+        DESCRIPTION 
+            "IPv4 DHCP packets filtering based on VLAN table." 
+        ::= { zxAnDhcpV4FilterObjects 2 }
+    
+    zxAnDhcpV4FilterVlanEntry OBJECT-TYPE 
+        SYNTAX      ZxAnDhcpV4FilterVlanEntry
+        MAX-ACCESS  not-accessible 
+        STATUS      current 
+        DESCRIPTION 
+            "IPv4 DHCP packets filtering based on VLAN entry."
+        INDEX { zxAnDhcpV4FilterVid } 
+        ::= { zxAnDhcpV4FilterVlanTable 1 }
+    
+    ZxAnDhcpV4FilterVlanEntry ::= SEQUENCE {
+        zxAnDhcpV4FilterVid            VlanId,
+        zxAnDhcpV4FilterVlanRowStatus  RowStatus
+        }
+ 
+    zxAnDhcpV4FilterVid    OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible 
+        STATUS      current
+        DESCRIPTION
+            "The VLAN ID of the IPv4 DHCP packets filtering." 
+        ::= { zxAnDhcpV4FilterVlanEntry 1 }
+    
+    zxAnDhcpV4FilterVlanRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAnDhcpV4FilterVlanEntry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns active(1)."
+        ::= { zxAnDhcpV4FilterVlanEntry 50 }
+
+
+END

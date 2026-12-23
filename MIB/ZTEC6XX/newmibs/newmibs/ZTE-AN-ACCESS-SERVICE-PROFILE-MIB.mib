@@ -1,0 +1,206 @@
+ZTE-AN-ACCESS-SERVICE-PROFILE-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY       FROM SNMPv2-SMI
+        OBJECT-TYPE           FROM SNMPv2-SMI
+        MODULE-COMPLIANCE     FROM SNMPv2-CONF
+        OBJECT-GROUP          FROM SNMPv2-CONF
+        RowStatus             FROM SNMPv2-TC           
+        DisplayString         FROM SNMPv2-TC
+        ifIndex               FROM IF-MIB
+        zxAnServiceSecurity   FROM ZTE-AN-SMI
+        zxAnSubIfIndex        FROM ZTE-AN-IF-MIB;
+        
+    zxAnAccessServiceProfileMib MODULE-IDENTITY
+        LAST-UPDATED    "201605120000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Xu Xiangdong  ZTE Corporation
+                         Mail: xu.xiangdong@zte.com.cn
+                         Tel : +86-21-68897253"
+        DESCRIPTION     "The MIB module for the management of 
+                         access service profile configuration." 
+        REVISION        "201605120000Z"
+        DESCRIPTION
+            "Initial version of this MIB module."
+        ::= { zxAnServiceSecurity 201 }
+ 
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. zxAnAccessSrvPrfGlobalObjects
+-- 2. zxAnAccessSrvPrfTable
+-- 3. zxAnAccessSrvPrfIfConfTable
+
+-- Following conformance information is defined.
+-- 31. zxAnAccessSrvPrfConformance
+-------------------------------------------------------------------------------- 
+    --zxAnAccessSrvPrfGlobalObjects OBJECT IDENTIFIER  ::=  
+                                          --{ zxAnAccessServiceProfileMib 1 }
+    zxAnAccessSrvPrfObjects       OBJECT IDENTIFIER  ::=  
+                                          { zxAnAccessServiceProfileMib 2 }
+
+--------------------------------------------------------------------------------
+-- 1. zxAnAccessSrvPrfGlobalObjects
+--------------------------------------------------------------------------------     
+        
+--------------------------------------------------------------------------------
+-- 2. zxAnAccessSrvPrfTable
+-------------------------------------------------------------------------------- 
+    zxAnAccessSrvPrfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnAccessSrvPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "This table contains information of the access service profile
+             configuration. One entry in this table reflects an access service
+             profile defined by a manager."
+        ::= { zxAnAccessSrvPrfObjects 2 }
+        
+    zxAnAccessSrvPrfEntry OBJECT-TYPE
+        SYNTAX      ZxAnAccessSrvPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "An entry in zxAnAccessSrvPrfTable, which is indexed by the
+             zxAnAccessSrvPrfName.
+             
+             To create a profile, variable zxAnAccessSrvPrfRowStatus
+             must be included in one SNMP set operation."
+        INDEX       {zxAnAccessSrvPrfName}
+        ::= { zxAnAccessSrvPrfTable 1 }
+        
+    ZxAnAccessSrvPrfEntry ::= SEQUENCE {
+        zxAnAccessSrvPrfName         DisplayString,
+        zxAnAccessSrvPrfRowStatus    RowStatus
+    }
+    
+    zxAnAccessSrvPrfName OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+           "An access service profile name."
+        ::= {zxAnAccessSrvPrfEntry 1}
+        
+    zxAnAccessSrvPrfRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+                        
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'. 
+             
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the rule described in 
+             zxAnPortIdFormatPrfEntry.    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6).             
+             To get this object, the agent always returns active(1)."
+        ::= { zxAnAccessSrvPrfEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 3. zxAnAccessSrvPrfIfConfTable
+--------------------------------------------------------------------------------
+    zxAnAccessSrvPrfIfConfTable OBJECT-TYPE 
+        SYNTAX      SEQUENCE OF ZxAnAccessSrvPrfIfConfEntry 
+        MAX-ACCESS  not-accessible 
+        STATUS      current 
+        DESCRIPTION 
+            "This table is to provide the interface access service profile 
+             configuration. One entry in this table reflects an access service 
+             profile has been applied to an interface." 
+        ::= { zxAnAccessSrvPrfObjects 3 }
+    
+    zxAnAccessSrvPrfIfConfEntry OBJECT-TYPE 
+        SYNTAX      ZxAnAccessSrvPrfIfConfEntry
+        MAX-ACCESS  not-accessible 
+        STATUS      current 
+        DESCRIPTION 
+            "An entry in zxAnAccessSrvPrfIfConfTable, which is indexed by the
+             ifindex and zxAnSubIfIndex.
+             
+             To create an entry, variables zxAnAccessSrvPrfIfConfPrf and
+             zxAnAccessSrvPrfIfConfRowStatus must be included in one SNMP set 
+             operation.
+             
+             After an entry is created, variable zxAnAccessSrvPrfIfConfPrf can 
+             be modified."
+        INDEX       { ifIndex, zxAnSubIfIndex } 
+        ::= { zxAnAccessSrvPrfIfConfTable 1 }
+    
+    ZxAnAccessSrvPrfIfConfEntry ::= SEQUENCE {
+        zxAnAccessSrvPrfIfConfPrf             DisplayString,
+        zxAnAccessSrvPrfIfConfRowStatus       RowStatus
+    }
+        
+    zxAnAccessSrvPrfIfConfPrf OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (1..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+           "An access service profile name."
+        ::= {zxAnAccessSrvPrfIfConfEntry 1}
+           
+    zxAnAccessSrvPrfIfConfRowStatus OBJECT-TYPE 
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current        
+        DESCRIPTION 
+            "The status of this conceptual row.
+                        
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'. 
+             
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the rule described in 
+             zxAnPortIdIfOperPrfConfEntry.    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6).             
+             To get this object, the agent always returns active(1)."
+        ::= { zxAnAccessSrvPrfIfConfEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 31. zxAnAccessSrvPrfConformance
+--------------------------------------------------------------------------------
+    zxAnAccessSrvPrfConformance  OBJECT IDENTIFIER ::= 
+                                          {zxAnAccessServiceProfileMib 4}   
+
+    zxAnAccessSrvPrfCompliances  OBJECT IDENTIFIER ::= 
+                                               { zxAnAccessSrvPrfConformance 1 }
+    zxAnAccessSrvPrfGroups       OBJECT IDENTIFIER 
+                                           ::= { zxAnAccessSrvPrfConformance 2 }
+
+    zxAnAccessSrvPrfCompliance MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION
+            "The compliance statement for entities which implement the
+             ZTE-AN-ACCESS-SERVICE-PROFILE-MIB."
+        MODULE -- this module        
+            MANDATORY-GROUPS {
+                zxAnAccessSrvPrfGroup,
+                zxxAnAccessSrvPrfIfConfGroup
+            }
+        ::= { zxAnAccessSrvPrfCompliances 1 }
+       
+    zxAnAccessSrvPrfGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnAccessSrvPrfRowStatus
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing information of the access
+             service profile."
+        ::= { zxAnAccessSrvPrfGroups 1 }
+
+    zxxAnAccessSrvPrfIfConfGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnAccessSrvPrfIfConfPrf,
+            zxAnAccessSrvPrfIfConfRowStatus
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing the access service profile
+             information of the interface."
+        ::= { zxAnAccessSrvPrfGroups 2 }
+END

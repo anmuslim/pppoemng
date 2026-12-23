@@ -1,0 +1,572 @@
+ZTE-AN-SERVICE-PORT-PROFILE-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+         MODULE-IDENTITY             FROM SNMPv2-SMI
+         OBJECT-TYPE                 FROM SNMPv2-SMI
+         Integer32                   FROM SNMPv2-SMI
+         NOTIFICATION-TYPE           FROM SNMPv2-SMI
+         MODULE-COMPLIANCE           FROM SNMPv2-CONF
+         OBJECT-GROUP                FROM SNMPv2-CONF
+         NOTIFICATION-GROUP          FROM SNMPv2-CONF
+         RowStatus                   FROM SNMPv2-TC            
+         DisplayString               FROM SNMPv2-TC
+         TEXTUAL-CONVENTION          FROM SNMPv2-TC
+         ifIndex                     FROM IF-MIB
+         zxAnSubIfIndex              FROM ZTE-AN-IF-MIB
+         zxAnServiceProvision        FROM ZTE-AN-SMI;
+         
+    zxAnServicePortProfileMib MODULE-IDENTITY   
+        LAST-UPDATED    "201106241521Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "shenyuyang
+                         Mail: shen.yuyang@zte.com.cn
+                         Tel : +86-021-68897487"
+        DESCRIPTION     "This MIB defines managed objects of zte service profile configuration."
+        REVISION        "201106241521Z"
+        DESCRIPTION
+            "Initial version of this MIB module."        
+         ::= {zxAnServiceProvision 10}
+
+    zxAnSrvPortPrfGlobalObjects  OBJECT IDENTIFIER ::= { zxAnServicePortProfileMib 1 }
+    zxAnSrvPortPrfObjects        OBJECT IDENTIFIER ::= { zxAnServicePortProfileMib 2 }
+    zxAnSrvPortPrfNotifications  OBJECT IDENTIFIER ::= { zxAnServicePortProfileMib 3 }
+
+--------------------------------------------------------------------------------
+-- 1.profile global objects
+--------------------------------------------------------------------------------
+    zxAnSrvPortPrfRenameObjects    OBJECT IDENTIFIER ::= { zxAnSrvPortPrfGlobalObjects 1 }
+    
+    zxAnSrvPortPrfType  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            unicast(1),    
+            iptv(2),
+            security(3)                                      
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+           "A service port profile type.
+           
+            The multi-variables binding rule should be complied with 
+            when a manager change profile name. According to this rule, 
+            all the related mib variables must be included in one SNMP 
+            set operation. 
+                   
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP
+            set operation. Optional variables may be included in one 
+            SNMP set operation with the mandatory variables, but must 
+            not be used alone. 
+            
+            To change profile name, the mandatory and optional variables 
+            are as follows:
+            mandatoty: zxAnSrvPortPrfType, 
+                       zxAnSrvPortPrfOldName,
+                       zxAnSrvPortPrfNewName
+
+            optional : none"
+        ::={zxAnSrvPortPrfRenameObjects 1} 
+        
+    zxAnSrvPortPrfOldName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+           "A service port profile old name.
+           
+            This variable must comply with the multi-variables binding 
+            rule described in zxAnSrvPortPrfType."
+        ::={zxAnSrvPortPrfRenameObjects 2}
+        
+    zxAnSrvPortPrfNewName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+           "A service port profile new name.
+           
+            This variable must comply with the multi-variables binding 
+            rule described in zxAnSrvPortPrfType."
+        ::={zxAnSrvPortPrfRenameObjects 3}
+  
+--------------------------------------------------------------------------------
+-- 2.unicast service profile Table
+--------------------------------------------------------------------------------
+    zxAnSrvPortUnicastPrfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnSrvPortUnicastPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "This table contains information of the service port unicast
+             profile configuration. One entry in this table reflects a
+             profile defined by a manager which can be used to
+             configure the service port.
+             
+             When a manager wants to set the allowed ethernet type with an
+             user define ethernet type, it must comply with the multi-variables 
+             usage rule that all the mib variables related to the fuction must 
+             be in one snmp set operation, the variables are all mandatory.
+             
+             - mandatoty: 
+            zxAnSrvPortUCastAllowedEthType, 
+            zxAnSrvPortUCastUserDefEthType."
+        ::= { zxAnSrvPortPrfObjects 2 }
+
+    zxAnSrvPortUnicastPrfEntry OBJECT-TYPE
+        SYNTAX      ZxAnSrvPortUnicastPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "An entry in zxAnSrvPortUnicastPrfTable."
+        INDEX       {zxAnSrvPortUCastPrfName}
+        ::= { zxAnSrvPortUnicastPrfTable 1 }
+    
+    ZxAnSrvPortUnicastPrfEntry ::= SEQUENCE {
+        zxAnSrvPortUCastPrfName            DisplayString,
+        zxAnSrvPortUCastAllowedEthType     INTEGER,
+        zxAnSrvPortUCastUserDefEthType     DisplayString,
+        zxAnSrvPortUCastSecurityPrf        DisplayString,
+        zxAnSrvPortUCastPrfAdminStatus     INTEGER,
+        zxAnSrvPortUCastRowStatus          RowStatus
+    }
+
+    zxAnSrvPortUCastPrfName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+           "An unicast service profile name."
+        ::={zxAnSrvPortUnicastPrfEntry 1}
+   
+    zxAnSrvPortUCastAllowedEthType  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            allEthType(1),
+            pppoe(2),
+            ipoe(3),
+            userDefined(4)                             
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+           "specify the user side of ethernet packet type allows,'1' indicates all type allows,
+           '2' indicates pppoe,'3' indicates ipoe,'4' indicates user define ethernet type."
+        DEFVAL      { allEthType }          
+        ::={zxAnSrvPortUnicastPrfEntry 2}   
+     
+     zxAnSrvPortUCastUserDefEthType  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE (0..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+           "user define ethernet type, supports up for four user define ethernet type,
+            use a comma as a separator, for example 0x8863,0x8864.
+           
+            To set this variable, a manager must comply with the multi-variables
+            usage rules in zxAnSrvPortUCastAllowedEthType description."
+        ::={zxAnSrvPortUnicastPrfEntry 3}   
+              
+     zxAnSrvPortUCastSecurityPrf  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Configure security profile.
+             Size of the attribute is zero meas not configured."
+        ::={zxAnSrvPortUnicastPrfEntry 4}
+        
+     zxAnSrvPortUCastPrfAdminStatus  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            active(1),    
+            inactive(2)                                      
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Configure the profile administrative status."
+        DEFVAL      { active }
+        ::={zxAnSrvPortUnicastPrfEntry 5}      
+        
+     zxAnSrvPortUCastRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            The state of this conceptual row only support 
+            'not exist' and  'active'.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+            
+            To create a row in this table, a manager must
+            set this object to createAndGo(4), and must comply 
+            with the multi-variables usage rules in zxAnSrvPortUnicastPrfEntry
+            description.
+    
+            To delete a row in this table, a manager must
+            set this object to destroy(6). 
+             
+            To query this object, always return 1. "
+        ::={zxAnSrvPortUnicastPrfEntry 50}
+        
+--------------------------------------------------------------------------------
+-- 3.iptv service profile Table
+--------------------------------------------------------------------------------
+    zxAnSrvPortIptvPrfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnSrvPortIptvPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "This table contains information of the service port iptv
+             profile configuration. One entry in this table reflects a
+             profile defined by a manager which can be used to
+             configure the service port.
+             
+             When a manager wants to set the allowed ethernet type with an
+             user define ethernet type, it must comply with the multi-variables 
+             usage rule that all the mib variables related to the fuction must 
+             be in one snmp set operation, the variables are all mandatory.
+             
+             - mandatoty: 
+            zxAnSrvPortIptvAllowedEthType, 
+            zxAnSrvPortIptvUserDefEthType."
+        ::= { zxAnSrvPortPrfObjects 3 }
+        
+    zxAnSrvPortIptvPrfEntry OBJECT-TYPE
+        SYNTAX      ZxAnSrvPortIptvPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "An entry in zxAnSrvPortIptvPrfTable."
+        INDEX       {zxAnSrvPortIptvPrfName}
+        ::= { zxAnSrvPortIptvPrfTable 1 }
+    
+    ZxAnSrvPortIptvPrfEntry ::= SEQUENCE {
+        zxAnSrvPortIptvPrfName            DisplayString,
+        zxAnSrvPortIptvAllowedEthType     INTEGER,
+        zxAnSrvPortIptvUserDefEthType     DisplayString,
+        zxAnSrvPortIptvSecurityPrf        DisplayString,
+        zxAnSrvPortIptvMVid               Integer32,
+        zxAnSrvPortIptvPrfAdminStatus     INTEGER,
+        zxAnSrvPortIptvRowStatus          RowStatus
+    }
+    
+    zxAnSrvPortIptvPrfName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+           "An iptv service profile name."
+        ::={zxAnSrvPortIptvPrfEntry 1}
+   
+    zxAnSrvPortIptvAllowedEthType  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            allEthType(1),
+            pppoe(2),
+            ipoe(3),
+            userDefined(4)                             
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+           "specify the user side of ethernet packet type allows,'1' indicates all type allows,
+           '2' indicates pppoe,'3' indicates ipoe,'4' indicates user define ethernet type."
+        DEFVAL      { allEthType }          
+        ::={zxAnSrvPortIptvPrfEntry 2}   
+     
+     zxAnSrvPortIptvUserDefEthType  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE (0..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+           "user define ethernet type, supports up for four user define ethernet type,
+            use a comma as a separator, for example 0x8863,0x8864.
+           
+            To set this variable, a manager must comply with the multi-variables
+            usage rules in zxAnSrvPortIptvAllowedEthType description."
+        ::={zxAnSrvPortIptvPrfEntry 3}   
+
+     zxAnSrvPortIptvSecurityPrf  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Configure security profile.
+             Size of the attribute is zero meas not configured."
+        ::={zxAnSrvPortIptvPrfEntry 4}
+        
+     zxAnSrvPortIptvMVid  OBJECT-TYPE
+        SYNTAX      Integer32(0..4094)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+           "1 to 4094 is a Multicast vlan id, and 0 means multicast vlan is not config."
+        ::={zxAnSrvPortIptvPrfEntry 5} 
+        
+     zxAnSrvPortIptvPrfAdminStatus  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            active(1),    
+            inactive(2)                                      
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Configure the profile administrative status."
+        DEFVAL      { active }
+        ::={zxAnSrvPortIptvPrfEntry 6}
+                 
+     zxAnSrvPortIptvRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            The state of this conceptual row only support 
+            'not exist' and  'active'.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+            
+            To create a row in this table, a manager must
+            set this object to createAndGo(4), and must comply 
+            with the multi-variables usage rules in zxAnSrvPortIptvPrfEntry
+            description.
+    
+            To delete a row in this table, a manager must
+            set this object to destroy(6). 
+             
+            To query this object, always return 1. "
+        ::={zxAnSrvPortIptvPrfEntry 50}
+        
+--------------------------------------------------------------------------------
+-- 4.security service profile Table
+--------------------------------------------------------------------------------
+    zxAnSrvPortSecurityPrfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnSrvPortSecurityPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "This table contains information of the service port security
+             profile configuration. One entry in this table reflects a
+             profile defined by a manager which can be used to
+             configure the service port."
+        ::= { zxAnSrvPortPrfObjects 4 }
+        
+    zxAnSrvPortSecurityPrfEntry OBJECT-TYPE
+        SYNTAX      ZxAnSrvPortSecurityPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "An entry in zxAnSrvPortIptvPrfTable."
+        INDEX       {zxAnSrvPortSecPrfName}
+        ::= { zxAnSrvPortSecurityPrfTable 1 }
+    
+    ZxAnSrvPortSecurityPrfEntry ::= SEQUENCE {
+        zxAnSrvPortSecPrfName           DisplayString,
+        zxAnSrvPortSecPortIdFormat      INTEGER,
+        zxAnSrvPortSecDhcpV4L2RAEnable  INTEGER,
+        zxAnSrvPortSecDhcpV6L2RAEnable  INTEGER,
+        zxAnSrvPortSecNdpLioEnable      INTEGER,
+        zxAnSrvPortSecPppoeIAEnable     INTEGER,
+        zxAnSrvPortSecPrfAdminStatus    INTEGER,
+        zxAnSrvPortSecRowStatus         RowStatus
+    }
+    
+    zxAnSrvPortSecPrfName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+           "A security service profile name."
+        ::={zxAnSrvPortSecurityPrfEntry 1}
+   
+    zxAnSrvPortSecPortIdFormat  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {   
+            chinaTel(1),
+            dslForum(2),
+            chinaNet(3),
+            turkeyTel(4), 
+            koreaTel(5),
+            telecomItalia(6),
+            singTel(7),
+            flexibleSyntax(8),
+            franceTel(9),
+            deutscheTel(10)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+           "Format of port identification."
+        DEFVAL      { chinaTel }          
+        ::={zxAnSrvPortSecurityPrfEntry 2}   
+        
+    zxAnSrvPortSecDhcpV4L2RAEnable  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),    
+            disabled(2)                                      
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+           "enabled = 1, disabled = 2."
+        DEFVAL      { disabled }          
+        ::={zxAnSrvPortSecurityPrfEntry 3}
+        
+    zxAnSrvPortSecDhcpV6L2RAEnable  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),    
+            disabled(2)                                      
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+           "enabled = 1, disabled = 2."
+        DEFVAL      { disabled }          
+        ::={zxAnSrvPortSecurityPrfEntry 4}
+        
+    zxAnSrvPortSecNdpLioEnable  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),    
+            disabled(2)                                      
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+           "enabled = 1, disabled = 2."
+        DEFVAL      { disabled }          
+        ::={zxAnSrvPortSecurityPrfEntry 5} 
+        
+    zxAnSrvPortSecPppoeIAEnable  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),    
+            disabled(2)                                      
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+           "enabled = 1, disabled = 2."
+        DEFVAL      { disabled }          
+        ::={zxAnSrvPortSecurityPrfEntry 6}
+    
+    zxAnSrvPortSecPrfAdminStatus  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            active(1),    
+            inactive(2)                                      
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Configure the profile administrative status."
+        DEFVAL      { active }
+        ::={zxAnSrvPortSecurityPrfEntry 7}
+            
+    zxAnSrvPortSecRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            The state of this conceptual row only support 
+            'not exist' and  'active'.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+            
+            To create a row in this table, a manager must
+            set this object to createAndGo(4), and must comply 
+            with the multi-variables usage rules in zxAnSrvPortSecurityPrfEntry
+            description.
+    
+            To delete a row in this table, a manager must
+            set this object to destroy(6). 
+             
+            To query this object, always return 1. "
+        ::={zxAnSrvPortSecurityPrfEntry 50} 
+
+--------------------------------------------------------------------------------
+-- 5.Notificaion 
+--------------------------------------------------------------------------------
+     zxAnSrvPortPrfOperTraps      OBJECT IDENTIFIER ::= { zxAnSrvPortPrfNotifications 1 }
+        
+--------------------------------------------------------------------------------
+-- 6.Conformance 
+--------------------------------------------------------------------------------
+     zxAnSrvPortPrfConformance         OBJECT IDENTIFIER ::= { zxAnServicePortProfileMib 4 }
+     
+     zxAnSrvPortPrfMIBCompliances      OBJECT IDENTIFIER ::= { zxAnSrvPortPrfConformance 1}
+     zxAnSrvPortPrfMIBGroups           OBJECT IDENTIFIER ::= { zxAnSrvPortPrfConformance 2}
+   
+     zxAnSrvPortPrfMIBCompliance       MODULE-COMPLIANCE
+        STATUS      current
+        DESCRIPTION
+        "Describes the requirements for full conformance with the zte motsi
+        MIB"
+        MODULE -- this module
+        MANDATORY-GROUPS                 {zxAnSrvPortPrfGroup,
+                                          zxAnSrvPortUnicastPrfGroup,
+                                          zxAnSrvPortIptvPrfGroup}
+                                          
+        GROUP         zxAnSrvPortSecurityPrfGroup
+        DESCRIPTION
+        "The security profile group is optional."                                  
+        
+   ::= { zxAnSrvPortPrfMIBCompliances 1 }
+
+   zxAnSrvPortPrfGroup     OBJECT-GROUP
+        OBJECTS          { zxAnSrvPortPrfType            ,
+                           zxAnSrvPortPrfOldName         ,
+                           zxAnSrvPortPrfNewName         }
+        STATUS      current
+        DESCRIPTION
+        "Defines the objects that change profile name."
+   ::= {zxAnSrvPortPrfMIBGroups 1 }
+   
+   zxAnSrvPortUnicastPrfGroup     OBJECT-GROUP
+        OBJECTS          { zxAnSrvPortUCastAllowedEthType     ,
+                           zxAnSrvPortUCastUserDefEthType     ,
+                           zxAnSrvPortUCastPrfAdminStatus     ,
+                           zxAnSrvPortUCastRowStatus          }
+        STATUS      current
+        DESCRIPTION
+        "Defines the objects that describe the unicast profile."
+   ::= {zxAnSrvPortPrfMIBGroups 2 }
+   
+   zxAnSrvPortIptvPrfGroup     OBJECT-GROUP
+        OBJECTS          { zxAnSrvPortIptvAllowedEthType     ,
+                           zxAnSrvPortIptvUserDefEthType     ,
+                           zxAnSrvPortIptvMVid               ,
+                           zxAnSrvPortIptvPrfAdminStatus     ,
+                           zxAnSrvPortIptvRowStatus          }
+       STATUS      current
+           DESCRIPTION
+           "Defines the objects that describe the iptv profile."
+   ::=    {zxAnSrvPortPrfMIBGroups 3 }
+   
+   zxAnSrvPortSecurityPrfGroup     OBJECT-GROUP
+        OBJECTS          { zxAnSrvPortUCastSecurityPrf     ,
+                           zxAnSrvPortIptvSecurityPrf      ,
+                           zxAnSrvPortSecPortIdFormat      ,
+                           zxAnSrvPortSecDhcpV4L2RAEnable  ,
+                           zxAnSrvPortSecDhcpV6L2RAEnable  ,
+                           zxAnSrvPortSecNdpLioEnable      ,
+                           zxAnSrvPortSecPppoeIAEnable     ,
+                           zxAnSrvPortSecPrfAdminStatus    ,
+                           zxAnSrvPortSecRowStatus         }
+        STATUS      current
+        DESCRIPTION
+        "Defines the objects that describe the security profile."
+   ::= {zxAnSrvPortPrfMIBGroups 4 }
+
+END       
+          
+          
+          
+          

@@ -1,0 +1,460 @@
+ZTE-AN-OSPF-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+    MODULE-IDENTITY,OBJECT-TYPE,enterprises,
+    Unsigned32,IpAddress,NOTIFICATION-TYPE   FROM SNMPv2-SMI
+    TEXTUAL-CONVENTION,TruthValue,RowStatus  FROM SNMPv2-TC
+    OBJECT-GROUP,MODULE-COMPLIANCE           FROM SNMPv2-CONF
+    BigMetric                                FROM OSPF-MIB
+    zxAnLayer3                               FROM ZTE-AN-SMI;
+
+  zxAnOspfMib MODULE-IDENTITY
+    LAST-UPDATED "201203080000Z"  -- Mar 08, 2012
+    ORGANIZATION "ZTE Corporation"
+    CONTACT-INFO
+        "Cheng Mingtao    ZTE Corporation
+         Mail: cheng.mingtao@zte.com.cn
+         Tel : +86-021-68897223"
+
+    DESCRIPTION
+        "Ospf configuration MIB"
+
+    REVISION "201203080000Z"  -- Mar 08, 2012
+    DESCRIPTION
+        "Initial version of this MIB module."
+    ::= { zxAnLayer3 40 }
+
+-------------------------------------------------------------------------------
+-- Groups in the ZTE-AN-OSPF-MIB MIB Module
+-------------------------------------------------------------------------------
+    zxAnOspfObjects                 OBJECT IDENTIFIER ::= { zxAnOspfMib 2 }
+    zxAnOspfNotifications           OBJECT IDENTIFIER ::= { zxAnOspfMib 3 }
+    zxAnOspfConformance             OBJECT IDENTIFIER ::= { zxAnOspfMib 4 }
+  
+    zxAnOspfInstanceObjects             
+        OBJECT IDENTIFIER ::= { zxAnOspfObjects 1 }
+    zxAnOspfNetworkObjects               
+        OBJECT IDENTIFIER ::= { zxAnOspfObjects 2 }
+    zxAnOspfRedistributeObjects               
+        OBJECT IDENTIFIER ::= { zxAnOspfObjects 3 }
+        
+------------------------------------------------------------------------------
+-- 1.zxAn Ospf global objects
+------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------
+-- 2.zxAn OSPF instance query table
+------------------------------------------------------------------------------
+    zxAnOspfInstanceTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnOspfInstanceEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "This table specifies information for configuring
+              and monitoring OSPF instance."
+        ::= { zxAnOspfInstanceObjects 2 }
+
+    zxAnOspfInstanceEntry  OBJECT-TYPE
+        SYNTAX  ZxAnOspfInstanceEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "A row in this table represents a instance of OSPF.
+            It is indexed by zxAnOspfInstanceId"
+        INDEX  { zxAnOspfInstanceId }
+        ::= { zxAnOspfInstanceTable 1 }
+
+    ZxAnOspfInstanceEntry ::= SEQUENCE {
+        zxAnOspfInstanceId          Unsigned32,
+        zxAnOspfInstDefaultMetric   BigMetric,
+        zxAnOspfInstBfdSupport      TruthValue,
+        zxAnOspfInstRestart         INTEGER,
+        zxAnOspfInstRedistribute    INTEGER,
+        zxAnOspfInstanceRowStatus   RowStatus
+        }  
+    
+    zxAnOspfInstanceId  OBJECT-TYPE
+        SYNTAX   Unsigned32 (1..65535)
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "The OSPF process ID."
+        ::= { zxAnOspfInstanceEntry 1 }
+    
+    zxAnOspfInstDefaultMetric  OBJECT-TYPE
+        SYNTAX   BigMetric
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The default metric of routing protocol redistributed into this 
+            OSPF instance except BGP and OSPF.
+
+            The routing protocol type is described by 
+            zxAnOspfRedistributeProtoType."
+        DEFVAL { 20 }
+        ::= { zxAnOspfInstanceEntry 2 }
+    
+    zxAnOspfInstBfdSupport  OBJECT-TYPE
+        SYNTAX   TruthValue
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The router's support for BFD detection."
+        DEFVAL { false }
+        ::= { zxAnOspfInstanceEntry 3 }
+        
+    zxAnOspfInstRestart  OBJECT-TYPE
+        SYNTAX   INTEGER{
+                       restart (1)
+                       }
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The value 'restart' cause the OSPF instance restart.
+            
+            This object is a administrative operation ,effecting OSPF only for 
+            one time.
+            
+            Read the object always return 1"
+        ::= { zxAnOspfInstanceEntry 4 }
+        
+    zxAnOspfInstRedistribute  OBJECT-TYPE
+        SYNTAX   INTEGER{
+                       redistribute (1)
+                       }
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The value 'redistribute' cause redistribution of external routes.
+            
+            This object is a administrative operation ,effecting OSPF only for 
+            one time.
+            
+            Read the object always return 1"
+        ::= { zxAnOspfInstanceEntry 5 }
+            
+    zxAnOspfInstanceRowStatus  OBJECT-TYPE
+        SYNTAX   RowStatus 
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+           "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAnOspfInstanceEntry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns 1. "
+        ::= { zxAnOspfInstanceEntry 50 }
+    
+------------------------------------------------------------------------------
+-- 3.zxAn OSPF interface query table
+------------------------------------------------------------------------------
+    zxAnOspfNetworkTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnOspfNetworkEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "This table specifies information for configuring and monitoring
+            OSPF interface."
+        ::= { zxAnOspfNetworkObjects 2 }
+
+    zxAnOspfNetworkEntry  OBJECT-TYPE
+        SYNTAX  ZxAnOspfNetworkEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "A row in this table represents one interface of OSPF."
+        INDEX  { 
+             zxAnOspfInstanceId,
+             zxAnOspfNetworkAddress,
+             zxAnOspfWildMask,
+             zxAnOspfAreaId
+             }
+        ::= { zxAnOspfNetworkTable 1 }
+
+    ZxAnOspfNetworkEntry ::= SEQUENCE {
+        zxAnOspfNetworkAddress      IpAddress,
+        zxAnOspfWildMask            IpAddress,
+        zxAnOspfAreaId              IpAddress,
+        zxAnOspfNetworkRowStatus    RowStatus
+        }  
+    
+    zxAnOspfNetworkAddress  OBJECT-TYPE
+        SYNTAX   IpAddress
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "The network IP address of OSPF interface."
+        ::= { zxAnOspfNetworkEntry 1 }
+    
+    zxAnOspfWildMask  OBJECT-TYPE
+        SYNTAX   IpAddress
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "The wild mask of the network number."
+        ::= { zxAnOspfNetworkEntry 2 }
+    
+    zxAnOspfAreaId  OBJECT-TYPE
+        SYNTAX   IpAddress
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "The area to which the interface connects."
+        ::= { zxAnOspfNetworkEntry 3 }
+            
+    zxAnOspfNetworkRowStatus  OBJECT-TYPE
+        SYNTAX   RowStatus 
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+           "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAnOspfNetworkEntry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns 1. "
+        ::= { zxAnOspfNetworkEntry 50 }
+    
+------------------------------------------------------------------------------
+-- 4.zxAn OSPF redistribute information query table
+------------------------------------------------------------------------------
+    zxAnOspfRedistributeTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnOspfRedistributeEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "This table specifies redistribute information from another routing
+            protocol."
+        ::= { zxAnOspfRedistributeObjects 2 }
+
+    zxAnOspfRedistributeEntry  OBJECT-TYPE
+        SYNTAX  ZxAnOspfRedistributeEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "A row in this table represents another routing protocol 
+            redistributed into OSPF."
+        INDEX  { 
+             zxAnOspfInstanceId,
+             zxAnOspfRedistributeProtoType
+             }
+        ::= { zxAnOspfRedistributeTable 1 }
+
+    ZxAnOspfRedistributeEntry ::= SEQUENCE {
+        zxAnOspfRedistributeProtoType    INTEGER,
+        zxAnOspfRedistributeTag          Unsigned32,
+        zxAnOspfRedistributeMetric       BigMetric,
+        zxAnOspfRedistributeMetricType   INTEGER,
+        zxAnOspfRedistributeInstanceId   Unsigned32,
+        zxAnOspfRedistributeRowStatus    RowStatus
+        }  
+    
+    zxAnOspfRedistributeProtoType  OBJECT-TYPE
+        SYNTAX   INTEGER{
+                       connected (1),
+                       static (2),
+                       rip (3),
+                       bgpExt (4),
+                       bgpInt (5), 
+                       isIs1 (6),
+                       isIs2 (7),
+                       ospf (8),
+                       isIs1And2 (9)
+                       }
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "The type of the routing protocol.
+            
+            The multi-variables binding rule should be complied with when
+            set this object.
+
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used 
+            alone.
+
+            To set this object, there are several cases. The mandatory and
+            optional variables are different in each case.
+
+            Case 1: zxAnOspfRedistributeProtoType is ospf:
+                 mandatoty: zxAnOspfRedistributeInstanceId,
+                            zxAnOspfRedistributeRowStatus
+                 optional : zxAnOspfRedistributeTag,zxAnOspfRedistributeMetric,
+                            zxAnOspfRedistributeMetricType
+
+            Case 2: zxAnOspfRedistributeProtoType is others:
+                 mandatoty: zxAnOspfRedistributeRowStatus
+                 optional : zxAnOspfRedistributeTag,zxAnOspfRedistributeMetric,
+                            zxAnOspfRedistributeMetricType
+            "
+        ::= { zxAnOspfRedistributeEntry 1 }
+    
+    zxAnOspfRedistributeTag  OBJECT-TYPE
+        SYNTAX   Unsigned32 (0..4294967295)
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The external route tag redistributed into the OSPF Autonomous 
+            System.
+
+            The default value is variable according to the routing protocol,
+            read the object return 3 when not configured."
+        ::= { zxAnOspfRedistributeEntry 2 }
+    
+    zxAnOspfRedistributeMetric  OBJECT-TYPE
+        SYNTAX   BigMetric
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The metric value redistributed into the OSPF Autonomous System.
+            By default, this equals the system metric.
+            
+            Default value is 1 when the routing protocol is BGP,others is 20"
+        ::= { zxAnOspfRedistributeEntry 3 }
+    
+    zxAnOspfRedistributeMetricType  OBJECT-TYPE
+        SYNTAX   INTEGER{
+                       comparable (1),   -- OSPF external type 1
+                       nonComparable (2) -- OSPF external type 2
+                       }
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "This variable displays the type of metric advertised as a route."
+        DEFVAL { nonComparable }
+        ::= { zxAnOspfRedistributeEntry 4 }
+        
+    zxAnOspfRedistributeInstanceId  OBJECT-TYPE
+        SYNTAX   Unsigned32 (0..65535)
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The route in the OSPF process is redistributed.
+            
+            This variable must comply with the multi-variables binding 
+            rule described in zxAnOspfRedistributeProtoType,
+            and range from 1 to 65535.
+            
+            Read this object return 0 when the zxAnOspfRedistributeProtoType is 
+            not OSPF"
+        ::= { zxAnOspfRedistributeEntry 5 }
+            
+    zxAnOspfRedistributeRowStatus  OBJECT-TYPE
+        SYNTAX   RowStatus 
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+           "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAnOspfRedistributeEntry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns 1. "
+        ::= { zxAnOspfRedistributeEntry 50 }
+
+    zxAnOspfNbrDownAlm  NOTIFICATION-TYPE
+        OBJECTS {
+            ospfRouterId,
+            ospfNbrRtrId,
+            ospfNbrState
+        }
+        STATUS             current
+        DESCRIPTION
+            "zxAnOspfNbrDownAlm will be sent when the state of a
+             non-virtual OSPF neighbor is down."
+        ::= { zxAnOspfNotifications 1 }
+
+    zxAnOspfNbrDownClr NOTIFICATION-TYPE
+        OBJECTS {
+            ospfRouterId,
+            ospfNbrRtrId,
+            ospfNbrState
+        }
+        STATUS             current
+        DESCRIPTION
+            "zxAnOspfNbrDownClr will be sent when
+             zxAnOspfNbrDownAlm is cleared."
+        ::= { zxAnOspfNotifications 2 }
+
+--  conformance 
+    zxAnOspfCompliances
+               OBJECT IDENTIFIER ::= { zxAnOspfConformance 1 }
+    zxAnOspfGroups  
+               OBJECT IDENTIFIER ::= { zxAnOspfConformance 2 }
+               
+-- compliance statements
+    zxAnOspfBasicCompliances MODULE-COMPLIANCE
+        STATUS      current
+        DESCRIPTION
+               "The compliance statement for implementing OSPF MIB."
+        MODULE  -- this module
+        MANDATORY-GROUPS { 
+                            zxAnOspfInstanceGroup,
+                            zxAnOspfNetworkGroup,
+                            zxAnOspfRedistributeGroup
+                         }
+        ::= { zxAnOspfCompliances 1 }   
+        
+    zxAnOspfInstanceGroup OBJECT-GROUP
+        OBJECTS {
+                    zxAnOspfInstDefaultMetric,
+                    zxAnOspfInstBfdSupport,
+                    zxAnOspfInstRestart,
+                    zxAnOspfInstRedistribute,
+                    zxAnOspfInstanceRowStatus
+         }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure the OSPF 
+            instance"
+        ::= { zxAnOspfGroups 1 }
+        
+    zxAnOspfNetworkGroup OBJECT-GROUP
+        OBJECTS { 
+                    zxAnOspfNetworkRowStatus
+         }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure the network 
+            interface of OSPF"
+        ::= { zxAnOspfGroups 2 }
+    
+  zxAnOspfRedistributeGroup OBJECT-GROUP
+        OBJECTS {
+                    zxAnOspfRedistributeTag,
+                    zxAnOspfRedistributeMetric,
+                    zxAnOspfRedistributeMetricType,
+                    zxAnOspfRedistributeInstanceId,
+                    zxAnOspfRedistributeRowStatus
+         }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure the 
+            redistributed protocol"
+        ::= { zxAnOspfGroups 3 }
+
+END

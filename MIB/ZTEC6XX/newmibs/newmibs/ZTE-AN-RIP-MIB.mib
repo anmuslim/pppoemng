@@ -1,0 +1,374 @@
+ZTE-AN-RIP-MIB DEFINITIONS ::= BEGIN
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE, enterprises, Integer32,
+        TimeTicks
+                                                           FROM SNMPv2-SMI
+        TEXTUAL-CONVENTION, RowStatus                      FROM SNMPv2-TC
+        InetAddressType, InetAddress, InetAddressPrefixLength        
+                                                           FROM INET-ADDRESS-MIB
+        zxAnLayer3                                         FROM ZTE-AN-SMI;
+        
+    zxAnRipMib MODULE-IDENTITY
+        LAST-UPDATED   "201307020000Z"
+        ORGANIZATION   "ZTE Corporation"
+        CONTACT-INFO   "Wang YaNan      ZTE Corporation
+                        Mail: wang.yanan@zte.com.cn
+                        Tel : +86-21-68897224"
+        DESCRIPTION    "This MIB contains managed object definitions for RIP 
+                        management."
+        REVISION       "201307020000Z"
+        DESCRIPTION    "The initial revision of this MIB module."
+        ::= { zxAnLayer3 52}
+    
+    zxAnRipGlobalObjects                   OBJECT IDENTIFIER ::= { zxAnRipMib 1}
+    zxAnRipObjects                         OBJECT IDENTIFIER ::= { zxAnRipMib 2}
+
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. RIP Global Objects
+-- 2. RIP Redistribution Objects
+-- 2.1 RIP Redistribution Table
+-- 3. RIP Network Objects
+-- 3.1 RIP Network Table
+-- 4. RIP Route Advertisement Objects
+-- 4.1 RIP Route Advertisement Table
+-------------------------------------------------------------------------------- 
+  
+--------------------------------------------------------------------------------
+-- 1. RIP Global Objects
+--------------------------------------------------------------------------------
+
+    zxAnRipEnable OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable RIP."
+        DEFVAL  { disabled }
+        ::= { zxAnRipGlobalObjects 1 } 
+
+    zxAnRipVersion OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            v1(1),
+            v2(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "RIP protocol version."
+        DEFVAL  { v2 }
+        ::= { zxAnRipGlobalObjects 2 }
+    
+    zxAnRipAutoSummarySubnetRouteEn OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }   
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable RIP summarizing subnet routes automatically.
+            
+             Route summarization reduces the amount of routing information in 
+             the routing tables.
+             
+             enabled(1) - automatic summarization of subnet routes into 
+                          network-level routes.
+             disabled(2) - disable this function and send subprefix routing 
+                           information across classful network boundaries."
+       DEFVAL  { enabled }
+       ::= { zxAnRipGlobalObjects 3 }
+
+--------------------------------------------------------------------------------
+-- 2. RIP Redistribution Objects
+--------------------------------------------------------------------------------
+    
+    zxAnRipRedistributionObjects      OBJECT IDENTIFIER ::= { zxAnRipObjects 1 }
+
+--------------------------------------------------------------------------------
+-- 2.1 RIP Redistribution Table
+--------------------------------------------------------------------------------
+
+    zxAnRipRedistributionTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnRipRedistributionEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "RIP redistribution table."
+        ::= { zxAnRipRedistributionObjects 2 }
+
+    zxAnRipRedistributionEntry   OBJECT-TYPE
+        SYNTAX      ZxAnRipRedistributionEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry of zxAnRipRedistributionTable."
+        INDEX
+        {
+            zxAnRipRedistributionType
+        }
+        ::= { zxAnRipRedistributionTable 1 }
+    
+    ZxAnRipRedistributionEntry ::= SEQUENCE {
+        zxAnRipRedistributionType       INTEGER,
+        zxAnRipRedistributionMetric     Integer32,
+        zxAnRipRedistributionRowStatus  RowStatus
+        }
+    
+    zxAnRipRedistributionType    OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            connectedRoute(1),
+            staticRoute(2),
+            ospfInternalRoute(3),
+            ospfExternalRoute(4),
+            bgpInternalRoute(5),
+            bgpExternalRoute(6),
+            isisLevel1(7),
+            isisLevel2(8),
+            isisLevel1AndLevel2(9)
+        }
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "RIP route redistribution type."
+        ::= {zxAnRipRedistributionEntry 1 }
+
+    zxAnRipRedistributionMetric    OBJECT-TYPE 
+        SYNTAX      Integer32(0..16|255)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "Redistributed route metric.
+        
+             Value 0 means the redistributed route is connected route.
+             Value 16 means the redistributed route is unreachable.
+             Value 255 means not configured."
+        ::= { zxAnRipRedistributionEntry 2 }
+
+    zxAnRipRedistributionRowStatus    OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnRipRedistributionEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnRipRedistributionEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 3. RIP Network Objects
+--------------------------------------------------------------------------------
+    
+    zxAnRipNetworkObjects             OBJECT IDENTIFIER ::= { zxAnRipObjects 2 }
+
+--------------------------------------------------------------------------------
+-- 3.1 RIP Network Table
+--------------------------------------------------------------------------------
+
+    zxAnRipNetworkTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnRipNetworkEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "RIP network table."
+        ::= { zxAnRipNetworkObjects 2 }
+
+    zxAnRipNetworkEntry   OBJECT-TYPE
+        SYNTAX      ZxAnRipNetworkEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "An entry of zxAnRipNetworkTable."
+        INDEX   
+        {   
+            zxAnRipNetworkIpAddrType,
+            zxAnRipNetworkIpAddr
+        }
+        ::= { zxAnRipNetworkTable 1 }
+
+    ZxAnRipNetworkEntry ::= SEQUENCE {
+        zxAnRipNetworkIpAddrType        InetAddressType,
+        zxAnRipNetworkIpAddr            InetAddress,
+        zxAnRipNetworkIpPfxLen          InetAddressPrefixLength,  
+        zxAnRipNetworkRowStatus         RowStatus
+        }
+    
+    zxAnRipNetworkIpAddrType    OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "IP address type."
+        ::= { zxAnRipNetworkEntry 1 }
+
+    zxAnRipNetworkIpAddr    OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "IP address."
+        ::= { zxAnRipNetworkEntry 2 }
+
+    zxAnRipNetworkIpPfxLen    OBJECT-TYPE
+        SYNTAX      InetAddressPrefixLength
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "IP address prefix length."
+        ::= { zxAnRipNetworkEntry 3 }
+
+    zxAnRipNetworkRowStatus    OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnRipNetworkEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnRipNetworkEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 4. RIP Route Advertisement Objects
+--------------------------------------------------------------------------------
+
+    zxAnRipAdvertiseRouteObjects      OBJECT IDENTIFIER ::= { zxAnRipObjects 3 }
+
+--------------------------------------------------------------------------------
+-- 4.1 RIP Route Advertisement Table
+--------------------------------------------------------------------------------
+
+    zxAnRipAdvertiseRouteTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnRipAdvertiseRouteEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "RIP route advertisement table."
+        ::= { zxAnRipAdvertiseRouteObjects 2 }
+
+    zxAnRipAdvertiseRouteEntry   OBJECT-TYPE
+        SYNTAX      ZxAnRipAdvertiseRouteEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "An entry of zxAnRipAdvertiseRouteTable."
+        INDEX
+        {
+            znAnRipAdvtsRouteIpAddrType,
+            zxAnRipAdvtsRouteIpAddrPfx,
+            zxAnRipAdvtsRouteIpAddrPfxLen
+        }
+        ::= { zxAnRipAdvertiseRouteTable 1 }
+
+    ZxAnRipAdvertiseRouteEntry ::= SEQUENCE {
+        znAnRipAdvtsRouteIpAddrType      InetAddressType,
+        zxAnRipAdvtsRouteIpAddrPfx       InetAddress,
+        zxAnRipAdvtsRouteIpAddrPfxLen    InetAddressPrefixLength,
+        zxAnRipAdvtsRouteMetric          Integer32,
+        zxAnRipAdvtsRoutePreference      Integer32,
+        zxAnRipAdvtsRouteStatus          INTEGER,
+        zxAnRipAdvtsRouteSourceIpAddr    InetAddress,
+        zxAnRipAdvtsRouteLastUpdate      TimeTicks
+        }
+
+    znAnRipAdvtsRouteIpAddrType    OBJECT-TYPE 
+        SYNTAX      InetAddressType
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "IP address type."
+        ::= { zxAnRipAdvertiseRouteEntry 1 }
+
+    zxAnRipAdvtsRouteIpAddrPfx    OBJECT-TYPE 
+        SYNTAX      InetAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "IP address prefix."
+        ::= { zxAnRipAdvertiseRouteEntry 2 }
+
+    zxAnRipAdvtsRouteIpAddrPfxLen    OBJECT-TYPE 
+        SYNTAX      InetAddressPrefixLength
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "IP address prefix length."
+        ::= { zxAnRipAdvertiseRouteEntry 3 }
+
+    zxAnRipAdvtsRouteMetric    OBJECT-TYPE 
+        SYNTAX      Integer32(0..16)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION     
+            "Advertised route metric.
+        
+             Value 0 means the advertised route is connected route.
+             Value 16 means the advertised route is unreachable."
+        ::= { zxAnRipAdvertiseRouteEntry 4 }
+    
+    zxAnRipAdvtsRoutePreference    OBJECT-TYPE 
+        SYNTAX      Integer32(0..255)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Route preference."
+        ::= { zxAnRipAdvertiseRouteEntry 5 }        
+
+    zxAnRipAdvtsRouteStatus    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {           
+            valid(1),
+            preferred(2),
+            validPreferred(3),
+            holdDown(4),
+            flush(5)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Advertised route status."
+        ::= { zxAnRipAdvertiseRouteEntry 6 }        
+
+    zxAnRipAdvtsRouteSourceIpAddr    OBJECT-TYPE 
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Advertised route source IP address."
+        ::= { zxAnRipAdvertiseRouteEntry 7 }
+
+    zxAnRipAdvtsRouteLastUpdate    OBJECT-TYPE
+        SYNTAX      TimeTicks
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The time since the advertised route was last updated."
+        ::= { zxAnRipAdvertiseRouteEntry 8 }
+         
+END

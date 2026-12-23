@@ -1,0 +1,90 @@
+ZTE-AN-L3-ARP-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY,Integer32,OBJECT-TYPE,
+        NOTIFICATION-TYPE, IpAddress
+                                                        FROM SNMPv2-SMI
+        zxAnLayer3                                      FROM ZTE-AN-SMI
+        ipNetToPhysicalPhysAddress                      FROM IP-MIB
+        zxAnL3IfMacAddress, zxAnL3IfIpCategory          FROM ZTE-AN-L3-IF-MIB;
+        
+    zxAnL3ArpMib    MODULE-IDENTITY
+        LAST-UPDATED   "201401200900Z"
+        ORGANIZATION   "ZTE Corporation"
+        CONTACT-INFO   "Wang Rui
+                        Mail: wang.rui82@zte.com.cn
+                        Tel : 021-68896470"
+        DESCRIPTION    "This MIB defines ZTE Access Node L3 ARP managed 
+                        objects."
+        REVISION       "201401200900Z"
+        DESCRIPTION    "The initial revision of this MIB module."
+        ::=  {  zxAnLayer3  70  }  
+  
+-------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. L3 ARP Global Objects
+-- 2. L3 ARP Notifications
+-------------------------------------------------------------------------------
+     zxAnL3ArpGlobalObjects            OBJECT IDENTIFIER ::= { zxAnL3ArpMib 1 }
+     zxAnL3ArpNotifications            OBJECT IDENTIFIER ::= { zxAnL3ArpMib 3 }
+-------------------------------------------------------------------------------
+
+    zxAnL3ArpFakedSrcIpAddress OBJECT-TYPE
+        SYNTAX      IpAddress
+        MAX-ACCESS  accessible-for-notify
+        STATUS      current
+        DESCRIPTION
+            "This object specifies the faked source IP address of the ARP 
+             packets of this layer 3 interface."
+        ::=  { zxAnL3ArpGlobalObjects  1 }
+
+    zxAnL3ArpFakedSrcMacAddress OBJECT-TYPE
+        SYNTAX      MacAddress
+        MAX-ACCESS  accessible-for-notify
+        STATUS      current
+        DESCRIPTION
+            "This object specifies the faked source MAC address of the ARP
+             packets of this layer 3 interface."
+        ::=  { zxAnL3ArpGlobalObjects  2 }
+        
+    zxAnL3ArpCos OBJECT-TYPE
+        SYNTAX      Integer32(0..7)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "CoS of ARP packet."
+        DEFVAL  { 0 }
+        ::= { zxAnL3ArpGlobalObjects 10 }
+        
+--------------------------------------------------------------------------------
+-- 2. L3 ARP Notifications
+--------------------------------------------------------------------------------
+    zxAnL3ArpSrcMacConflictedTrap NOTIFICATION-TYPE
+        OBJECTS { zxAnL3IfMacAddress, zxAnL3ArpFakedSrcIpAddress }
+        STATUS  current
+        DESCRIPTION
+            "The zxAnL3ArpSrcMacConflictedTrap will be sent when the source MAC
+             address of the ARP packet is same as the MAC address of the layer 3
+             interface."
+        ::= { zxAnL3ArpNotifications 1 }
+
+    zxAnL3ArpSrcIpConflictedTrap NOTIFICATION-TYPE
+        OBJECTS { zxAnL3IfIpCategory, zxAnL3ArpFakedSrcMacAddress }
+        STATUS  current
+        DESCRIPTION
+            "The zxAnL3ArpSrcIpConflictedTrap will be sent when the source IP
+             address of the ARP packet is same as the IP address of the layer 3
+             interface."
+        ::= { zxAnL3ArpNotifications 2 }
+
+    zxAnL3ArpSrcMacAbnormalTrap NOTIFICATION-TYPE
+        OBJECTS { ipNetToPhysicalPhysAddress, zxAnL3ArpFakedSrcMacAddress }
+        STATUS  current
+        DESCRIPTION
+            "The zxAnL3ArpSrcMacAbnormalTrap will be sent when the source IP
+             address of the ARP packet is same as the IP address of one item in 
+             the IpNetToPhysicalEntry, but the source MAC address of the ARP 
+             packet is not same as the MAC address of the above item in 
+             IpNetToPhysicalEntry."
+        ::= { zxAnL3ArpNotifications 3}
+END

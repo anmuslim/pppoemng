@@ -1,0 +1,664 @@
+ZTE-AN-CLI-MIB DEFINITIONS ::= BEGIN
+
+   IMPORTS
+       MODULE-IDENTITY, OBJECT-TYPE,
+       Integer32, NOTIFICATION-TYPE                 FROM SNMPv2-SMI
+       DisplayString, RowStatus, DateAndTime        FROM SNMPv2-TC
+       MODULE-COMPLIANCE, OBJECT-GROUP              FROM SNMPv2-CONF
+       zxAnSystem                                   FROM ZTE-AN-SMI;
+
+    zxAnCliMib MODULE-IDENTITY
+        LAST-UPDATED  "201108290000Z"
+        ORGANIZATION  "ZTE Corporation"
+        CONTACT-INFO  "Zhang JianJun ZTE Corporation
+                       Mail: zhang.jianjun@zte.com.cn
+                       Tel : +86-21-68897226"
+        DESCRIPTION   "This MIB defines managed objects of zte cli mgmt."
+        REVISION      "201108290000Z"
+        DESCRIPTION   "Modify the description of this MIB."
+        REVISION      "201012060000Z"
+        DESCRIPTION   "Initial version of this MIB module."
+        ::= {zxAnSystem 10}
+
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. zxAnCliGlobalObjects
+-- 2. zxAnCliObjects
+
+-- Following notification objects is defined.
+-- 3. zxAnCliNotifications
+
+-- Following conformance information is defined.
+-- 4. zxAnCliConformance
+--------------------------------------------------------------------------------
+
+    zxAnCliGlobalObjects       OBJECT IDENTIFIER  ::=  { zxAnCliMib 1 }
+    zxAnCliObjects             OBJECT IDENTIFIER  ::=  { zxAnCliMib 2 }
+    zxAnCliNotifications       OBJECT IDENTIFIER  ::=  { zxAnCliMib 3 }
+    zxAnCliConformance         OBJECT IDENTIFIER  ::=  { zxAnCliMib 4 }
+
+    zxAnCliTerminalObjects     OBJECT IDENTIFIER  ::=  { zxAnCliObjects 1 }
+    zxAnCliTelnetObjects       OBJECT IDENTIFIER  ::=  { zxAnCliObjects 2 }
+    zxAnCliUserObjects         OBJECT IDENTIFIER  ::=  { zxAnCliObjects 3 }
+
+------------------------------------------------------------------------------
+-- 1. zxAnCliGlobalObjects
+------------------------------------------------------------------------------
+
+    zxAnCliPromptName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "This object indicates the prompt of the CLI interface."
+        ::= { zxAnCliGlobalObjects 2 }
+
+    zxAnCliTryToLoginUserName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  accessible-for-notify
+        STATUS      current
+        DESCRIPTION
+            "The try to login user name."
+        ::= { zxAnCliGlobalObjects 3 }
+
+    zxAnCliTryToLoginUserLocation  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..40 ))
+        MAX-ACCESS  accessible-for-notify
+        STATUS      current
+        DESCRIPTION
+            "If the user's type is console, the object's value is empty string.
+             If the user's type is telnet, the object's value is the try to
+             login IP address. "
+        ::= { zxAnCliGlobalObjects 4 }
+
+    zxAnCliMultiSessionsInformEnable  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "This object indicates whether the information is informed to other
+             active sessions when a user login,logout,login failed."
+        DEFVAL  { disabled }
+        ::= { zxAnCliGlobalObjects 5 }
+        
+    zxAnCliTelnetAccesslistAclIndex OBJECT-TYPE
+        SYNTAX           Integer32(0 | 1..99)
+        MAX-ACCESS       read-only
+        STATUS           current
+        DESCRIPTION     
+            "The telnet ACL index. Value 0 means unconfigured."
+        DEFVAL  { 0 }
+        ::= { zxAnCliGlobalObjects 6 }
+                
+    zxAnCliSshAccesslistAclIndex OBJECT-TYPE
+        SYNTAX           Integer32(0 | 1..99) 
+        MAX-ACCESS       read-only
+        STATUS           current
+        DESCRIPTION     
+            "The SSH ACL index. Value 0 means unconfigured."
+        DEFVAL  { 0 }
+        ::= { zxAnCliGlobalObjects 7 }
+
+    zxAnCliCapabilities  OBJECT-TYPE
+        SYNTAX      BITS    {
+            supportCliUserForceQuit(0),     
+            supportCliUserAdminStatus(1)     
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The CLI(Command Line Interface) management capabilities of this 
+             equipment. 
+             The bit value 1 means the function represented by this bit is
+             supported by this equipment.
+             NOTE: No recommended to display it in NMS.
+
+             supportCliUserForceQuit(0) - Support zxAnCliActiveUserRowStatus in
+                                          zxAnCliActiveUserTable.
+             supportCliUserAdminStatus(1) - Indicate that if
+                                            zxAnCliUserConfAdminStatus which
+                                            is renamed from
+                                            zxAnCliUserConfOperStatus can be
+                                            modified in zxAnCliUserConfTable.
+            "
+        ::= { zxAnCliGlobalObjects 100 }
+
+------------------------------------------------------------------------------
+-- 2. zxAnCliObjects
+------------------------------------------------------------------------------
+
+    zxAnCliCrftTerminalLastLoginType  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            rs232SerialInterface( 1 ),
+            outbandMgmtInterface( 2 ),
+            inbandMgmtInterface( 3 )
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The type of the craft terminal interface lastest login.
+             rs232SerialInterface(1): The latest user logins the device through
+                                      serieal interface.
+             outbandMgmtInterface(2): The latest user logins the device through
+                                      outband interface.
+             inbandMgmtInterface(3):  The latest user loginsthe device through
+                                      inband interface. "
+        ::= { zxAnCliTerminalObjects 3 }
+
+    zxAnCliTelnetEnable  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enable(1),
+            disable(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable or disable telnet-server function.
+             This object indicates whether a user can telnet the device."
+        DEFVAL  { enable }
+        ::= { zxAnCliTelnetObjects 1 }
+
+------------------------------------------------------------------------------
+---231    zxAnCliUserGlobalObjects
+------------------------------------------------------------------------------
+
+    zxAnCliUserGlobalObjects      OBJECT IDENTIFIER ::= { zxAnCliUserObjects 1 }
+
+    zxAnCliUserSuspendMode  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            notSuspend(1),
+            byIp(2),
+            byUserName(3),
+            byIpOrUserName(4)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "CLI user suspend mode. A user or IP address can't login the device
+             when the user or IP address is suspended.
+
+             notSuspend(1):     Never suspend user or IP address.
+             byIp(2):           Suspend IP address when a user inputs error
+                                password more than max retry times. This IP
+                                address will not be permitted to login the
+                                device in the period of suspend time .
+             byUserName(3):     Suspend username when a user inputs error
+                                password more than max retry times. This
+                                username will not be permitted to login the
+                                device in the period of suspend time .
+             byIpOrUserName(4): Suspend username or IP address when error
+                                password is input more than max retry
+                                times. This username and IP address will
+                                not be permited to login the device in the
+                                period of suspend time. In this mode, user
+                                can use another username with the suspended
+                                IP address or use another IP address with
+                                the supended username to login the device."
+        DEFVAL  { notSuspend }
+        ::= { zxAnCliUserGlobalObjects 3 }
+
+    zxAnCliUserSuspendDuration  OBJECT-TYPE
+        SYNTAX      Integer32(30..1440)
+        UNITS       "minutes"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The suspend time of username or ip address.
+             After the suspend time the user or ip address can login the device 
+             again."
+        DEFVAL  { 30 }
+        ::= { zxAnCliUserGlobalObjects 4 }
+
+    zxAnCliUserPasswordRetries OBJECT-TYPE
+        SYNTAX      Integer32(1..10)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The max permitted times of input password when a user logins the 
+             device. The username or IP address will be suspended if retry times
+             exceed the maximum permitted times."
+        DEFVAL  { 3 }
+        ::= { zxAnCliUserGlobalObjects 5 }
+
+------------------------------------------------------------------------------
+-- 232   Cli User Table
+------------------------------------------------------------------------------
+
+    zxAnCliUserConfTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnCliUserConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table provides the mechanism to control user management."
+        ::= { zxAnCliUserObjects 2 }
+
+    zxAnCliUserConfEntry  OBJECT-TYPE
+        SYNTAX      ZxAnCliUserConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A row instance contains the configuration to create or destroy user
+             account.
+             When create a new user account, zxAnCliUserConfName,
+             zxAnCliUserConfPwd, zxAnCliUserConfPriority and
+             zxAnCliUserConfRowStatus must be set.
+
+             When change a user's privilege, zxAnCliUserConfPriority must be
+             set.
+
+             When change a user's password, zxAnCliUserConfPwd and
+             zxAnCliUserConfNewPwd must be set.
+
+             When change a user's login time range in a day,
+             zxAnCliUserConfLoginStartTime and zxAnCliUserConfLoginEndTime must
+             be set.
+
+             When change a user's expire date, zxAnCliUserConfExpiredDate must
+             be set."
+        INDEX  { zxAnCliUserConfIndex }
+        ::= { zxAnCliUserConfTable 1 }
+
+    ZxAnCliUserConfEntry  ::=  SEQUENCE {
+        zxAnCliUserConfIndex                      Integer32,
+        zxAnCliUserConfName                       DisplayString,
+        zxAnCliUserConfPwd                        DisplayString,
+        zxAnCliUserConfPriority                   Integer32,
+        zxAnCliUserConfAdminStatus                INTEGER,
+        zxAnCliUserConfNewPwd                     DisplayString,
+        zxAnCliUserConfLoginStartTime             DisplayString,
+        zxAnCliUserConfLoginEndTime               DisplayString,
+        zxAnCliUserConfExpiredDate                DateAndTime,
+        zxAnCliUserConfRowStatus                  RowStatus
+        }
+
+    zxAnCliUserConfIndex  OBJECT-TYPE
+        SYNTAX      Integer32(1..20)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The index of the user table.
+             Ths maximum number of users that can be configured on this device
+             is twenty"
+        ::= { zxAnCliUserConfEntry 1 }
+
+    zxAnCliUserConfName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..16))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The username of telnet or console user."
+        ::= { zxAnCliUserConfEntry 2 }
+
+    zxAnCliUserConfPwd  OBJECT-TYPE
+        SYNTAX        DisplayString(SIZE(3..16))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Password of the username. A spaces string is always returned when
+             this object is read."
+        ::= { zxAnCliUserConfEntry 3 }
+
+    zxAnCliUserConfPriority  OBJECT-TYPE
+        SYNTAX      Integer32(0..15)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Priority of the username.
+             0-4: Common user.
+             5-9: Operator.
+             10-14: Administrator.
+             15: Supervisor."
+        ::= { zxAnCliUserConfEntry 4 }
+
+    zxAnCliUserConfAdminStatus  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "CLI user administrative status.
+             - enabled(1):  The user administrative status is enabled.
+             - disabled(2): The user administrative status is disabled.
+                            It will be disabled when the user enters the
+                            incorrect password more than the maximum
+                            times (zxAnCliUserPasswordRetries)."
+        ::= { zxAnCliUserConfEntry 8 }
+
+    zxAnCliUserConfNewPwd  OBJECT-TYPE
+        SYNTAX        DisplayString(SIZE(3..16))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "New password when change the password of a user.
+             Read operation will always return spaces.
+             When change a user's password, zxAnCliUserConfNewPwd can not be the
+             same with zxAnCliUserConfPwd "
+        ::=  {  zxAnCliUserConfEntry  9  }
+
+    zxAnCliUserConfLoginStartTime  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..9))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The login start time in a day.
+             For example: HH:MM:SS.(02:22:33).
+             When modify the login time range of a user,
+             zxAnCliUserConfLoginStartTime can't be the same with
+             zxAnCliUserConfLoginEndTime"
+        ::= { zxAnCliUserConfEntry 10 }
+
+    zxAnCliUserConfLoginEndTime  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..9))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The login end time in a day.
+             For example: HH:MM:SS.(02:22:33)
+             When modify the login time range of a user,
+             zxAnCliUserConfLoginStartTime can't be the same with
+             zxAnCliUserConfLoginEndTime"
+        ::= { zxAnCliUserConfEntry 11 }
+
+    zxAnCliUserConfExpiredDate  OBJECT-TYPE
+        SYNTAX      DateAndTime
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The date on which the user will expire.
+             The expire date of the user can't be smaller than
+             2011-1-1,00:00:00.0"
+        ::= { zxAnCliUserConfEntry 12 }
+
+    zxAnCliUserConfRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to
+            createAndGo(4), and must comply with the multi-variables binding
+            rule described in zxAnCliUserConfEntry.
+
+            To delete a row in this table, a manager must set this object to
+            destroy(6).
+
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnCliUserConfEntry 50 }
+
+------------------------------------------------------------------------------
+--233  Active Cli User Table
+------------------------------------------------------------------------------
+
+    zxAnCliActiveUserTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnCliActiveUserEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table provides information of users that are currently logging
+             on this device"
+        ::= { zxAnCliUserObjects 3 }
+
+    zxAnCliActiveUserEntry  OBJECT-TYPE
+        SYNTAX      ZxAnCliActiveUserEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A row instance contains the information of active user, including
+             the user's name, type,Name, priority, host, idle time, online time
+             and location."
+        INDEX  { zxAnCliActiveUserIndex }
+        ::= { zxAnCliActiveUserTable 1 }
+
+    ZxAnCliActiveUserEntry  ::= SEQUENCE {
+        zxAnCliActiveUserIndex      Integer32,
+        zxAnCliActiveUserType       INTEGER,
+        zxAnCliActiveUserName       DisplayString,
+        zxAnCliActiveUserPriority   INTEGER,
+        zxAnCliActiveUserHost       DisplayString,
+        zxAnCliActiveUserIdleTime   DisplayString,
+        zxAnCliActiveUserOnlineTime DisplayString,
+        zxAnCliActiveUserLocation   DisplayString,
+        zxAnCliActiveUserRowStatus  RowStatus
+        }
+
+    zxAnCliActiveUserIndex  OBJECT-TYPE
+        SYNTAX      Integer32(1..17)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "User index in the Active user table."
+        ::= { zxAnCliActiveUserEntry 1 }
+
+    zxAnCliActiveUserType  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            con(1),
+            telnet(2),
+            ssh(3)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Current CLI Active User Type.
+             - con(1): User logins the device through console.
+             - telnet(2): User logins the device through telnet.
+             - ssh(3): User logins the device through SSH."
+        ::= { zxAnCliActiveUserEntry 2 }
+
+    zxAnCliActiveUserName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..16))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The username who is currently logging in the device."
+        ::= { zxAnCliActiveUserEntry 3 }
+
+    zxAnCliActiveUserPriority  OBJECT-TYPE
+        SYNTAX      INTEGER(0..15)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The priority of the user who is currently logging in the device.
+             0-4: Common user.
+             5-9: Operator.
+             10-14: Administrator.
+             15: Supervisor."
+        ::= { zxAnCliActiveUserEntry 4 }
+
+    zxAnCliActiveUserHost  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..40))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "When login the CLI terminal from another CLI terminal, this field
+             will show the ip address of the CLI user, otherwise display 'idle'"
+        ::= { zxAnCliActiveUserEntry 5 }
+
+    zxAnCliActiveUserIdleTime  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The idle time of the user who is currently logging in the device.
+             It's format is like: HH:MM:SS"
+        ::= { zxAnCliActiveUserEntry 6 }
+
+    zxAnCliActiveUserOnlineTime  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The total online time of a user who is currently logging in the
+             device. It's format is like: HH:MM:SS"
+        ::= { zxAnCliActiveUserEntry 7 }
+
+    zxAnCliActiveUserLocation  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..40))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "If the active user's type is con,the object returns null.
+             If the active user's type is vty,the object returns the IP
+             address."
+        ::= { zxAnCliActiveUserEntry 8 }
+        
+    zxAnCliActiveUserRowStatus  OBJECT-TYPE
+        SYNTAX       RowStatus 
+        MAX-ACCESS   read-create
+        STATUS       current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+            The supported actions of this conceptual row only include:
+            'destroy'.
+
+            To delete a row in this table, a manager must set this object to
+            destroy(6).
+
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnCliActiveUserEntry 50 }
+
+------------------------------------------------------------------------------
+-- 3. zxAnCliNotifications
+------------------------------------------------------------------------------
+
+    zxAnCliUserLogin   NOTIFICATION-TYPE
+        OBJECTS { 
+            zxAnCliCrftTerminalLastLoginType,
+            zxAnCliActiveUserName,
+            zxAnCliActiveUserLocation
+        }
+        STATUS  current
+        DESCRIPTION
+            "Notification when a user login.
+             When a user logins from console, the zxAnCliActiveUserName
+             and zxAnCliActiveUserLocation is space.
+             when a user logins from telnet, the zxAnCliActiveUserLocation
+             is user's IP address."
+        ::= { zxAnCliNotifications 1 }
+
+    zxAnCliUserLogout     NOTIFICATION-TYPE
+        OBJECTS { 
+            zxAnCliCrftTerminalLastLoginType,
+            zxAnCliActiveUserName,
+            zxAnCliActiveUserLocation
+        }
+        STATUS  current
+        DESCRIPTION
+            "Notification when a user logout.
+             When a user logout from console, the zxAnCliActiveUserName
+             and zxAnCliActiveUserLocation is space
+             when a user logout from telnet, the zxAnCliActiveUserLocation
+             is user's IP address."
+        ::= { zxAnCliNotifications 2 }
+
+    zxAnCliUserLoginFailed     NOTIFICATION-TYPE
+        OBJECTS {
+            zxAnCliCrftTerminalLastLoginType,
+            zxAnCliTryToLoginUserName,
+            zxAnCliTryToLoginUserLocation
+        }
+        STATUS  current
+        DESCRIPTION
+            "Notification when a user login failed.
+             When a user login failed from console,
+             the zxAnCliTryToLoginUserName and zxAnCliTryToLoginUserLocation is
+             empty string.
+             when a user login failed from telnet,
+             the zxAnCliTryToLoginUserLocation is user's IP address."
+        ::= { zxAnCliNotifications 3 }
+
+------------------------------------------------------------------------------
+-- 4. zxAnCliConformance
+------------------------------------------------------------------------------
+
+    zxAnCliCompliances      OBJECT IDENTIFIER ::= {zxAnCliConformance  1}
+    zxAnCliGroups           OBJECT IDENTIFIER ::= {zxAnCliConformance  2}
+
+    zxAnCliCompliance MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION
+            "The compliance statement for entities which implement
+             the ZTE-AN-CLI-MIB."
+        MODULE
+            MANDATORY-GROUPS {
+                zxAnCliGeneralGroup,
+                zxAnCliUserConfGroup,
+                zxAnCliActiveUserGroup,
+                zxAnCliActiveUserTrapGroup
+        }
+        ::= { zxAnCliCompliances 1 }
+
+    zxAnCliGeneralGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnCliPromptName,
+            zxAnCliTryToLoginUserName,
+            zxAnCliTryToLoginUserLocation,
+            zxAnCliCrftTerminalLastLoginType,
+            zxAnCliTelnetEnable,
+            zxAnCliUserSuspendMode,
+            zxAnCliUserSuspendDuration,
+            zxAnCliUserPasswordRetries
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects which are used to configure
+            global information."
+        ::= { zxAnCliGroups 1 }
+
+    zxAnCliUserConfGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnCliUserConfName,
+            zxAnCliUserConfPwd,
+            zxAnCliUserConfPriority,
+            zxAnCliUserConfAdminStatus,
+            zxAnCliUserConfNewPwd,
+            zxAnCliUserConfLoginStartTime,
+            zxAnCliUserConfLoginEndTime,
+            zxAnCliUserConfExpiredDate,
+            zxAnCliUserConfRowStatus
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects which are used to configure
+            user account."
+        ::= { zxAnCliGroups 2 }
+
+    zxAnCliActiveUserGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnCliActiveUserType,
+            zxAnCliActiveUserName,
+            zxAnCliActiveUserPriority,
+            zxAnCliActiveUserHost,
+            zxAnCliActiveUserIdleTime,
+            zxAnCliActiveUserOnlineTime,
+            zxAnCliActiveUserLocation
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects which are used to show the active
+             user's information."
+        ::= { zxAnCliGroups 3 }
+
+    zxAnCliActiveUserTrapGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnCliUserLogin,
+            zxAnCliUserLogout,
+            zxAnCliUserLoginFailed
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects which are used to
+             provide trap information."
+        ::= { zxAnCliGroups 4 }
+END

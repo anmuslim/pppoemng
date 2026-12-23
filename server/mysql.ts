@@ -146,6 +146,7 @@ export async function initMySQLTables(): Promise<void> {
       \`status\` VARCHAR(32) NOT NULL DEFAULT 'active',
       \`createdAt\` VARCHAR(64) NOT NULL,
       \`lastLogin\` VARCHAR(64) NULL,
+      \`oltAccess\` TEXT NULL,
       \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       \`updated_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     ) ${TABLE_OPTS};
@@ -233,6 +234,102 @@ export async function initMySQLTables(): Promise<void> {
     ) ${TABLE_OPTS};
   `);
 
+  // Monitoring OLT (SNMP): daftar perangkat OLT ZTE / C-Data / VSOL. Community SNMP disimpan terenkripsi.
+  await p.query(`
+    CREATE TABLE IF NOT EXISTS \`olt_monitor_devices\` (
+      \`id\` VARCHAR(64) NOT NULL PRIMARY KEY,
+      \`name\` VARCHAR(128) NOT NULL,
+      \`vendor\` VARCHAR(16) NOT NULL,
+      \`host\` VARCHAR(255) NOT NULL,
+      \`snmp_port\` INT NOT NULL DEFAULT 161,
+      \`snmp_version\` VARCHAR(8) NOT NULL DEFAULT '2c',
+      \`community\` TEXT NOT NULL,
+      \`notes\` VARCHAR(255) NULL,
+      \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      \`updated_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ${TABLE_OPTS};
+  `);
+
+  // Monitoring OLT: status terakhir per ONU (ONU baru / hilang, terakhir online).
+  await p.query(`
+    CREATE TABLE IF NOT EXISTS \`olt_onu_state\` (
+      \`device_id\` VARCHAR(64) NOT NULL,
+      \`onu_key\` VARCHAR(96) NOT NULL,
+      \`pon\` VARCHAR(48) NOT NULL DEFAULT '',
+      \`onu_id\` INT NOT NULL DEFAULT 0,
+      \`name\` VARCHAR(128) NOT NULL DEFAULT '',
+      \`serial\` VARCHAR(64) NOT NULL DEFAULT '',
+      \`status\` VARCHAR(16) NOT NULL DEFAULT 'unknown',
+      \`rx\` DECIMAL(6,2) NULL,
+      \`first_seen\` DATETIME NOT NULL,
+      \`last_seen\` DATETIME NOT NULL,
+      \`last_online\` DATETIME NULL,
+      \`last_offline\` DATETIME NULL,
+      PRIMARY KEY (\`device_id\`, \`onu_key\`)
+    ) ${TABLE_OPTS};
+  `);
+
+  // Monitoring OLT: riwayat redaman (sampel berkala, hanya ONU online).
+  await p.query(`
+    CREATE TABLE IF NOT EXISTS \`olt_onu_rx_history\` (
+      \`id\` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      \`device_id\` VARCHAR(64) NOT NULL,
+      \`onu_key\` VARCHAR(96) NOT NULL,
+      \`ts\` DATETIME NOT NULL,
+      \`rx\` DECIMAL(6,2) NULL,
+      \`tx\` DECIMAL(6,2) NULL,
+      \`olt_rx\` DECIMAL(6,2) NULL,
+      KEY \`idx_onu_ts\` (\`device_id\`, \`onu_key\`, \`ts\`),
+      KEY \`idx_ts\` (\`ts\`)
+    ) ${TABLE_OPTS};
+  `);
+
+  // Monitoring OLT: hasil polling terakhir per OLT (JSON), agar halaman langsung tampil setelah restart.
+  await p.query(`
+    CREATE TABLE IF NOT EXISTS \`olt_monitor_snapshots\` (
+      \`device_id\` VARCHAR(64) NOT NULL PRIMARY KEY,
+      \`sig\` VARCHAR(64) NOT NULL,
+      \`polled_at\` DATETIME NOT NULL,
+      \`data\` MEDIUMTEXT NOT NULL
+    ) ${TABLE_OPTS};
+  `);
+
+  // Monitoring OLT: riwayat perubahan status ONU (online/offline/LOS/dying gasp/hilang).
+  await p.query(`
+    CREATE TABLE IF NOT EXISTS \`olt_onu_events\` (
+      \`id\` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      \`device_id\` VARCHAR(64) NOT NULL,
+      \`onu_key\` VARCHAR(96) NOT NULL,
+      \`ts\` DATETIME NOT NULL,
+      \`from_status\` VARCHAR(16) NOT NULL,
+      \`to_status\` VARCHAR(16) NOT NULL,
+      \`detail\` VARCHAR(255) NULL,
+      KEY \`idx_onu_ts\` (\`device_id\`, \`onu_key\`, \`ts\`),
+      KEY \`idx_dev_ts\` (\`device_id\`, \`ts\`),
+      KEY \`idx_ts\` (\`ts\`)
+    ) ${TABLE_OPTS};
+  `);
+
+  // Migrasi aman: pembatasan Monitoring OLT per user (OLT mana & lihat/aksi).
+  const [oaCol] = await p.query(
+    `SELECT COUNT(*) AS n FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'oltAccess'`
+  );
+  if (Number((oaCol as any[])[0]?.n || 0) === 0) {
+    await p.query('ALTER TABLE `users` ADD COLUMN `oltAccess` TEXT NULL AFTER `lastLogin`');
+    logger.info('Migrasi skema: kolom users.oltAccess ditambahkan');
+  }
+
+  // Migrasi aman: community SNMP tulis (aksi ONU) untuk Monitoring OLT.
+  const [wcCol] = await p.query(
+    `SELECT COUNT(*) AS n FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'olt_monitor_devices' AND COLUMN_NAME = 'write_community'`
+  );
+  if (Number((wcCol as any[])[0]?.n || 0) === 0) {
+    await p.query('ALTER TABLE `olt_monitor_devices` ADD COLUMN `write_community` TEXT NULL AFTER `community`');
+    logger.info('Migrasi skema: kolom olt_monitor_devices.write_community ditambahkan');
+  }
+
   // Migrasi aman: kolom sumber log terminal (tabel dari versi sebelumnya belum punya).
   const [srcCol] = await p.query(
     `SELECT COUNT(*) AS n FROM information_schema.COLUMNS
@@ -270,6 +367,11 @@ export const APP_TABLES = [
   'olt_data',
   'olt_terminal_sessions',
   'olt_terminal_chunks',
+  'olt_monitor_devices',
+  'olt_onu_state',
+  'olt_onu_rx_history',
+  'olt_onu_events',
+  'olt_monitor_snapshots',
 ] as const;
 
 export interface DatabaseStatus {

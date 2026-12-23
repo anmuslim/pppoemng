@@ -1,0 +1,283 @@
+ZTE-AN-OPTICAL-MODULE-REGISTER-MIB    DEFINITIONS ::= BEGIN
+    IMPORTS
+        RowStatus, DisplayString                        FROM SNMPv2-TC
+        MODULE-IDENTITY, OBJECT-TYPE, Integer32         FROM SNMPv2-SMI
+        ifIndex                                         FROM IF-MIB
+        zxAnInterface                                   FROM ZTE-AN-SMI;
+
+    zxAnOpticalModuleRegisterMib    MODULE-IDENTITY
+        LAST-UPDATED    "202011272000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Wu JianRong
+                         Mail: wu.jianrong@zte.com.cn"
+        DESCRIPTION     "The MIB module for the management of optical module 
+                         registers."
+        REVISION        "202011272000Z"
+        DESCRIPTION
+            "Initial version of this MIB module."
+
+        ::=  {  zxAnInterface 43  }
+
+--------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 0.Optical Module Register Configuration Table
+-- 1.Optical Module Register Collection Global Objects
+-- 2.Optical Module Register Collection Table
+-- 3.Optical Module Vendor PN Password Table
+--------------------------------------------------------------------------------
+
+    zxAnOpticalModuleRegisterObjects    
+        OBJECT IDENTIFIER ::= {zxAnOpticalModuleRegisterMib 2}
+    zxAnOpticalModuleRegObjects 
+        OBJECT IDENTIFIER ::= { zxAnOpticalModuleRegisterObjects 1 }
+    zxAnOptRegCollectionObjects 
+        OBJECT IDENTIFIER ::= { zxAnOpticalModuleRegisterObjects 2 }
+    zxAnOptVendorPnPwdObjects 
+        OBJECT IDENTIFIER ::= { zxAnOpticalModuleRegisterObjects 3 }
+
+--------------------------------------------------------------------------------
+-- 0.Optical Module Register Configuration Table
+--------------------------------------------------------------------------------
+    zxAnOpticalModuleRegConfTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnOpticalModuleRegConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "This table includes the optical module register configuration. 
+             SNMP get-next is not supported."
+        ::=  { zxAnOpticalModuleRegObjects  2 }
+
+    zxAnOpticalModuleRegConfEntry   OBJECT-TYPE
+        SYNTAX      ZxAnOpticalModuleRegConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION "An entry in zxAnOpticalModuleRegConfTable."
+        INDEX       { ifIndex, zxAnOptRegConfIndex, zxAnOptRegConfPageNo, 
+                      zxAnOptRegConfOffset, zxAnOptRegConfLength, 
+                      zxAnOptRegConfDecryptEnable, zxAnOptRegConfPassword
+                    }
+        ::=  { zxAnOpticalModuleRegConfTable 1 }
+
+
+    ZxAnOpticalModuleRegConfEntry  ::=  SEQUENCE {
+        zxAnOptRegConfIndex                INTEGER,
+        zxAnOptRegConfPageNo               Integer32,
+        zxAnOptRegConfOffset               Integer32,
+        zxAnOptRegConfLength               Integer32,
+        zxAnOptRegConfDecryptEnable        INTEGER,
+        zxAnOptRegConfPassword             DisplayString,
+        zxAnOptRegConfData                 OCTET STRING
+    }
+
+    zxAnOptRegConfIndex OBJECT-TYPE
+        SYNTAX          INTEGER{
+            regA0H(1),
+            regA2H(2),
+            regB0H(3),
+            regB2H(4)
+        }
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION     
+            "The optical module specified register, e.g: A0H A2H B0H B2H."
+        ::=  {  zxAnOpticalModuleRegConfEntry  2  }
+
+    zxAnOptRegConfPageNo OBJECT-TYPE
+        SYNTAX          Integer32(1..256)
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION     "The optical module register specified page number."
+        ::=  {  zxAnOpticalModuleRegConfEntry  3  }
+
+    zxAnOptRegConfOffset OBJECT-TYPE
+        SYNTAX          Integer32(0..256)
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION     "The optical module register specified offset."
+        DEFVAL          {0}
+        ::=  {  zxAnOpticalModuleRegConfEntry  4 }
+
+    zxAnOptRegConfLength OBJECT-TYPE
+        SYNTAX          Integer32(0..256)
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION     "The optical module register specified length."
+        DEFVAL          {0}
+        ::=  {  zxAnOpticalModuleRegConfEntry  5 }
+
+    zxAnOptRegConfDecryptEnable OBJECT-TYPE
+        SYNTAX          INTEGER{
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION     "The optical module register specified decryption 
+                         enabling. The value disabled(2) means 
+                         zxAnOptRegConfPassword is empty string."
+        DEFVAL          { disabled }
+        ::=  {  zxAnOpticalModuleRegConfEntry  6 }
+
+    zxAnOptRegConfPassword OBJECT-TYPE
+        SYNTAX          DisplayString (SIZE (0..32))
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION     "The optical module register specified decrypted 
+                         password. The value empty string means no need 
+                         to decrypt."
+        ::=  {  zxAnOpticalModuleRegConfEntry  7 }
+
+    zxAnOptRegConfData OBJECT-TYPE
+        SYNTAX          OCTET STRING (SIZE (0..256))
+        MAX-ACCESS      read-write
+        STATUS          current
+        DESCRIPTION     "The optical module register specified data."
+        ::=  {  zxAnOpticalModuleRegConfEntry  8 }
+        
+--------------------------------------------------------------------------------
+-- 1.Optical Module Register Collection Global Objects
+--------------------------------------------------------------------------------
+    zxAnOptRegCollectionGlbObjects 
+        OBJECT IDENTIFIER ::= { zxAnOptRegCollectionObjects 1 }
+
+    zxAnOptRegCollectionInterval OBJECT-TYPE
+        SYNTAX          Integer32(15..10080)
+        UNITS           "Minutes"
+        MAX-ACCESS      read-write
+        STATUS          current
+        DESCRIPTION     "The optical module register specified collection 
+                         interval."
+        DEFVAL          {15}
+        ::=  {  zxAnOptRegCollectionGlbObjects  1  }
+        
+--------------------------------------------------------------------------------
+-- 2.Optical Module Register Collection Table
+--------------------------------------------------------------------------------
+    zxAnOptRegCollectionTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnOptRegCollectionEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "This table includes the optical module register collection 
+             information."
+        ::=  { zxAnOptRegCollectionObjects  2 }
+
+    zxAnOptRegCollectionEntry   OBJECT-TYPE
+        SYNTAX      ZxAnOptRegCollectionEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION "An entry in zxAnOptRegCollectionTable."
+        INDEX       { zxAnOptRegConfIndex }
+        ::=  { zxAnOptRegCollectionTable 1 }
+
+
+    ZxAnOptRegCollectionEntry  ::=  SEQUENCE {
+        zxAnOptRegCollectionPageMap                   OCTET STRING
+    }
+
+    zxAnOptRegCollectionPageMap OBJECT-TYPE
+        SYNTAX          OCTET STRING (SIZE (32))
+        MAX-ACCESS      read-write
+        STATUS          current
+        DESCRIPTION     "The optical module specified collecting page map.
+                         The bit value 1 means collecting the specified page, 
+                         bit value 0 means not collecting. The size length 32 
+                         means total page number is 256, small page number in 
+                         left."
+        DEFVAL 
+        { '0000000000000000000000000000000000000000000000000000000000000000'H }
+        ::=  {  zxAnOptRegCollectionEntry  2  }
+        
+--------------------------------------------------------------------------------
+-- 3.Optical Module Vendor PN Password Table
+--------------------------------------------------------------------------------
+    
+    zxAnOptVendorPnPwdTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnOptVendorPnPwdEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "This table includes the optical module Register information."
+        ::=  { zxAnOptVendorPnPwdObjects  2 }
+
+    zxAnOptVendorPnPwdEntry   OBJECT-TYPE
+        SYNTAX      ZxAnOptVendorPnPwdEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION "An entry in zxAnOptVendorPnPwdTable."
+        INDEX       { zxAnOptVendorPnPwdVendorPn }
+        ::=  { zxAnOptVendorPnPwdTable 1 }    
+
+    ZxAnOptVendorPnPwdEntry  ::=  SEQUENCE {
+        zxAnOptVendorPnPwdVendorPn                DisplayString,
+        zxAnOptVendorPnPwd                        DisplayString,
+        zxAnOptVendorPnPwdRegIndex                INTEGER,
+        zxAnOptVendorPnPwdPageNo                  Integer32,
+        zxAnOptVendorPnPwdRegOffset               Integer32,
+        zxAnOptVendorPnPwdRowStatus               RowStatus
+    }    
+    
+    zxAnOptVendorPnPwdVendorPn OBJECT-TYPE
+        SYNTAX          DisplayString (SIZE (1..64))
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION     "The optical module vendor PN."
+        ::=  {  zxAnOptVendorPnPwdEntry  1 }
+        
+    zxAnOptVendorPnPwd OBJECT-TYPE
+        SYNTAX          DisplayString (SIZE (0..32))
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION     "The optical module register specified decrypted 
+                         password. The value empty string means no need 
+                         to decrypt."
+        ::=  {  zxAnOptVendorPnPwdEntry  2 }
+
+    zxAnOptVendorPnPwdRegIndex OBJECT-TYPE
+        SYNTAX          INTEGER{
+            regA0H(1),
+            regA2H(2),
+            regB0H(3),
+            regB2H(4)
+        }
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION     
+            "The optical module specified register, e.g: A0H A2H B0H B2H."
+        ::=  {  zxAnOptVendorPnPwdEntry  3  }
+        
+    zxAnOptVendorPnPwdPageNo OBJECT-TYPE
+        SYNTAX          Integer32(1..256)
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION     "The optical module register specified page number."
+        ::=  {  zxAnOptVendorPnPwdEntry  4  }
+
+    zxAnOptVendorPnPwdRegOffset OBJECT-TYPE
+        SYNTAX          Integer32(0..256)
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION     "The optical module register specified offset."
+        ::=  {  zxAnOptVendorPnPwdEntry  5 }
+
+    zxAnOptVendorPnPwdRowStatus   OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'. 
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the rule described in 
+             zxAnLacpAggEntry.
+
+             To delete a row in this table, a manager must set this object to 
+             destroy(6).
+             
+             To get this object, the agent always returns active(1)."
+        ::= { zxAnOptVendorPnPwdEntry 50 }
+        
+END

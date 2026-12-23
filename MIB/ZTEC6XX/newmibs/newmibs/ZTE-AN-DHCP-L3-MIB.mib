@@ -1,0 +1,245 @@
+
+ZTE-AN-DHCP-L3-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY,OBJECT-TYPE,Integer32,
+        enterprises                                 FROM SNMPv2-SMI
+        RowStatus,DisplayString,TEXTUAL-CONVENTION  FROM SNMPv2-TC
+        MODULE-COMPLIANCE, OBJECT-GROUP             FROM SNMPv2-CONF
+        ifIndex                                     FROM IF-MIB
+        zxAnLayer3                                  FROM ZTE-AN-SMI;
+    
+    
+    zxAnDhcpL3Mib MODULE-IDENTITY
+        LAST-UPDATED     "201306181515Z"
+        ORGANIZATION     "ZTE Corporation"
+        CONTACT-INFO     "Xu LiRong  ZTE Corporation
+                          Mail: xu.lirong@zte.com.cn
+                          Tel : +86-21-68897625"
+        DESCRIPTION      
+            "This MIB defines DHCP client, DHCP server and DHCP 
+            relay/proxy public features."
+        REVISION        "201306181515Z"
+        DESCRIPTION     "Initial version of this MIB module."
+        ::= { zxAnLayer3 60 } 
+   
+   
+-------------------------------------------------------------------------------
+    zxAnDhcpL3Objects     OBJECT IDENTIFIER ::= { zxAnDhcpL3Mib 2 }
+        
+    zxAnDhcpV4L3Objects   OBJECT IDENTIFIER ::= { zxAnDhcpL3Objects 1 }
+    zxAnDhcpV6L3Objects   OBJECT IDENTIFIER ::= { zxAnDhcpL3Objects 2 }
+ 
+-------------------------------------------------------------------------------
+-- global configuration objects 
+-------------------------------------------------------------------------------
+    zxAnDhcpV4L3GlobalObjects 
+        OBJECT IDENTIFIER ::= { zxAnDhcpV4L3Objects 1 }  
+        
+    zxAnDhcpV4L3Enable OBJECT-TYPE
+        SYNTAX       INTEGER {
+            enabled(1),
+            disabled(2),
+            enabledAndL2Disabled(3),
+            enabledAndL2DownEnabled(4)
+            }
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "Enables or disables DHCPv4 process, including DHCPv4 client, DHCPv4
+             server and DHCPv4 relay/proxy.
+             enabled: Enables DHCPv4 process.
+             disabled: Disables DHCPv4 process.
+             enabledAndL2Disabled: Enables DHCPv4 process, but disables L2 
+             packets forwarding.
+             enabledAndL2DownEnabled: Enables DHCPv4 process, enables L2 
+             packets forwarding only for downstream packets which can't be 
+             forwarded by L3 forwarding."
+        DEFVAL    { disabled }
+        ::= { zxAnDhcpV4L3GlobalObjects 1 }
+        
+    zxAnDhcpV4L3LogEnable OBJECT-TYPE
+        SYNTAX       INTEGER {
+            enabled(1),
+            disabled(2)
+            }
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   "Enable DHCPv4 process logging or not."
+        DEFVAL        { disabled }
+        ::= { zxAnDhcpV4L3GlobalObjects 2 }
+
+-------------------------------------------------------------------------------
+-- DHCP interface configuration objects 
+------------------------------------------------------------------------------- 
+    zxAnDhcpV4L3IfConfTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnDhcpV4L3IfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table is to provide DHCP relay service apply to 
+             L3 interface. "
+        ::= { zxAnDhcpV4L3Objects 2 }
+    
+    zxAnDhcpV4L3IfConfEntry  OBJECT-TYPE
+        SYNTAX      ZxAnDhcpV4L3IfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This list only contains zxAnDhcpV4L3IfConfMode." 
+        INDEX  { ifIndex}    
+        ::= { zxAnDhcpV4L3IfConfTable 1 }
+       
+    ZxAnDhcpV4L3IfConfEntry ::=  SEQUENCE {
+        zxAnDhcpV4L3IfConfMode           INTEGER
+        } 
+        
+    zxAnDhcpV4L3IfConfMode   OBJECT-TYPE
+        SYNTAX       INTEGER {
+            server(1),
+            relay(2),
+            proxy(3),
+            disabled(4)
+            }
+        MAX-ACCESS   read-write
+        STATUS       current
+        DESCRIPTION  
+            "server(1): DHCP working mode is DHCP server.
+             relay(2):  DHCP working mode is DHCP relay.
+             proxy(3):  DHCP working mode is DHCP proxy.
+             disabled(4): This L3 interface does not 
+                 act as a DHCP server, DHCP relay or DHCP proxy." 
+        DEFVAL       { disabled }
+        ::= { zxAnDhcpV4L3IfConfEntry 1 }
+        
+-------------------------------------------------------------------------------
+-- DHCPv6 global configuration objects 
+-------------------------------------------------------------------------------
+    zxAnDhcpV6L3GlobalObjects 
+        OBJECT IDENTIFIER ::= { zxAnDhcpV6L3Objects 1 }  
+        
+    zxAnDhcpV6L3Enable OBJECT-TYPE
+        SYNTAX       INTEGER {
+            enabled(1),
+            disabled(2)
+            }
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   "Enable DHCPv6 process,including DHCPv6 client,
+                       DHCPv6 server and DHCPv6 relay/proxy."
+        DEFVAL        { disabled }
+        ::= { zxAnDhcpV6L3GlobalObjects 1 }
+        
+-------------------------------------------------------------------------------
+-- DHCPv6 interface configuration objects 
+------------------------------------------------------------------------------- 
+    zxAnDhcpV6L3IfConfTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnDhcpV6L3IfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table is to provide DHCPv6 relay service apply to 
+             L3 interface. "
+        ::= { zxAnDhcpV6L3Objects 2 }
+    
+    zxAnDhcpV6L3IfConfEntry  OBJECT-TYPE
+        SYNTAX      ZxAnDhcpV6L3IfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This list only contains zxAnDhcpV6L3IfConfMode." 
+        INDEX  { ifIndex}    
+        ::= { zxAnDhcpV6L3IfConfTable 1 }
+       
+    ZxAnDhcpV6L3IfConfEntry ::=  SEQUENCE {
+        zxAnDhcpV6L3IfConfMode           INTEGER
+        } 
+        
+    zxAnDhcpV6L3IfConfMode   OBJECT-TYPE
+        SYNTAX       INTEGER {
+            server(1),
+            relay(2),
+            disabled(3)
+            }
+        MAX-ACCESS   read-write
+        STATUS       current
+        DESCRIPTION  
+            "server(1): DHCP working mode is DHCPv6 server.
+             relay(2):  DHCP working mode is DHCPv6 relay.
+             disabled(3): This L3 interface does not 
+                 act as a DHCPv6 server or DHCPv6 relay." 
+        DEFVAL       { disabled }
+        ::= { zxAnDhcpV6L3IfConfEntry 1 }
+-------------------------------------------------------------------
+-- DHCP public conformance
+-------------------------------------------------------------------         
+    zxAnDhcpL3Conformance    
+        OBJECT IDENTIFIER ::= { zxAnDhcpL3Mib 4 }
+    
+    zxAnDhcpL3Compliances    
+        OBJECT IDENTIFIER ::= { zxAnDhcpL3Conformance 1 }
+    zxAnDhcpL3Groups         
+        OBJECT IDENTIFIER ::= { zxAnDhcpL3Conformance 2 } 
+        
+        
+    zxAnDhcpV4L3Compliances MODULE-COMPLIANCE
+        STATUS  current
+        DESCRIPTION
+            "The compliance statement for implementing 
+             IPV4 DHCP public MIB."
+        MODULE
+        MANDATORY-GROUPS { 
+                            zxAnDhcpv4L3GlobalGroup,
+                            zxAnDhcpv4L3IfConfGroup
+                         }
+        ::= { zxAnDhcpL3Compliances 1 }   
+        
+    zxAnDhcpV6L3Compliances MODULE-COMPLIANCE
+        STATUS  current
+        DESCRIPTION
+            "The compliance statement for implementing 
+             IPV6 DHCP public MIB."
+        MODULE
+        MANDATORY-GROUPS { 
+                            zxAnDhcpv6L3GlobalGroup,
+                            zxAnDhcpv6L3IfConfGroup
+                         }
+        ::= { zxAnDhcpL3Compliances 2 }       
+    
+
+    zxAnDhcpv4L3GlobalGroup OBJECT-GROUP
+        OBJECTS         { zxAnDhcpV4L3Enable,
+                          zxAnDhcpV4L3LogEnable }
+        STATUS          current
+        DESCRIPTION
+               "The object is used to configure as well as 
+                show information regarding DHCPv4 global configuration."
+        ::= { zxAnDhcpL3Groups 1 }
+
+    zxAnDhcpv4L3IfConfGroup OBJECT-GROUP
+        OBJECTS         { zxAnDhcpV4L3IfConfMode }
+        STATUS          current
+        DESCRIPTION
+               "The object is used to configure as well as 
+                show information regarding DHCPv4 interface
+                configuration."
+        ::= { zxAnDhcpL3Groups 2 }
+        
+    zxAnDhcpv6L3GlobalGroup OBJECT-GROUP
+        OBJECTS         { zxAnDhcpV6L3Enable }
+        STATUS          current
+        DESCRIPTION
+               "The object is used to configure as well as 
+                show information regarding DHCPv6 global configuration."
+        ::= { zxAnDhcpL3Groups 3 }
+
+    zxAnDhcpv6L3IfConfGroup OBJECT-GROUP
+        OBJECTS         { zxAnDhcpV6L3IfConfMode }
+        STATUS          current
+        DESCRIPTION
+               "The object is used to configure as well as 
+                show information regarding DHCPv6 interface
+                configuration."
+        ::= { zxAnDhcpL3Groups 4 }
+        
+END

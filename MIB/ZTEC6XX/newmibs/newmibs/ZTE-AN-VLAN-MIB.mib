@@ -1,0 +1,3191 @@
+ZTE-AN-VLAN-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+    MODULE-IDENTITY     FROM SNMPv2-SMI
+    MODULE-COMPLIANCE   FROM SNMPv2-CONF
+    OBJECT-GROUP        FROM SNMPv2-CONF
+    OBJECT-TYPE         FROM SNMPv2-SMI
+    Integer32           FROM SNMPv2-SMI
+    RowStatus           FROM SNMPv2-TC
+    DisplayString       FROM SNMPv2-TC
+    TruthValue          FROM SNMPv2-TC
+    zxAnBridge          FROM ZTE-AN-SMI
+    VlanId              FROM ZTE-AN-TC-MIB
+    ifIndex             FROM IF-MIB
+    zxAnSubIfIndex      FROM ZTE-AN-IF-MIB
+    ZxAnSubIfIndex      FROM ZTE-AN-TC-MIB
+    ZxAnPortList        FROM ZTE-AN-TC-MIB;
+
+
+    zxAnVlanMib MODULE-IDENTITY
+        LAST-UPDATED    "1105240000Z"  -- May 24, 2011
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Wang Yuke     ZTE Corporation
+                        Mail: wang.yuke@zte.com.cn
+                        Tel : +86-21-68897487"
+        DESCRIPTION     "VLAN MIB definition."
+        REVISION        "1105240000Z"  -- May 24, 2011
+        DESCRIPTION     "Initial MIB creation."
+        ::= { zxAnBridge 50 }
+
+-------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. zxAnVlanGlobalObjects
+  -- 1.1 zxAnVlanNum
+  -- 1.2 zxAnVlanGlobalCtagTpid
+  -- 1.3 zxAnVlanGlobalTpid
+  -- 1.4 zxAnVlanGlobalDefaultVlanEnable
+  -- 1.5 zxAnVlanGlobalSVidMandatoryEn
+  -- 1.100 zxAnVlanCapabilities
+-- 2. zxAnVlanObjects
+  -- 2.1 zxAnVlanBaseObjects
+      -- 2.1.2  zxAnVlanTable
+      -- 2.1.3  zxAnVlanBatchConfObjects
+      -- 2.1.4  zxAnVlanIfConfTable
+      -- 2.1.5  zxAnVlanIfConfVlanCmdTable
+      -- 2.1.6  zxAnVlanPortListTable
+      -- 2.1.7  zxAnVlanExtPortListTable
+      -- 2.1.8  zxAnVlanCVlanDslPortListTable
+      -- 2.1.9  zxAnVlanIfConfVlanTable
+      -- 2.1.10 zxAnVlanExtPortListIITable
+  -- 2.2 zxAnVlanIfProtoMapObjects
+      -- 2.2.2  zxAnVlanIfProtoMapEnableTable
+      -- 2.2.3  zxAnVlanIfProtoMapTable
+  -- 2.3 zxAnVlanTransObjects
+      -- 2.3.2  zxAnVlanGlobalTransTable
+      -- 2.3.3  zxAnVlanIfTransTable
+      -- 2.3.4  zxAnVlanRuledTransTable
+      -- 2.3.5  zxAnVlanIfExtTransTable
+  -- 2.4 zxAnVlanMVlanTransObjects
+      -- 2.4.1  zxAnMVlanGlobalObjects
+      -- 2.4.2  zxAnMVlanGlobalTransTable
+      -- 2.4.3  zxAnMVlanIfTransTable
+  -- 2.5 zxAnVlanSmartQinQObjects
+      -- 2.5.1  zxAnVlanSmartQinQGlobalObjects
+      -- 2.5.2  zxAnVlanSmartQinQTable
+      -- 2.5.3  zxAnVlanSmartQinQIfConfTable
+  -- 2.6 zxAnVlanBasedForwardingObjects
+      -- 2.6.3 zxAnVlanBasedFwdTable
+      -- 2.6.4 zxAnVlanBasedFwdConfTable
+  -- 2.7 zxAnVlanExtObjects
+      -- 2.7.1  zxAnVlanExtGlobalObjects
+      -- 2.7.29 zxAnVlanVoipConfTable
+      -- 2.7.30 zxAnInternalVlanTable
+  -- 2.8 zxAnVlanIfCosMapObjects
+      -- 2.8.2  zxAnVlanIfCosMapEnableTable
+      -- 2.8.3  zxAnVlanIfCosMapTable
+  -- 2.9 zxAnVlanTpidObjects
+      -- 2.9.2  zxAnVlanTpidConfTable
+  -- 2.10 zxAnVlanForwardingCtrlObjects
+      -- 2.10.2  zxAnVlanForwardingCtrlTable
+  -- 2.11 zxAnVlanProtocolFilterObjects
+      -- 2.11.2  zxAnVlanProtocolFilterConfTable
+  -- 2.12 zxAnVlanTpidFilterObjects
+      -- 2.12.2  zxAnVlanTpidFilterConfTable
+      -- 2.12.3  zxAnVlanIfTpidFilterConfTable
+  -- 2.13 zxAnVlanModifyCosObjects
+      -- 2.13.2  zxAnVlanCopyCosToInnerTable
+      -- 2.13.3  zxAnVlanCopyCosToOuterTable
+
+-- Following conformance information is defined.
+-- 4. zxAnVlanConformance
+-------------------------------------------------------------------------------
+
+zxAnVlanGlobalObjects            OBJECT IDENTIFIER ::= { zxAnVlanMib 1 }
+zxAnVlanObjects                  OBJECT IDENTIFIER ::= { zxAnVlanMib 2 }
+
+zxAnVlanBaseObjects              OBJECT IDENTIFIER ::= { zxAnVlanObjects 1 }
+zxAnVlanIfProtoMapObjects        OBJECT IDENTIFIER ::= { zxAnVlanObjects 2 }
+zxAnVlanTransObjects             OBJECT IDENTIFIER ::= { zxAnVlanObjects 3 }
+zxAnVlanMVlanTransObjects        OBJECT IDENTIFIER ::= { zxAnVlanObjects 4 }
+zxAnVlanSmartQinQObjects         OBJECT IDENTIFIER ::= { zxAnVlanObjects 5 }
+zxAnVlanBasedForwardingObjects   OBJECT IDENTIFIER ::= { zxAnVlanObjects 6 }
+zxAnVlanExtObjects               OBJECT IDENTIFIER ::= { zxAnVlanObjects 7 }
+zxAnVlanIfCosMapObjects          OBJECT IDENTIFIER ::= { zxAnVlanObjects 8 }
+zxAnVlanTpidObjects              OBJECT IDENTIFIER ::= { zxAnVlanObjects 9 }
+zxAnVlanForwardingCtrlObjects    OBJECT IDENTIFIER ::= { zxAnVlanObjects 10 }
+zxAnVlanProtocolFilterObjects    OBJECT IDENTIFIER ::= { zxAnVlanObjects 11 }
+zxAnVlanTpidFilterObjects        OBJECT IDENTIFIER ::= { zxAnVlanObjects 12 }
+zxAnVlanModifyCosObjects         OBJECT IDENTIFIER ::= { zxAnVlanObjects 13 }
+zxAnVlanBatchConfObjects         OBJECT IDENTIFIER ::= { zxAnVlanBaseObjects 3 }
+zxAnVlanExtGlobalObjects         OBJECT IDENTIFIER ::= { zxAnVlanExtObjects 1 }
+zxAnVlanSmartQinQGlobalObjects
+                            OBJECT IDENTIFIER ::= { zxAnVlanSmartQinQObjects 1 }
+
+------------------------------------------------------------------------------
+--  1.1 zxAnVlanNum
+------------------------------------------------------------------------------
+
+    zxAnVlanNum OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The current number of VLANs that are configured in this device."
+        ::= { zxAnVlanGlobalObjects 1}
+
+--------------------------------------------------------------------------------
+--  1.2 zxAnVlanGlobalCtagTpid
+--------------------------------------------------------------------------------
+
+    zxAnVlanGlobalCtagTpid  OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "This object indicates global inner VLAN TPID, it only can be
+             configured with value '0x8100'.
+
+             For C600 series, this object indicates up to four global inner
+             VLAN TPIDs, separated by commas, e.g., '0x8100', '0x8100,0x9100'."
+        DEFVAL  { "0x8100" }
+        ::= { zxAnVlanGlobalObjects 2 }
+
+------------------------------------------------------------------------------
+--  1.3 zxAnVlanGlobalTpid
+------------------------------------------------------------------------------
+
+    zxAnVlanGlobalTpid  OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "This object indicates up to four global outer VLAN TPIDs,
+             separated by commas, e.g., '0x8100', '0x8100,0x9100'.
+             The default value is '0x8100,0x88a8' for C600 series."
+        DEFVAL  { "0x8100" }
+        ::= { zxAnVlanGlobalObjects 3 }
+
+--------------------------------------------------------------------------------
+-- 1.4 zxAnVlanGlobalDefaultVlanEnable
+--------------------------------------------------------------------------------
+    zxAnVlanGlobalDefaultVlanEnable OBJECT-TYPE
+        SYNTAX    INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS       read-write
+        STATUS           current
+        DESCRIPTION
+            "Enables and disables global default VLAN function."
+        DEFVAL { disabled }
+        ::= { zxAnVlanGlobalObjects 4}
+
+--------------------------------------------------------------------------------
+-- 1.5 zxAnVlanGlobalSVidMandatoryEn
+--------------------------------------------------------------------------------
+    zxAnVlanGlobalSVidMandatoryEn OBJECT-TYPE
+        SYNTAX    INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS       read-write
+        STATUS           current
+        DESCRIPTION
+            "Enables and disables global SVLAN of service port mandatory check
+             function.
+             If the function is enabled, when the SVLAN of the service port
+             is not created, the service port cannot be created.
+             Only supports C600 series, not supports C300 series."
+        DEFVAL { disabled }
+        ::= { zxAnVlanGlobalObjects 5}
+
+------------------------------------------------------------------------------
+-- 1.100 zxAnVlanCapabilities
+------------------------------------------------------------------------------
+
+    zxAnVlanCapabilities OBJECT-TYPE
+        SYNTAX      BITS {
+            supportVlanExtPortListTable(0),
+            supportVlanBasedFwdWithSpecPorts(1),
+            supportVlanIfConfVlanTable(2),
+            supportVlanExtPortListIITable(3),
+            supportMvlanTransInNewMibFile(4),
+            notSupportAcceptableFrameTypes(5),
+            supportVlanIfExtTransTable(6),
+            supportDefaultVidNotConfigured(7),
+            supportCosInVlanIfExtTransTable(8)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The VLAN capabilities.
+            The bit value 1 means the function represented by this bit is
+            supported by this equipment.
+            bit 0: value 1 means supporting zxAnVlanExtPortListTable
+                   and not supporting zxAnVlanPortListTable.
+            bit 1: value 1 means changing zxAnVlanBasedFwdUplinkPort to
+                   zxAnVlanBasedFwdOtherIfIndex, supporting
+                   zxAnVlanBasedFwdOtherSubIfIndex and modifying MAX-ACCESS of
+                   zxAnVlanBasedFwdIfIndex and zxAnVlanBasedFwdSubIfIndex from
+                   read-only to read-create.
+            bit 2: value 1 means supporting zxAnVlanIfConfVlanTable and not
+                   supporting zxAnVlanIfConfVlanCmdTable,
+                   zxAnVlanIfConfUntaggedVlanList, zxAnVlanIfConfTaggedVlanList
+                   in zxAnVlanIfConfTable.
+            bit 3: value 1 means supporting zxAnVlanExtPortListIITable and not
+                   supporting zxAnVlanExtPortListTable, zxAnVlanPortListTable.
+            bit 4: value 1 means supporting zxAnMcastVlanGlobalTransTable,
+                   zxAnMcastVlanIfTransTable in ZTE-AN-MULTICAST-BASE-MIB.mib,
+                   and not supporting zxAnMVlanGlobalTransTable,
+                   zxAnMVlanIfTransTable in this file.
+            bit 5: value 1 means not supporting zxAnVlanIfAcceptableFrameTypes
+                   in zxAnVlanIfConfTable.
+            bit 6: value 1 means supporting zxAnVlanIfExtTransTable and not
+                   supporting zxAnVlanIfTransTable.
+            bit 7: value 1 means supporting zxAnVlanIfConfDefaultVid not
+                   configured.
+            bit 8: value 1 means supporting zxAnVlanIfExtTransCos and
+                   zxAnVlanIfExtTransCtagCos in zxAnVlanIfExtTransTable.
+
+            NOTE: No recommended to display it in NMS."
+        ::=  { zxAnVlanGlobalObjects  100 }
+
+------------------------------------------------------------------------------
+--  2. zxAnVlanObjects
+------------------------------------------------------------------------------
+------------------------------------------------------------------------------
+--  2.1 zxAnVlanBaseObjects
+------------------------------------------------------------------------------
+------------------------------------------------------------------------------
+--  2.1.2. zxAnVlanTable
+------------------------------------------------------------------------------
+
+    zxAnVlanTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing VLAN information for VLANs
+            configured into the bridge by (local or network)
+            management,  specifying the set of
+            ports to which frames received on a VLAN for this FDB
+            and containing a specific Group destination address are
+            allowed to be forwarded."
+        ::= { zxAnVlanBaseObjects 2 }
+
+    zxAnVlanEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Filtering information configured into the bridge by
+            management, specifying the set of
+            ports to which frames received on a VLAN and containing
+            a specific Group destination address, are allowed to be
+            forwarded. It is forbidden to destroy zxAnVlanEntry
+            whose zxAnVid exists in zxAnVlanVoipConfTable."
+        INDEX   { zxAnVid }
+        ::= { zxAnVlanTable 1 }
+
+    ZxAnVlanEntry ::= SEQUENCE {
+        zxAnVid             VlanId,
+        zxAnVlanName        DisplayString,
+        zxAnVlanDesc        DisplayString,
+        zxAnVlanRowStatus   RowStatus
+        }
+
+    zxAnVid OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The VlanId to which
+            this entry's filtering information applies."
+        ::= { zxAnVlanEntry 1 }
+
+    zxAnVlanName OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (0..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "DURABLE: { 'Default' }
+            An administratively assigned string, which may be used
+            to identify the VLAN."
+        REFERENCE
+            "IEEE 802.1Q/D11 Section 12.10.2.1"
+        ::= { zxAnVlanEntry 2 }
+
+    zxAnVlanDesc OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (0..64))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The description of VLAN. "
+        DEFVAL  { "" }
+        ::= { zxAnVlanEntry 3 }
+
+    zxAnVlanRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            The state of this conceptual row only support
+            'not exist' and  'active'.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must
+            set this object to createAndGo(4).
+
+            To delete a row in this table, a manager must
+            set this object to destroy(6).
+
+            To query this object, always return 1. "
+        ::= { zxAnVlanEntry 50 }
+
+------------------------------------------------------------------------------
+--  2.1.3 zxAnVlanBatchConfObjects
+------------------------------------------------------------------------------
+
+    zxAnVlanBatchConfVlanList     OBJECT-TYPE
+        SYNTAX          OCTET STRING (SIZE (512))
+        MAX-ACCESS      read-write
+        STATUS          current
+        DESCRIPTION
+            "VLAN list.
+             A bit value of 1 indicates the associated VLAN is in
+             zxAnVlanBatchConfVlanList.
+
+             The multi-variables binding rule should be complied with
+             when a manager configures zxAnVlanBatchConfVlanList.
+             According to this rule, all the related mib variables
+             must be included in one SNMP set operation.
+
+             There are two types of variables: mandatory and optional.
+             All of the mandatory variables must be included in one SNMP
+             set operation. Optional variables may be included in one
+             SNMP set operation with the mandatory variables, but must
+             not be used alone.
+
+             The mandatory and optional variables are as follows:
+             mandatoty: zxAnVlanBatchConfVlanList,
+                        zxAnVlanBatchConfType
+             optional : zxAnVlanBatchConfPrefixName
+            "
+        ::=  {  zxAnVlanBatchConfObjects 1 }
+
+    zxAnVlanBatchConfPrefixName OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (0..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "DURABLE: { 'Default' }
+            An administratively assigned string, which may be used
+            to identify the VLAN.
+            This variable must comply with the multi-variables binding
+            rule described in zxAnVlanBatchConfVlanList."
+        REFERENCE
+            "IEEE 802.1Q/D11 Section 12.10.2.1"
+        ::= { zxAnVlanBatchConfObjects 2 }
+
+    zxAnVlanBatchConfType OBJECT-TYPE
+        SYNTAX  INTEGER {
+            create (1) ,
+            delete (2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Vlan batch config type. There are two types:
+            - create: create a vlan list.
+            - delete: delete a vlan list.
+            This variable must comply with the multi-variables binding
+             rule described in zxAnVlanBatchConfVlanList."
+        ::= { zxAnVlanBatchConfObjects 3 }
+
+-------------------------------------------------------------------------------
+-- 2.1.4 zxAnVlanIfConfTable
+-------------------------------------------------------------------------------
+
+    zxAnVlanIfConfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanIfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing VLAN Port information for VLANs
+            configured into the bridge by (local or network)
+            management,  specifying the set of
+            ports to which frames received on a VLAN for this FDB
+            and containing a specific Group destination address are
+            allowed to be forwarded."
+        ::= { zxAnVlanBaseObjects 4 }
+
+    zxAnVlanIfConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanIfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Filtering information configured into the bridge by
+            management, specifying the set of
+            ports to which frames received on a VLAN and containing
+            a specific Group destination address, are allowed to be
+            forwarded.  "
+        INDEX   { ifIndex,zxAnSubIfIndex }
+        ::= { zxAnVlanIfConfTable 1 }
+
+    ZxAnVlanIfConfEntry ::= SEQUENCE {
+        zxAnVlanIfConfMode                 INTEGER,
+        zxAnVlanIfConfTlsEnable            INTEGER,
+        zxAnVlanIfConfTlsSVid              Integer32,
+        zxAnVlanIfConfDefaultVid           Integer32,
+        zxAnVlanIfConfDefaultCVid          Integer32,
+        zxAnVlanIfConfUntaggedVlanList     DisplayString,
+        zxAnVlanIfConfTaggedVlanList       DisplayString,
+        zxAnVlanIfConfTpid                 Integer32,
+        zxAnVlanIfIngressFilterEnable      INTEGER,
+        zxAnVlanIfAcceptableFrameTypes     INTEGER,
+        zxAnVlanIfConfTpidEnable           INTEGER
+        }
+
+    zxAnVlanIfConfMode OBJECT-TYPE
+        SYNTAX   INTEGER {
+            access(1),
+            trunk(2),
+            hybrid(3)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The access mode of the port."
+        ::= { zxAnVlanIfConfEntry 1 }
+
+   zxAnVlanIfConfTlsEnable OBJECT-TYPE
+        SYNTAX   INTEGER {
+            enable(1),
+            disable(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The Transparent LAN Service enable or disable.
+             When port in access mode, TLS always disable."
+        DEFVAL  { disable }
+        ::= { zxAnVlanIfConfEntry 2 }
+
+    zxAnVlanIfConfTlsSVid OBJECT-TYPE
+        SYNTAX      Integer32 (0..4094)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The TLS vlan id of the port.
+            Only TLS enable, TLS Vlan id can be configured."
+        DEFVAL  { 0 }
+        ::= { zxAnVlanIfConfEntry 3 }
+
+    zxAnVlanIfConfDefaultVid OBJECT-TYPE
+        SYNTAX      Integer32 (0..4094)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The default VLAN of the port.
+             '0' indicates not configured."
+        ::= { zxAnVlanIfConfEntry 4 }
+
+    zxAnVlanIfConfDefaultCVid OBJECT-TYPE
+        SYNTAX      Integer32 (0..4094)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The default CVLAN of the port."
+        DEFVAL  { 0 }
+        ::= { zxAnVlanIfConfEntry 5 }
+
+    zxAnVlanIfConfUntaggedVlanList OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The Untagged vlan sequence to a Port."
+        ::= { zxAnVlanIfConfEntry 6 }
+
+    zxAnVlanIfConfTaggedVlanList OBJECT-TYPE
+        SYNTAX     DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The Tagged vlan sequence to a Port."
+        ::= { zxAnVlanIfConfEntry 7 }
+
+    zxAnVlanIfConfTpid  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The outer VLAN TPID of this port."
+        DEFVAL     { 33024 }
+        ::={ zxAnVlanIfConfEntry 8 }
+
+    zxAnVlanIfIngressFilterEnable OBJECT-TYPE
+        SYNTAX    INTEGER {
+            enable  ( 1 ),
+            disable ( 2 )
+        }
+        MAX-ACCESS       read-write
+        STATUS           current
+        DESCRIPTION
+            "When this is enable(1) the port will reject incoming frames for
+            VLAN only if the port belongs to that vlan. When this is
+            disable(2), the port will accept all incoming frames,regardless
+            of the the port's vlan membership."
+        DEFVAL { enable }
+        ::=  { zxAnVlanIfConfEntry 9 }
+
+    zxAnVlanIfAcceptableFrameTypes OBJECT-TYPE
+        SYNTAX      INTEGER {
+            admitAll(1),
+            admitOnlyVlanTagged(2),
+            admitOnlyVlanUntagged(3),
+            admitOnlyVlanSingleTagged(4),
+            admitOnlyVlanMaxDoubleTagged(5),
+            admitOnlyVlanMaxSingleTagged(6),
+            admitOnlyVlanDoubleTagged(7)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "When this is admitOnlyVlanTagged(2) the device will
+            discard untagged frames or Priority-Tagged frames
+            received on this port.  When admitAll(1), untagged
+            frames or Priority-Tagged frames received on this port
+            will be accepted and assigned to the DefaultVid for this port.
+
+            When admitOnlyVlanUntagged(3), only untagged frames
+            or Priority-Tagged frames received on this port will be
+            accepted for this port.
+
+            When admitOnlyVlanSingleTagged(4), only single tagged frames
+            received on this port will be accepted for this port.
+
+            When admitOnlyVlanMaxDoubleTagged(5), the device will
+            accept untagged frames or Priority-tagged frames or single tagged
+            frames or double tagged frames received on this port.
+
+            When admitOnlyVlanMaxSingleTagged(6), the device will
+            accept untagged frames or Priority-tagged frames or single tagged
+            frames received on this port.
+
+            When admitOnlyVlanDoubleTagged(7), only double tagged frames
+            received on this port will be accepted for this port.
+
+            This control does not affect VLAN independent BPDU
+            frames, such as GVRP and STP.  It does affect VLAN
+            dependent BPDU frames, such as GMRP."
+        REFERENCE
+            "IEEE 802.1Q/D11 Section 12.10.1.3"
+        DEFVAL      { admitAll }
+        ::= { zxAnVlanIfConfEntry 10 }
+
+    zxAnVlanIfConfTpidEnable  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable or disable zxAnVlanIfConfTpid.
+
+             enabled(1)  -- Apply the out VLAN TPID with zxAnVlanIfConfTpid.
+             disabled(2) -- Apply the out VLAN TPID with zxAnVlanConfTpid in the
+                            zxAnVlanConfTpidTable."
+        DEFVAL  { enabled }
+        ::= { zxAnVlanIfConfEntry 11 }
+
+-------------------------------------------------------------------------------
+--  2.1.5 zxAnVlanIfConfVlanCmdTable
+-------------------------------------------------------------------------------
+
+--  Operation command table for bridge port configuration like Vlan list
+
+    zxAnVlanIfConfVlanCmdTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF ZxAnVlanIfConfVlanCmdEntry
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "Operation command table for bridge port configuration like
+            Vlan list.
+            "
+        ::= { zxAnVlanBaseObjects 5 }
+
+    zxAnVlanIfConfVlanCmdEntry  OBJECT-TYPE
+        SYNTAX     ZxAnVlanIfConfVlanCmdEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "A list of  entries of zxAnVlanIfConfVlanCmdTable.
+            When a manager wants to config interface vlan table,it must comply
+            with the multi-variables usage rule that all the mib variables
+            related to same fuction must be in one snmp set operation, the
+            variables have two type: mandatory and optional.
+
+            Mandatory variables must be in the one snmp set operation.
+            Optional variables may be in the one snmp set operation with the
+            mandatory variables, but must not be used alone.
+
+            To config interface vlan table , the mandatory and optional
+            variables are as follows:
+            mandatoty: zxAnVlanIfConfVlanCmd,
+                       zxAnVlanIfConfVlanList
+            optional : none
+            "
+        INDEX  { ifIndex, zxAnSubIfIndex }
+        ::= { zxAnVlanIfConfVlanCmdTable 1 }
+
+    ZxAnVlanIfConfVlanCmdEntry  ::= SEQUENCE {
+        zxAnVlanIfConfVlanCmd      INTEGER,
+        zxAnVlanIfConfVlanList     DisplayString
+        }
+
+    zxAnVlanIfConfVlanCmd OBJECT-TYPE
+        SYNTAX INTEGER {
+            addTaggedVlan(1),
+            delTaggedVlan(2),
+            addUntaggedVlan(3),
+            delUntaggedVlan(4)
+        }
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+            "The command to operate Vlan list of zxAnVlanIfConfTable.
+             This variable must comply with the multi-variables
+             binding rule described in zxAnVlanIfConfVlanCmdEntry.
+            "
+        ::= { zxAnVlanIfConfVlanCmdEntry 1 }
+
+    zxAnVlanIfConfVlanList OBJECT-TYPE
+        SYNTAX DisplayString
+        MAX-ACCESS read-write
+        STATUS current
+        DESCRIPTION
+            " Vlans list.format, for example :2-7,11,15,300-500.
+              This variable must comply with the multi-variables
+              binding rule described in zxAnVlanIfConfVlanCmdEntry.
+            "
+        ::= { zxAnVlanIfConfVlanCmdEntry 2 }
+
+-------------------------------------------------------------------------------
+--  2.1.6 zxAnVlanPortListTable
+-------------------------------------------------------------------------------
+
+    zxAnVlanPortListTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanPortListEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing VLAN PortList information for VLAN +
+            SHELF + SLOT configured into the bridge by (local or network)
+            management,  specifying the set of ports to which frames
+            received on a VLAN for this FDB  and containing a specific
+            Group destination address are allowed to be forwarded."
+        ::= { zxAnVlanBaseObjects 6 }
+
+    zxAnVlanPortListEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanPortListEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Filtering information configured into the bridge by
+            management, specifying the set of
+            ports to which frames received on a VLAN and containing
+            a specific Group destination address, are allowed to be
+            forwarded.  "
+        INDEX   { zxAnVid, zxAnVlanPortListShelf, zxAnVlanPortListSlot }
+        ::= { zxAnVlanPortListTable 1 }
+
+    ZxAnVlanPortListEntry ::= SEQUENCE {
+        zxAnVlanPortListShelf        Integer32,
+        zxAnVlanPortListSlot         Integer32,
+        zxAnVlanPortListSlotIfType   Integer32,
+        zxAnVlanPortUntaggedPortList ZxAnPortList,
+        zxAnVlanPortTaggedPortList   ZxAnPortList
+        }
+
+    zxAnVlanPortListShelf OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "shelf index for Vlan Port list."
+        ::= { zxAnVlanPortListEntry 1 }
+
+    zxAnVlanPortListSlot OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "slot index for Vlan Port list."
+        ::= { zxAnVlanPortListEntry 2 }
+
+    zxAnVlanPortListSlotIfType OBJECT-TYPE
+        SYNTAX             Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Interface type in this slot.It is used to decide
+            how to decode  ZxAnPortList.It equals the value of
+            InterfaceType field in ifIndex."
+        ::= { zxAnVlanPortListEntry 3 }
+
+    zxAnVlanPortUntaggedPortList OBJECT-TYPE
+        SYNTAX      ZxAnPortList
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "the untagged ports of the vlan."
+        ::= { zxAnVlanPortListEntry 4 }
+
+    zxAnVlanPortTaggedPortList OBJECT-TYPE
+        SYNTAX      ZxAnPortList
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "the tagged ports of the vlan."
+        ::= { zxAnVlanPortListEntry 5 }
+
+-------------------------------------------------------------------------------
+-- 2.1.7  zxAnVlanExtPortListTable
+-------------------------------------------------------------------------------
+
+    zxAnVlanExtPortListTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanExtPortListEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing VLAN extended portlist information for VLAN +
+            RACK + SHELF + SLOT + PORT configured into the bridge by (local or
+            network) management,  specifying the set of ports to which frames
+            received on a VLAN for this FDB  and containing a specific
+            group destination address are allowed to be forwarded."
+        ::= { zxAnVlanBaseObjects 7 }
+
+    zxAnVlanExtPortListEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanExtPortListEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Filtering information configured into the bridge by
+            management, specifying the set of
+            ports to which frames received on a VLAN and containing
+            a specific group destination address, are allowed to be
+            forwarded."
+        INDEX   { zxAnVid, zxAnVlanExtPortListRack, zxAnVlanExtPortListShelf,
+                  zxAnVlanExtPortListSlot, zxAnVlanExtPortListPort }
+        ::= { zxAnVlanExtPortListTable 1 }
+
+    ZxAnVlanExtPortListEntry ::= SEQUENCE {
+        zxAnVlanExtPortListRack         Integer32,
+        zxAnVlanExtPortListShelf        Integer32,
+        zxAnVlanExtPortListSlot         Integer32,
+        zxAnVlanExtPortListPort         Integer32,
+        zxAnVlanExtPortUntaggedPortList ZxAnPortList,
+        zxAnVlanExtPortTaggedPortList   ZxAnPortList
+        }
+
+    zxAnVlanExtPortListRack OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Rack index for VLAN port list."
+        ::= { zxAnVlanExtPortListEntry 1 }
+
+    zxAnVlanExtPortListShelf OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Shelf index for VLAN port list."
+        ::= { zxAnVlanExtPortListEntry 2 }
+
+    zxAnVlanExtPortListSlot OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Slot index for VLAN port list."
+        ::= { zxAnVlanExtPortListEntry 3 }
+
+    zxAnVlanExtPortListPort OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "EPON/GPON port, it's always 0 in case of non-PON port."
+        ::= { zxAnVlanExtPortListEntry 4 }
+
+    zxAnVlanExtPortUntaggedPortList OBJECT-TYPE
+        SYNTAX      ZxAnPortList
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Untagged ports of the VLAN."
+        ::= { zxAnVlanExtPortListEntry 5 }
+
+    zxAnVlanExtPortTaggedPortList OBJECT-TYPE
+        SYNTAX      ZxAnPortList
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Tagged ports of the VLAN."
+        ::= { zxAnVlanExtPortListEntry 6 }
+
+-------------------------------------------------------------------------------
+-- 2.1.8  zxAnVlanCVlanDslPortListTable
+-------------------------------------------------------------------------------
+
+    zxAnVlanCVlanDslPortListTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanCVlanDslPortListEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing DSL port CVLAN port list information."
+        ::= { zxAnVlanBaseObjects 8 }
+
+    zxAnVlanCVlanDslPortListEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanCVlanDslPortListEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnVlanCVlanDslPortListTable entry."
+        INDEX   { zxAnVlanCVlanDslPortListCVid,
+                  zxAnVlanCVlanDslPortListRack,
+                  zxAnVlanCVlanDslPortListShelf,
+                  zxAnVlanCVlanDslPortListSlot}
+        ::= { zxAnVlanCVlanDslPortListTable 1 }
+
+    ZxAnVlanCVlanDslPortListEntry ::= SEQUENCE {
+        zxAnVlanCVlanDslPortListCVid         VlanId,
+        zxAnVlanCVlanDslPortListRack         Integer32,
+        zxAnVlanCVlanDslPortListShelf        Integer32,
+        zxAnVlanCVlanDslPortListSlot         Integer32,
+        zxAnVlanCVlanDslPortList             ZxAnPortList
+        }
+
+    zxAnVlanCVlanDslPortListCVid OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "DSL port CVLAN."
+        ::= { zxAnVlanCVlanDslPortListEntry 1 }
+
+    zxAnVlanCVlanDslPortListRack OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Rack index for CVLAN DSL port list."
+        ::= { zxAnVlanCVlanDslPortListEntry 2 }
+
+    zxAnVlanCVlanDslPortListShelf OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Shelf index for CVLAN DSL port list."
+        ::= { zxAnVlanCVlanDslPortListEntry 3 }
+
+    zxAnVlanCVlanDslPortListSlot OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Slot index for CVLAN DSL port list."
+        ::= { zxAnVlanCVlanDslPortListEntry 4 }
+
+    zxAnVlanCVlanDslPortList OBJECT-TYPE
+        SYNTAX      ZxAnPortList
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "DSL ports of the CVLAN."
+        ::= { zxAnVlanCVlanDslPortListEntry 5 }
+
+-------------------------------------------------------------------------------
+-- 2.1.9  zxAnVlanIfConfVlanTable
+-------------------------------------------------------------------------------
+    zxAnVlanIfConfVlanTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanIfConfVlanEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "VLAN configuration table.
+             This table is only used for getting VLAN information (network-side
+             SVLAN of service port function) when operating on EPON/GPON ports.
+             This table is used for setting and getting VLAN information when
+             operating on uplink ports.
+             This table is used for setting and getting VLAN information when
+             operating on DSL ports."
+        ::= { zxAnVlanBaseObjects 9 }
+
+    zxAnVlanIfConfVlanEntry  OBJECT-TYPE
+        SYNTAX      ZxAnVlanIfConfVlanEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "VLAN configuration entry."
+        INDEX  { ifIndex, zxAnSubIfIndex }
+        ::= { zxAnVlanIfConfVlanTable 1 }
+
+    ZxAnVlanIfConfVlanEntry  ::= SEQUENCE {
+        zxAnVlanIfConfVlanTagVlanList       OCTET STRING,
+        zxAnVlanIfConfVlanUntagVlanList     OCTET STRING
+        }
+
+    zxAnVlanIfConfVlanTagVlanList OBJECT-TYPE
+        SYNTAX      OCTET STRING (SIZE(512))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Tagged VLAN list in the port.
+             A bit value of 1 indicates the associated VLAN is in the port."
+        ::= { zxAnVlanIfConfVlanEntry 1 }
+
+    zxAnVlanIfConfVlanUntagVlanList OBJECT-TYPE
+        SYNTAX      OCTET STRING (SIZE(512))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Untagged VLAN list in the port.
+             A bit value of 1 indicates the associated VLAN is in the port."
+        ::= { zxAnVlanIfConfVlanEntry 2 }
+
+-------------------------------------------------------------------------------
+-- 2.1.10 zxAnVlanExtPortListIITable
+-------------------------------------------------------------------------------
+    zxAnVlanExtPortListIITable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanExtPortListIIEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Port list based on VLAN table."
+        ::= { zxAnVlanBaseObjects 10 }
+
+    zxAnVlanExtPortListIIEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanExtPortListIIEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Port list based on VLAN entry."
+        INDEX   { zxAnVid,
+                  zxAnVlanExtPortListIIRack,
+                  zxAnVlanExtPortListIIShelf,
+                  zxAnVlanExtPortListIISlot,
+                  zxAnVlanExtPortListIIPort,
+                  zxAnVlanExtPortListIISegment }
+        ::= { zxAnVlanExtPortListIITable 1 }
+
+    ZxAnVlanExtPortListIIEntry ::= SEQUENCE {
+        zxAnVlanExtPortListIIRack         Integer32,
+        zxAnVlanExtPortListIIShelf        Integer32,
+        zxAnVlanExtPortListIISlot         Integer32,
+        zxAnVlanExtPortListIIPort         Integer32,
+        zxAnVlanExtPortListIISegment      Integer32,
+        zxAnVlanExtPortUntagPortListII    ZxAnPortList,
+        zxAnVlanExtPortTagPortListII      ZxAnPortList
+        }
+
+    zxAnVlanExtPortListIIRack OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Rack index for port list on the VLAN."
+        ::= { zxAnVlanExtPortListIIEntry 1 }
+
+    zxAnVlanExtPortListIIShelf OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Shelf index for port list on the VLAN."
+        ::= { zxAnVlanExtPortListIIEntry 2 }
+
+    zxAnVlanExtPortListIISlot OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Slot index for port list on the VLAN."
+        ::= { zxAnVlanExtPortListIIEntry 3 }
+
+    zxAnVlanExtPortListIIPort OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Port index for port list on the VLAN.
+             Value 0 means non-PON port, other values means EPON/GPON port."
+        ::= { zxAnVlanExtPortListIIEntry 4 }
+
+    zxAnVlanExtPortListIISegment OBJECT-TYPE
+        SYNTAX      Integer32(1..16)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The segment of ONU that contains the port list.
+             The segment will range from 1 to 16 when the port is EPON/GPON
+             port.
+             The segment will be always 1 when the port is non-PON port."
+        ::= { zxAnVlanExtPortListIIEntry 5 }
+
+    zxAnVlanExtPortUntagPortListII OBJECT-TYPE
+        SYNTAX      ZxAnPortList
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Untagged ports of the VLAN."
+        ::= { zxAnVlanExtPortListIIEntry 6 }
+
+    zxAnVlanExtPortTagPortListII OBJECT-TYPE
+        SYNTAX      ZxAnPortList
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Tagged ports of the VLAN."
+        ::= { zxAnVlanExtPortListIIEntry 7 }
+
+-------------------------------------------------------------------------------
+--  2.3 zxAnVlanTransObjects
+-------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+--  2.3.2 zxAnVlanGlobalTransTable
+-------------------------------------------------------------------------------
+    zxAnVlanGlobalTransTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanGlobalTransEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table includes global vlan translate configuration.
+            When a manager wants to create a vlan translate rule,
+            it must comply with the multi-variables usage rule that all the mib
+            variables related to same fuction must be in one snmp set operation,
+            the variables have two type: mandatory and optional.
+
+            Mandatory variables must be in the one snmp set operation.
+            Optional variables may be in the one snmp set operation with the
+            mandatory variables, but must not be used alone.
+
+            When user packet is single VLAN tag:
+            - mandatoty:
+            zxAnVlanGlobalTransIfIndex,
+            zxAnVlanGlobalTransSubIfIndex,
+            zxAnVlanGlobalTransUserVid,
+            zxAnVlanGlobalTransCVid,
+            zxAnVlanGlobalTransRowStatus
+            - optional :
+            zxAnVlanGlobalTransSVid,
+            zxAnVlanGlobalTransVlanMerge
+
+            When user packet is double VLAN tag:
+            - mandatoty:
+            zxAnVlanGlobalTransIfIndex,
+            zxAnVlanGlobalTransSubIfIndex,
+            zxAnVlanGlobalTransUserVid,
+            zxAnVlanGlobalTransUserSVid
+            zxAnVlanGlobalTransCVid,
+            zxAnVlanGlobalTransRowStatus
+            - optional :
+            zxAnVlanGlobalTransSVid,
+            zxAnVlanGlobalTransVlanMerge
+            "
+        ::= { zxAnVlanTransObjects 2 }
+
+    zxAnVlanGlobalTransEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanGlobalTransEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnVlanGlobalTransTable."
+        INDEX   {zxAnVlanGlobalTransSessionNo }
+        ::= { zxAnVlanGlobalTransTable 1 }
+
+    ZxAnVlanGlobalTransEntry ::= SEQUENCE {
+        zxAnVlanGlobalTransSessionNo   Integer32,
+        zxAnVlanGlobalTransIfIndex     Integer32,
+        zxAnVlanGlobalTransSubIfIndex  ZxAnSubIfIndex,
+        zxAnVlanGlobalTransUserVid     VlanId,
+        zxAnVlanGlobalTransCVid        Integer32,
+        zxAnVlanGlobalTransSVid        Integer32,
+        zxAnVlanGlobalTransVlanMerge   INTEGER,
+        zxAnVlanGlobalTransUserSVid    Integer32,
+        zxAnVlanGlobalTransRowStatus   RowStatus
+        }
+
+    zxAnVlanGlobalTransSessionNo OBJECT-TYPE
+        SYNTAX      Integer32 (1..128)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This object indecate the index of item."
+        ::= { zxAnVlanGlobalTransEntry 1 }
+
+    zxAnVlanGlobalTransIfIndex OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This object indecates the ifindex."
+        ::= { zxAnVlanGlobalTransEntry 2 }
+
+    zxAnVlanGlobalTransSubIfIndex OBJECT-TYPE
+        SYNTAX      ZxAnSubIfIndex
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This object indecates the subIfindex."
+        ::= { zxAnVlanGlobalTransEntry 3 }
+
+    zxAnVlanGlobalTransUserVid OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "User VLAN Id."
+        ::= { zxAnVlanGlobalTransEntry 4 }
+
+    zxAnVlanGlobalTransCVid OBJECT-TYPE
+        SYNTAX      Integer32(1..4094)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The network side CVLAN."
+        ::= { zxAnVlanGlobalTransEntry 5 }
+
+    zxAnVlanGlobalTransSVid OBJECT-TYPE
+        SYNTAX      Integer32 (0..4094)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The network side SVLAN.
+             '0' indicates no config."
+        DEFVAL      { 0 }
+        ::= { zxAnVlanGlobalTransEntry 6 }
+
+    zxAnVlanGlobalTransVlanMerge OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enable(1),
+            disable(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "'vlan merge' enable flag.
+             'vlan merge' means that different vlans from one bridge port
+             can be translate to one vlan in upstream direction, and in
+             downtream direction, the vlan can be translated to differrent
+             original vlans.
+
+             To configure 'vlan merge' function, all related service ports
+             in one bridge port must set zxAnVlanGlobalTransVlanMerge to
+             enabe(1), and the cvlan and svlan of the related rule must be same.
+
+             In other cases of ZxAnVlanGlobalTransEntry configurations,
+             this object must be disable(2).
+             "
+        ::= { zxAnVlanGlobalTransEntry 7 }
+
+    zxAnVlanGlobalTransUserSVid OBJECT-TYPE
+        SYNTAX      Integer32(0..4094)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The ingress SVLAN.
+             '0' indicates no config."
+        ::= { zxAnVlanGlobalTransEntry 8 }
+
+    zxAnVlanGlobalTransRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            The state of this conceptual row only support
+            'not exist' and  'active'.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must
+            set this object to createAndGo(4), and must comply
+            with the multi-variables usage rules in zxAnVlanIfTransEntry
+            description.
+
+            To delete a row in this table, a manager must
+            set this object to destroy(6).
+
+            To query this object, always return 1. "
+        ::= { zxAnVlanGlobalTransEntry 50}
+
+-------------------------------------------------------------------------------
+--  2.3.3 zxAnVlanIfTransTable
+-------------------------------------------------------------------------------
+    zxAnVlanIfTransTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanIfTransEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing VLAN translate information for VLANs
+            configured into the bridge by (local or network)
+            management."
+        ::= { zxAnVlanTransObjects 3 }
+
+    zxAnVlanIfTransEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanIfTransEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "VLAN Translate information for VLANs
+            configured into the bridge by (local or network)
+            management."
+        INDEX   { ifIndex, zxAnSubIfIndex, zxAnVlanIfTransUserVid }
+        ::= { zxAnVlanIfTransTable 1 }
+
+    ZxAnVlanIfTransEntry ::= SEQUENCE {
+        zxAnVlanIfTransUserVid      VlanId,
+        zxAnVlanIfTransCVid         Integer32,
+        zxAnVlanIfTransSVid         VlanId,
+        zxAnVlanIfTransVlanMerge    INTEGER,
+        zxAnVlanIfTransRowStatus    RowStatus
+        }
+
+    zxAnVlanIfTransUserVid OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "VlanId for Vlan translate."
+        ::= { zxAnVlanIfTransEntry 1 }
+
+    zxAnVlanIfTransCVid OBJECT-TYPE
+        SYNTAX      Integer32 (0..4094)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "CVid for Vlan translate.
+            CVid is optional field."
+        ::= { zxAnVlanIfTransEntry 2 }
+
+    zxAnVlanIfTransSVid OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "SVid for Vlan translate."
+        ::= { zxAnVlanIfTransEntry 3 }
+
+    zxAnVlanIfTransVlanMerge OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enable(1),
+            disable(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS    current
+        DESCRIPTION
+            "'vlan merge' enable flag.
+             'vlan merge' means that different vlans from one bridge port
+             can be translate to one vlan in upstream direction, and in
+             downtream direction, the vlan can be translated to differrent
+             original vlans.
+
+             To configure 'vlan merge' function, all related service ports
+             in one bridge port must set zxAnVlanIfTransVlanMerge to enabe(1),
+             and the cvlan and svlan of the related rule must be same.
+
+             In other cases of zxAnVlanIfTransEntry configurations,
+             this object must be disable(2).
+             "
+        DEFVAL      { disable }
+        ::={zxAnVlanIfTransEntry 4}
+
+    zxAnVlanIfTransRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            The state of this conceptual row only support
+            'not exist' and  'active'.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must
+            set this object to createAndGo(4), and must comply
+            with the multi-variables usage rules in zxAnVlanIfTransEntry
+            description.
+
+            To delete a row in this table, a manager must
+            set this object to destroy(6).
+
+            To query this object, always return 1. "
+        ::= { zxAnVlanIfTransEntry 50 }
+
+-------------------------------------------------------------------------------
+-- 2.3.4  zxAnVlanRuledTransTable
+-------------------------------------------------------------------------------
+
+    zxAnVlanRuledTransTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanRuledTransEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table includes ruled VLAN translate configuration.
+
+            Mandatory variables must be in the one snmp set operation.
+            Optional variables may be in the one snmp set operation with the
+            mandatory variables, but must not be used alone.
+
+            - mandatoty:
+            zxAnVlanRuledTransUserVid,
+            zxAnVlanRuledTransRowStatus
+            - optional : none
+            "
+        ::= { zxAnVlanTransObjects 4 }
+
+    zxAnVlanRuledTransEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanRuledTransEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnVlanRuledTransTable."
+        INDEX   {
+            ifIndex,
+            zxAnSubIfIndex,
+            zxAnVlanRuledTransSVid,
+            zxAnVlanRuledTransCVid
+        }
+        ::= { zxAnVlanRuledTransTable 1 }
+
+    ZxAnVlanRuledTransEntry ::= SEQUENCE {
+        zxAnVlanRuledTransSVid        Integer32,
+        zxAnVlanRuledTransCVid        Integer32,
+        zxAnVlanRuledTransUserVid     Integer32,
+        zxAnVlanRuledTransRowStatus   RowStatus
+        }
+
+    zxAnVlanRuledTransSVid OBJECT-TYPE
+        SYNTAX      Integer32 (0..4094)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The network side SVLAN.
+             '0' indicates no config."
+        DEFVAL      { 0 }
+        ::= { zxAnVlanRuledTransEntry 1 }
+
+    zxAnVlanRuledTransCVid OBJECT-TYPE
+        SYNTAX      Integer32 (0..4094)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The network side CVLAN.
+             '0' indicates any CVLAN."
+        ::= { zxAnVlanRuledTransEntry 2 }
+
+    zxAnVlanRuledTransUserVid OBJECT-TYPE
+        SYNTAX      Integer32 (0..4094)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "User VLAN ID.
+            '0' indicates removing the network side VLAN."
+        ::= { zxAnVlanRuledTransEntry 3 }
+
+    zxAnVlanRuledTransRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            The state of this conceptual row only support
+            'not exist' and  'active'.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must
+            set this object to createAndGo(4), and must comply
+            with the multi-variables usage rules in zxAnVlanRuledTransEntry
+            description.
+
+            To delete a row in this table, a manager must
+            set this object to destroy(6).
+
+            To query this object, always return 1. "
+        ::= { zxAnVlanRuledTransEntry 50}
+
+-------------------------------------------------------------------------------
+-- 2.3.5  zxAnVlanIfExtTransTable
+-------------------------------------------------------------------------------
+    zxAnVlanIfExtTransTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanIfExtTransEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "VLAN translation extension table.
+             This table is an extension of the table zxAnVlanIfTransTable.
+             This table includes VLAN translation information for single tagged
+             packets, and double tagged packets."
+        ::= { zxAnVlanTransObjects 5 }
+
+    zxAnVlanIfExtTransEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanIfExtTransEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "VLAN Translation extension entry."
+        INDEX   {
+            ifIndex,
+            zxAnSubIfIndex,
+            zxAnVlanIfExtTransIngressVid,
+            zxAnVlanIfExtTransIngressCVid
+        }
+        ::= { zxAnVlanIfExtTransTable 1 }
+
+    ZxAnVlanIfExtTransEntry ::= SEQUENCE {
+        zxAnVlanIfExtTransIngressVid   VlanId,
+        zxAnVlanIfExtTransIngressCVid  Integer32,
+        zxAnVlanIfExtTransVid          VlanId,
+        zxAnVlanIfExtTransCVid         Integer32,
+        zxAnVlanIfExtTransCos          Integer32,
+        zxAnVlanIfExtTransCtagCos      Integer32,
+        zxAnVlanIfExtTransRowStatus    RowStatus
+        }
+
+    zxAnVlanIfExtTransIngressVid OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Ingress VID for VLAN translation."
+        ::= { zxAnVlanIfExtTransEntry 1 }
+
+    zxAnVlanIfExtTransIngressCVid OBJECT-TYPE
+        SYNTAX      Integer32 (0..4094)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Ingress C-VID for VLAN translation.
+             '0' means the packet to be translated is single tagged packet."
+        ::= { zxAnVlanIfExtTransEntry 2 }
+
+    zxAnVlanIfExtTransVid OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "VID after VLAN translation."
+        ::= { zxAnVlanIfExtTransEntry 3 }
+
+    zxAnVlanIfExtTransCVid OBJECT-TYPE
+        SYNTAX      Integer32 (0..4094)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "C-VID after VLAN translation.
+             '0' means the packet after VLAN translation is single tagged
+             packet."
+        ::= { zxAnVlanIfExtTransEntry 4 }
+
+    zxAnVlanIfExtTransCos OBJECT-TYPE
+        SYNTAX      Integer32 (0..7|255)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "VLAN CoS after VLAN translation.
+             Value '0xFF' indicates not configured."
+        DEFVAL  { 255 }
+        ::= { zxAnVlanIfExtTransEntry 5 }
+
+    zxAnVlanIfExtTransCtagCos OBJECT-TYPE
+        SYNTAX      Integer32 (0..7|255)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "CVLAN CoS after VLAN translation.
+             Value '0xFF' indicates not configured."
+        DEFVAL  { 255 }
+        ::= { zxAnVlanIfExtTransEntry 6 }
+
+    zxAnVlanIfExtTransRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to
+             createAndGo(4), and must comply with the multi-variables binding
+             rule described in zxAnExampleFunc1Xxx1Entry.
+
+             To delete a row in this table, a manager must set this object to
+             destroy(6).
+
+             To get this object, the agent always returns active(1)."
+        ::= { zxAnVlanIfExtTransEntry 50 }
+
+-------------------------------------------------------------------------------
+--  2.5 zxAnVlanSmartQinQObjects
+-------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+--  2.5.1  zxAnVlanSmartQinQGlobalObjects
+-------------------------------------------------------------------------------
+    zxAnVlanSmartQinQEnable OBJECT-TYPE
+        SYNTAX   INTEGER {
+            enable(1),
+            disable(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable status of QinQ functionanity"
+        DEFVAL      { disable }
+        ::= { zxAnVlanSmartQinQGlobalObjects 1 }
+
+
+-------------------------------------------------------------------------------
+--  2.5.2  zxAnVlanSmartQinQTable
+-------------------------------------------------------------------------------
+    zxAnVlanSmartQinQTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanSmartQinQEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table includes vlan smart qinq configuration."
+        ::= { zxAnVlanSmartQinQObjects 3 }
+
+    zxAnVlanSmartQinQEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanSmartQinQEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnVlanSmartQinQTable."
+        INDEX   {zxAnVlanSmartQinQSessionNo }
+        ::= { zxAnVlanSmartQinQTable 1 }
+
+    ZxAnVlanSmartQinQEntry ::= SEQUENCE {
+        zxAnVlanSmartQinQSessionNo       Integer32,
+        zxAnVlanSmartQinQIfIndex         Integer32,
+        zxAnVlanSmartQinQSubIfIndex      ZxAnSubIfIndex,
+        zxAnVlanSmartQinQSelectiveType   INTEGER,
+        zxAnVlanSmartQinQUserVid         Integer32,
+        zxAnVlanSmartQinQStartUserVid    Integer32,
+        zxAnVlanSmartQinQEndUserVid      Integer32,
+        zxAnVlanSmartQinQEtherType       Integer32,
+        zxAnVlanSmartQinQUserCos         Integer32,
+        zxAnVlanSmartQinQSVid            VlanId,
+        zxAnVlanSmartQinQStagCos         Integer32,
+        zxAnVlanSmartQinQRowStatus       RowStatus
+        }
+
+    zxAnVlanSmartQinQSessionNo OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Index. same as ifindex"
+        ::= { zxAnVlanSmartQinQEntry 1 }
+
+    zxAnVlanSmartQinQIfIndex OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The smart qinq ingress port ifindex."
+        ::= { zxAnVlanSmartQinQEntry 2 }
+
+    zxAnVlanSmartQinQSubIfIndex OBJECT-TYPE
+        SYNTAX      ZxAnSubIfIndex
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The smart qinq ingress port subIfindex."
+        ::= { zxAnVlanSmartQinQEntry 3 }
+
+     zxAnVlanSmartQinQSelectiveType OBJECT-TYPE
+        SYNTAX      INTEGER {
+            cvlanRange(1),
+            ethertype(2),
+            cos(3),
+            cvlanRangeCos(4),
+            cvlanRangeEthertype(5)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Smart qinq type, There are five types:
+            - cvlanRange
+            - ethertype
+            - cos
+            - cvlanRangeCos
+            - cvlanRangeEthertype
+            "
+        ::= { zxAnVlanSmartQinQEntry 4 }
+
+    zxAnVlanSmartQinQUserVid OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "User vlan id."
+        ::= { zxAnVlanSmartQinQEntry 5 }
+
+    zxAnVlanSmartQinQStartUserVid OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "User start vlan id. When the zxAnVlanSmartQinQSelectiveType
+            is cvlanRange,cvlanRangeCos and cvlanRangeEthertype,
+            the user vlan can be a vlan range."
+        ::= { zxAnVlanSmartQinQEntry 6 }
+
+    zxAnVlanSmartQinQEndUserVid OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "User end vlan id. When the zxAnVlanSmartQinQSelectiveType
+            is cvlanRange,cvlanRangeCos and cvlanRangeEthertype,
+            the user vlan can be a vlan range."
+        ::= { zxAnVlanSmartQinQEntry 7 }
+
+    zxAnVlanSmartQinQEtherType OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            " {0x0800(IP), 0x0806(ARP), 0x8863(PPPOE discovery phase),
+             0x8864(PPPOE session phase)}"
+        ::= { zxAnVlanSmartQinQEntry 8 }
+
+    zxAnVlanSmartQinQUserCos OBJECT-TYPE
+        SYNTAX      Integer32 (0..7)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "User priority, from 0 to 7."
+        ::= { zxAnVlanSmartQinQEntry 9 }
+
+    zxAnVlanSmartQinQSVid OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The network side SVLAN.
+             '0' indicates no config."
+        ::= { zxAnVlanSmartQinQEntry 10 }
+
+    zxAnVlanSmartQinQStagCos OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This object indicates network side SVLAN CoS.
+             '0xFF' indicates no config."
+        DEFVAL      { 255 }
+        ::= { zxAnVlanSmartQinQEntry 11 }
+
+    zxAnVlanSmartQinQRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            The state of this conceptual row only support
+            'not exist' and  'active'.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must
+            set this object to createAndGo(4), and must comply
+            with the multi-variables usage rules in zxAnVlanSmartQinQEntry
+            description.
+
+            To delete a row in this table, a manager must
+            set this object to destroy(6).
+
+            To query this object, always return 1. "
+        ::= { zxAnVlanSmartQinQEntry 50}
+
+    zxAnVlanSmartQinQIfConfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanSmartQinQIfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table includes interface vlan smart qinq configuration."
+        ::= { zxAnVlanSmartQinQObjects 2 }
+
+    zxAnVlanSmartQinQIfConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanSmartQinQIfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnVlanSmartQinQIfConfTable."
+        INDEX   { ifIndex, zxAnSubIfIndex}
+        ::= { zxAnVlanSmartQinQIfConfTable 1 }
+
+    ZxAnVlanSmartQinQIfConfEntry ::= SEQUENCE {
+        zxAnVlanSmartQinQIfEnable        INTEGER
+        }
+
+    zxAnVlanSmartQinQIfEnable OBJECT-TYPE
+        SYNTAX   INTEGER {
+            enable(1),
+            disable(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable status of port QinQ functionanity."
+        ::= { zxAnVlanSmartQinQIfConfEntry 1 }
+
+-------------------------------------------------------------------------------
+--  2.2.3  zxAnVlanIfProtoMapTable
+-------------------------------------------------------------------------------
+    zxAnVlanIfProtoMapTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanIfProtoMapEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Ethernet protocol vlan mapping table."
+        ::= { zxAnVlanIfProtoMapObjects 3 }
+
+    zxAnVlanIfProtoMapEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanIfProtoMapEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnVlanIfProtoMapTable."
+        INDEX   { ifIndex, zxAnSubIfIndex, zxAnVlanIfProtoMapEtherProtoType }
+        ::= { zxAnVlanIfProtoMapTable 1 }
+
+    ZxAnVlanIfProtoMapEntry ::= SEQUENCE {
+        zxAnVlanIfProtoMapEtherProtoType      INTEGER,
+        zxAnVlanIfProtoMapVid                 VlanId,
+        zxAnVlanIfProtoMapCos                 Integer32,
+        zxAnVlanIfProtoMapCVid                Integer32,
+        zxAnVlanIfProtoMapCtagCos             Integer32,
+        zxAnVlanIfProtoMapRowStatus           RowStatus
+        }
+
+    zxAnVlanIfProtoMapEtherProtoType OBJECT-TYPE
+        SYNTAX      INTEGER {
+            ip(1),
+            arp(2),
+            pppoeDiscoveryPhase(3),
+            pppoeSessionPhase(4)
+        }
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Ethernet Protocol"
+        ::= { zxAnVlanIfProtoMapEntry 1 }
+
+    zxAnVlanIfProtoMapVid OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The network side SVLAN."
+        ::= { zxAnVlanIfProtoMapEntry 2 }
+
+    zxAnVlanIfProtoMapCos OBJECT-TYPE
+        SYNTAX      Integer32 (0..7)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This object indicates network side SVLAN CoS."
+        ::= { zxAnVlanIfProtoMapEntry 3 }
+
+     zxAnVlanIfProtoMapCVid OBJECT-TYPE
+        SYNTAX      Integer32 (0..4094)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The network side CVLAN."
+        ::= { zxAnVlanIfProtoMapEntry 4 }
+
+     zxAnVlanIfProtoMapCtagCos OBJECT-TYPE
+        SYNTAX      Integer32 (0..7)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This object indicates network side CVLAN CoS."
+        ::= { zxAnVlanIfProtoMapEntry 5 }
+
+    zxAnVlanIfProtoMapRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            The state of this conceptual row only support
+            'not exist' and  'active'.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must
+            set this object to createAndGo(4), and must comply
+            with the multi-variables usage rules in zxAnVlanIfProtoMapEntry
+            description.
+
+            To delete a row in this table, a manager must
+            set this object to destroy(6).
+
+            To query this object, always return 1. "
+        ::= { zxAnVlanIfProtoMapEntry 50 }
+
+-------------------------------------------------------------------------------
+--2.2 zxAnVlanIfProtoMapObjects
+-------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+--2.2.2  zxAnVlanIfProtoMapEnableTable
+-------------------------------------------------------------------------------
+
+    zxAnVlanIfProtoMapEnableTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanIfProtoMapEnableEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Config vlan the protocol-mapping switch."
+        ::= { zxAnVlanIfProtoMapObjects 2 }
+
+    zxAnVlanIfProtoMapEnableEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanIfProtoMapEnableEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Vlan mapping enable switch"
+        INDEX   { ifIndex, zxAnSubIfIndex }
+        ::= { zxAnVlanIfProtoMapEnableTable 1 }
+
+    ZxAnVlanIfProtoMapEnableEntry ::= SEQUENCE {
+            zxAnVlanIfProtoMapEnable        TruthValue
+        }
+
+    zxAnVlanIfProtoMapEnable OBJECT-TYPE
+        SYNTAX      TruthValue
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable this switch before config vlan mapping."
+        DEFVAL  { false }
+        ::= { zxAnVlanIfProtoMapEnableEntry 1 }
+
+-------------------------------------------------------------------------------
+--  2.6 zxAnVlanBasedForwardingObjects
+-------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+-- 2.6.3 zxAnVlanBasedFwdTable
+-------------------------------------------------------------------------------
+
+    zxAnVlanBasedFwdTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanBasedFwdEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table includes VLAN based forward rule configuration."
+        ::= { zxAnVlanBasedForwardingObjects 3 }
+
+
+    zxAnVlanBasedFwdEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanBasedFwdEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnVlanBasedFwdTable.
+            "
+        INDEX   { zxAnVlanBasedFwdSVid, zxAnVlanBasedFwdCVid }
+        ::= { zxAnVlanBasedFwdTable 1 }
+
+    ZxAnVlanBasedFwdEntry ::= SEQUENCE {
+        zxAnVlanBasedFwdSVid             VlanId,
+        zxAnVlanBasedFwdCVid             Integer32,
+        zxAnVlanBasedFwdIfIndex          Integer32,
+        zxAnVlanBasedFwdSubIfIndex       ZxAnSubIfIndex,
+        zxAnVlanBasedFwdOtherIfIndex     Integer32,
+        zxAnVlanBasedFwdOtherSubIfIndex  ZxAnSubIfIndex,
+        zxAnVlanBasedFwdRowStatus        RowStatus
+    }
+
+    zxAnVlanBasedFwdSVid OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "SVlan ,it shouled be included in the zxAnBasedFwdVlanTable"
+        ::= { zxAnVlanBasedFwdEntry 1 }
+
+    zxAnVlanBasedFwdCVid OBJECT-TYPE
+        SYNTAX      Integer32 (0..4094)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "cvlan"
+        ::= { zxAnVlanBasedFwdEntry 2 }
+
+    zxAnVlanBasedFwdIfIndex OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "An index for port."
+        ::= { zxAnVlanBasedFwdEntry 3 }
+
+    zxAnVlanBasedFwdSubIfIndex OBJECT-TYPE
+        SYNTAX      ZxAnSubIfIndex
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "An index for port."
+        ::= { zxAnVlanBasedFwdEntry 4 }
+
+    zxAnVlanBasedFwdOtherIfIndex OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "An index of the other port."
+        ::= { zxAnVlanBasedFwdEntry 5 }
+
+    zxAnVlanBasedFwdOtherSubIfIndex OBJECT-TYPE
+        SYNTAX      ZxAnSubIfIndex
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "An index of the other port."
+        ::= { zxAnVlanBasedFwdEntry 6 }
+
+    zxAnVlanBasedFwdRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            The state of this conceptual row only support
+            'not exist' and  'active'.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must
+            set this object to createAndGo(4), and must comply
+            with the multi-variables usage rules in zxAnVlanBasedFwdEntry
+            description.
+
+            To delete a row in this table, a manager must
+            set this object to destroy(6).
+
+            To query this object, always return 1. "
+        ::= { zxAnVlanBasedFwdEntry 50 }
+
+-------------------------------------------------------------------------------
+-- 2.6.4 zxAnVlanBasedFwdConfTable
+-------------------------------------------------------------------------------
+
+    zxAnVlanBasedFwdConfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanBasedFwdConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table includes VLAN based forward configuration information."
+        ::= { zxAnVlanBasedForwardingObjects 4 }
+
+    zxAnVlanBasedFwdConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanBasedFwdConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnVlanBasedFwdConfTable."
+        INDEX   { zxAnVid }
+        ::= { zxAnVlanBasedFwdConfTable 1 }
+
+    ZxAnVlanBasedFwdConfEntry ::= SEQUENCE {
+           zxAnVlanBasedFwdConfMode           INTEGER
+    }
+
+    zxAnVlanBasedFwdConfMode OBJECT-TYPE
+        SYNTAX      INTEGER {
+            vlan1To1(1),
+            vlanAndMac(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "VLAN based forwarding mode.
+             vlan1To1(1) - Forwarding the packets with the S-VID configured in
+                           the zxAnVlanBasedFwdTable. When user-side interface
+                           in the zxAnVlanBasedFwdTable is deleted, the packet
+                           with the S-VID will be discarded.
+             vlanAndMac(2) - Forwarding the packets with VLAN ID and MAC
+                             address."
+        DEFVAL  { vlanAndMac }
+        ::= { zxAnVlanBasedFwdConfEntry 1 }
+
+-------------------------------------------------------------------------------
+-- 2.4 zxAnVlanMVlanTransObjects
+-------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+-- 2.4.1  zxAnMVlanGlobalObjects
+-------------------------------------------------------------------------------
+    zxAnMVlanGlobalObjects OBJECT IDENTIFIER ::= { zxAnVlanMVlanTransObjects 1 }
+
+    zxAnMVlanGlobalTransScbMode OBJECT-TYPE
+        SYNTAX      INTEGER {
+            normal(1),
+            enhanced(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The single copy broadcast mode of global MVLAN translation.
+
+             It is effective on the following types of line cards: GPP.
+
+             The mode normal means the line card supports untagging outer-tag of
+             the single-tagged multicast packets only.
+             The mode enhanced means the line card supports untagging outer-tag
+             of the single-tagged multicast packets, or the double-tagged
+             multicast packets."
+        DEFVAL { normal }
+        ::= { zxAnMVlanGlobalObjects 1 }
+
+-------------------------------------------------------------------------------
+-- 2.4.2 zxAnMVlanGlobalTransTable
+-------------------------------------------------------------------------------
+
+    zxAnMVlanGlobalTransTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnMVlanGlobalTransEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing global MVLAN translate information."
+        ::= { zxAnVlanMVlanTransObjects 2 }
+
+    zxAnMVlanGlobalTransEntry OBJECT-TYPE
+        SYNTAX      ZxAnMVlanGlobalTransEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnVlanBasedFwdTable.
+            When a manager wants to create a global mvlan translate rule,
+            it must comply with the multi-variables usage rule that all the mib
+            variables related to same fuction must be in one snmp set operation,
+            the variables have two type: mandatory and optional.
+
+            Mandatory variables must be in the one snmp set operation.
+            Optional variables may be in the one snmp set operation with the
+            mandatory variables, but must not be used alone.
+
+            - mandatoty:
+            zxAnMVlanGlobalTransCVid,
+            zxAnMVlanGlobalTransRowStatus
+            - optional : none
+            "
+        INDEX   { zxAnMVlanGlobalTransMVid}
+        ::= { zxAnMVlanGlobalTransTable 1 }
+
+    ZxAnMVlanGlobalTransEntry ::= SEQUENCE {
+        zxAnMVlanGlobalTransMVid          VlanId,
+        zxAnMVlanGlobalTransCVid          Integer32,
+        zxAnMVlanGlobalTransRowStatus     RowStatus
+        }
+
+    zxAnMVlanGlobalTransMVid OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "VLAN ID for Mvlan translated."
+        ::= { zxAnMVlanGlobalTransEntry 1 }
+
+    zxAnMVlanGlobalTransCVid OBJECT-TYPE
+        SYNTAX      Integer32 (0..4094)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "CVLAN ID for MVLAN translate,
+              1 to 4094 is the CVLAN ID, and 0 means translate to untag."
+        ::= { zxAnMVlanGlobalTransEntry 2 }
+
+    zxAnMVlanGlobalTransRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            The state of this conceptual row only support
+            'not exist' and  'active'.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must
+            set this object to createAndGo(4), and must comply
+            with the multi-variables usage rules in zxAnMVlanGlobalTransEntry
+            description.
+
+            To delete a row in this table, a manager must
+            set this object to destroy(6).
+
+            To query this object, always return 1. "
+        ::= { zxAnMVlanGlobalTransEntry 50 }
+
+-------------------------------------------------------------------------------
+--  2.4.3 zxAnMVlanIfTransTable
+-------------------------------------------------------------------------------
+
+    zxAnMVlanIfTransTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnMVlanIfTransEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing MVLAN translate information for VLANs
+            configured into the bridge by (local or network)
+            management."
+        ::= { zxAnVlanMVlanTransObjects 3 }
+
+    zxAnMVlanIfTransEntry OBJECT-TYPE
+        SYNTAX      ZxAnMVlanIfTransEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "MVLAN Translate information for VLANs
+            configured into the bridge by (local or network)
+            management."
+        INDEX   { ifIndex, zxAnSubIfIndex, zxAnMVlanIfTransMVid,
+         zxAnMVlanIfTransCVid }
+        ::= { zxAnMVlanIfTransTable 1 }
+
+    ZxAnMVlanIfTransEntry ::= SEQUENCE {
+        zxAnMVlanIfTransMVid         VlanId,
+        zxAnMVlanIfTransCVid         Integer32,
+        zxAnMVlanIfTransRowStatus    RowStatus
+        }
+
+    zxAnMVlanIfTransMVid OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "VlanId for Mvlan translate."
+        ::= { zxAnMVlanIfTransEntry 2 }
+
+    zxAnMVlanIfTransCVid OBJECT-TYPE
+        SYNTAX      Integer32 (0..4094)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "CVlan Id for Mvlan translate,
+              1 to 4094 is the CVlan Id, and 0 means translate to untag."
+        ::= { zxAnMVlanIfTransEntry 3 }
+
+    zxAnMVlanIfTransRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            The state of this conceptual row only support
+            'not exist' and  'active'.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must
+            set this object to createAndGo(4), and must comply
+            with the multi-variables usage rules in zxAnMVlanIfTransEntry
+            description.
+
+            To delete a row in this table, a manager must
+            set this object to destroy(6).
+
+            To query this object, always return 1. "
+        ::= { zxAnMVlanIfTransEntry 50 }
+
+
+-------------------------------------------------------------------------------
+-- 2.7 zxAnVlanExtObjects
+-------------------------------------------------------------------------------
+
+-------------------------------------------------------------------------------
+-- 2.7.1  zxAnVlanExtGlobalObjects
+-------------------------------------------------------------------------------
+
+    zxAnVlanExtGlobalRtpCos    OBJECT-TYPE
+        SYNTAX      Integer32(0..7 | 255)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The CoS value which will be marked to the RTP packets.
+             Value 255 means CoS is not configured."
+        DEFVAL { 255 }
+        ::= { zxAnVlanExtGlobalObjects 1 }
+
+-------------------------------------------------------------------------------
+-- 2.7.29  zxAnVlanVoipConfTable
+-------------------------------------------------------------------------------
+    zxAnVlanVoipConfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanVoipConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing VLAN information for VoIP."
+        ::= { zxAnVlanExtObjects 29 }
+
+    zxAnVlanVoipConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanVoipConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnVlanVoipConfTable."
+        INDEX   { zxAnVlanVoipConfVid }
+        ::= { zxAnVlanVoipConfTable 1 }
+
+    ZxAnVlanVoipConfEntry ::= SEQUENCE {
+            zxAnVlanVoipConfVid       VlanId,
+            zxAnVlanVoipConfVlanUsage BITS,
+            zxAnVlanVoipConfRowStatus RowStatus
+        }
+
+    zxAnVlanVoipConfVid OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The VLAN must exist in zxAnVlanTable."
+        ::= { zxAnVlanVoipConfEntry 1 }
+
+    zxAnVlanVoipConfVlanUsage  OBJECT-TYPE
+             SYNTAX     BITS {
+                              media(0),
+                              signal(1)
+                             }
+             MAX-ACCESS  read-create
+             STATUS      current
+             DESCRIPTION
+                 "This configuration parameter defines the related attribute
+                 of VLAN.
+                 It is coded in a bit map representation (0 if not allowed,
+                 1 if allowed) with following definition:
+
+                    Bit 0   media (Indicate VLAN of media IP )
+                    Bit 1   signal (Indicate VLAN of signal IP )
+                    ...
+                    etc."
+            ::= { zxAnVlanVoipConfEntry 2 }
+
+    zxAnVlanVoipConfRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must
+            set this object to createAndGo(4), and must comply with the
+            multi-variables usage rules in zxAnVlanVoipConfEntry
+            description.
+
+            To delete a row in this table, a manager must
+            set this object to destroy(6).
+            "
+        ::= { zxAnVlanVoipConfEntry 50 }
+
+-------------------------------------------------------------------------------
+-- 2.7.30 zxAnInternalVlanTable
+-------------------------------------------------------------------------------
+
+    zxAnInternalVlanTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnInternalVlanEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing system Internal used VLANs information."
+        ::= { zxAnVlanExtObjects 30 }
+
+    zxAnInternalVlanEntry OBJECT-TYPE
+        SYNTAX      ZxAnInternalVlanEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnInternalVlanTable.
+            When a manager wants to config internal vlan,
+            it must comply with the multi-variables usage rule that all the mib
+            variables related to same fuction must be in one snmp set operation,
+            the variables have two type: mandatory and optional.
+
+            Mandatory variables must be in the one snmp set operation.
+            Optional variables may be in the one snmp set operation with the
+            mandatory variables, but must not be used alone.
+
+            - mandatoty:
+            zxAnInternalVlanList,
+            zxAnInternalVlanRowStatus
+            - optional : none
+            "
+        INDEX   { zxAnInternalVlanServiceType }
+        ::= { zxAnInternalVlanTable 1 }
+
+    ZxAnInternalVlanEntry ::= SEQUENCE {
+        zxAnInternalVlanServiceType    INTEGER,
+        zxAnInternalVlanList           DisplayString,
+        zxAnInternalVlanRowStatus      RowStatus
+        }
+
+    zxAnInternalVlanServiceType OBJECT-TYPE
+        SYNTAX   INTEGER {
+            vpn(1),
+            voipUpstream(2),
+            voipDownStream(3),
+            ieee1588(4),
+            gpon(5),
+            pwe3Atm(6),
+            pwe3Tdm(7),
+            pwe3Cpu(8),
+            vectoring(9)
+        }
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The system Internal used VLAN service type:
+            - vpn
+            - voipUpstream
+            - voipDownStream
+            - ieee1588
+            - gpon
+            - pwe3Atm
+            - pwe3Tdm
+            - pwe3Cpu
+            - vectoring
+            "
+        ::= { zxAnInternalVlanEntry 1 }
+
+    zxAnInternalVlanList OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Internal vlan sequence, eg. 1-3,5 means that vlan 1,2,3,5
+            are internal used."
+        ::= { zxAnInternalVlanEntry 2 }
+
+    zxAnInternalVlanRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            The state of this conceptual row only support
+            'not exist' and  'active'.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must
+            set this object to createAndGo(4), and must comply
+            with the multi-variables usage rules in zxAnInternalVlanEntry
+            description.
+
+            To delete a row in this table, a manager must
+            set this object to destroy(6).
+
+            To query this object, always return 1. "
+        ::= { zxAnInternalVlanEntry 50 }
+
+-------------------------------------------------------------------------------
+-- 2.8 zxAnVlanIfCosMapObjects
+-------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+-- 2.8.2 zxAnVlanIfCosMapEnableTable
+-------------------------------------------------------------------------------
+
+    zxAnVlanIfCosMapEnableTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanIfCosMapEnableEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table includes CoS mapping VLAN enabling configuration."
+        ::= { zxAnVlanIfCosMapObjects 2 }
+
+    zxAnVlanIfCosMapEnableEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanIfCosMapEnableEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnVlanIfCosMapEnableTable."
+        INDEX   { ifIndex, zxAnSubIfIndex }
+        ::= { zxAnVlanIfCosMapEnableTable 1 }
+
+    ZxAnVlanIfCosMapEnableEntry ::= SEQUENCE {
+            zxAnVlanIfCosMapEnable        INTEGER
+        }
+
+    zxAnVlanIfCosMapEnable OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable CoS mapping VLAN on the interface."
+        DEFVAL  { disabled }
+        ::= { zxAnVlanIfCosMapEnableEntry 1 }
+
+-------------------------------------------------------------------------------
+-- 2.8.3 zxAnVlanIfCosMapTable
+-------------------------------------------------------------------------------
+
+    zxAnVlanIfCosMapTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanIfCosMapEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table includes CoS mapping VLAN configuration of interface."
+        ::= { zxAnVlanIfCosMapObjects 3 }
+
+    zxAnVlanIfCosMapEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanIfCosMapEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnVlanIfCosMapTable."
+        INDEX   { ifIndex, zxAnSubIfIndex, zxAnVlanIfCosMapCos }
+        ::= { zxAnVlanIfCosMapTable 1 }
+
+    ZxAnVlanIfCosMapEntry ::= SEQUENCE {
+            zxAnVlanIfCosMapCos          Integer32,
+            zxAnVlanIfCosMapSVid         Integer32,
+            zxAnVlanIfCosMapCVid         Integer32,
+            zxAnVlanIfCosMapRowStatus    RowStatus
+        }
+
+    zxAnVlanIfCosMapCos OBJECT-TYPE
+        SYNTAX      Integer32(0..7)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "CoS priority."
+        ::= { zxAnVlanIfCosMapEntry 1 }
+
+    zxAnVlanIfCosMapSVid OBJECT-TYPE
+        SYNTAX      Integer32(1..4094)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "CoS priority mapping S-VID."
+        ::= { zxAnVlanIfCosMapEntry 2 }
+
+    zxAnVlanIfCosMapCVid OBJECT-TYPE
+        SYNTAX      Integer32(0..4094)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "CoS priority mapping C-VID.
+             Value 0 means no C-VID."
+        ::= { zxAnVlanIfCosMapEntry 3 }
+
+    zxAnVlanIfCosMapRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must
+            set this object to createAndGo(4), and must comply with the
+            multi-variables usage rules in zxAnVlanIfCosMapEntry
+            description.
+
+            To delete a row in this table, a manager must
+            set this object to destroy(6)."
+        ::= { zxAnVlanIfCosMapEntry 50 }
+
+-------------------------------------------------------------------------------
+-- 2.9 zxAnVlanTpidObjects
+-------------------------------------------------------------------------------
+
+-------------------------------------------------------------------------------
+-- 2.9.2  zxAnVlanTpidConfTable
+-------------------------------------------------------------------------------
+
+    zxAnVlanTpidConfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanTpidConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing VLAN TPID information."
+        ::= { zxAnVlanTpidObjects 2 }
+
+    zxAnVlanTpidConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanTpidConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Entry for zxAnVlanTpidConfTable.
+
+            The multi-variables binding rule should be complied with when a
+            manager creates a VLAN TPID. According to this rule, all the
+            related mib variables must be included in one SNMP set operation.
+            "
+        INDEX   { zxAnVid }
+        ::= { zxAnVlanTpidConfTable 1 }
+
+    ZxAnVlanTpidConfEntry ::= SEQUENCE {
+            zxAnVlanTpidConfTpid       Integer32,
+            zxAnVlanTpidConfRowStatus  RowStatus
+        }
+
+    zxAnVlanTpidConfTpid  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This object indicates the outer VLAN TPID of this VLAN.
+             Value define uses hex."
+        DEFVAL  { 33024 }
+        ::= { zxAnVlanTpidConfEntry 1 }
+
+    zxAnVlanTpidConfRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to
+             createAndGo(4), and must comply with the multi-variables binding
+             rule described in zxAnVlanTpidConfEntry.
+
+             To delete a row in this table, a manager must set this object to
+             destroy(6).
+
+             To get this object, the agent always returns 1. "
+        ::= { zxAnVlanTpidConfEntry 50 }
+
+-------------------------------------------------------------------------------
+-- 2.10 zxAnVlanForwardingCtrlObjects
+-------------------------------------------------------------------------------
+
+-------------------------------------------------------------------------------
+-- 2.10.2  zxAnVlanForwardingCtrlTable
+-------------------------------------------------------------------------------
+
+
+    zxAnVlanForwardingCtrlTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanForwardingCtrlEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing VLAN forwarding control information."
+        ::= { zxAnVlanForwardingCtrlObjects 2 }
+
+    zxAnVlanForwardingCtrlEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanForwardingCtrlEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Entry for zxAnVlanForwardingCtrlTable."
+        INDEX   { zxAnVid }
+        ::= { zxAnVlanForwardingCtrlTable 1 }
+
+    ZxAnVlanForwardingCtrlEntry ::= SEQUENCE {
+            zxAnVlanMcastForwardingCtrl        INTEGER
+        }
+
+    zxAnVlanMcastForwardingCtrl OBJECT-TYPE
+        SYNTAX        INTEGER {
+            floodUnknown(1),
+            dropUnknown(2),
+            floodAll(3)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The multicast packet forwarding control."
+        DEFVAL  { floodUnknown }
+        ::= { zxAnVlanForwardingCtrlEntry 1 }
+
+-------------------------------------------------------------------------------
+-- 2.11 zxAnVlanProtocolFilterObjects
+-------------------------------------------------------------------------------
+    zxAnVlanProtocolFilterConfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanProtocolFilterConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing VLAN protocol filter information."
+        ::= { zxAnVlanProtocolFilterObjects 2 }
+
+    zxAnVlanProtocolFilterConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanProtocolFilterConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Entry for zxAnVlanProtocolFilterConfTable."
+        INDEX   { zxAnVid }
+        ::= { zxAnVlanProtocolFilterConfTable 1 }
+
+    ZxAnVlanProtocolFilterConfEntry ::= SEQUENCE {
+        zxAnVlanProtoFilterConfEthType      INTEGER,
+        zxAnVlanProtoFilterConfRowStatus    RowStatus
+        }
+
+    zxAnVlanProtoFilterConfEthType OBJECT-TYPE
+        SYNTAX      INTEGER {
+            pppoe(1),
+            ipoe(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "EtherType.
+            pppoe(1) - EtherType is PPPoE.
+            ipoe(2)  - EtherType is IPoE."
+        DEFVAL  { pppoe }
+        ::={  zxAnVlanProtocolFilterConfEntry 1 }
+
+    zxAnVlanProtoFilterConfRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to
+             createAndGo(4), and must comply with the multi-variables binding
+             rule described in zxAnVlanProtocolFilterConfEntry.
+
+             To delete a row in this table, a manager must set this object to
+             destroy(6).
+
+             To get this object, the agent always returns 1."
+        ::={ zxAnVlanProtocolFilterConfEntry 50 }
+
+-------------------------------------------------------------------------------
+-- 2.12 zxAnVlanTpidFilterObjects
+-------------------------------------------------------------------------------
+
+-------------------------------------------------------------------------------
+-- 2.12.2  zxAnVlanTpidFilterConfTable
+-------------------------------------------------------------------------------
+    
+    zxAnVlanTpidFilterConfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanTpidFilterConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing TPIDs to filter the packets.
+             Packets will be discarded when the TPID is mismatched."
+        ::= { zxAnVlanTpidFilterObjects 2 }
+    
+    zxAnVlanTpidFilterConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanTpidFilterConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnVlanTpidFilterConfTable entry.
+             
+             When the S-tag TPID filtering is configured in the
+             zxAnVlanIfTpidFilterConfTable, the interface will filter the
+             packets with zxAnVlanIfTpidFilterStagTpid.
+             
+             When the S-tag TPID filtering is not configured in the
+             zxAnVlanIfTpidFilterConfTable, the interface will filter the
+             packets with zxAnVlanTpidFilterConfStagTpid.
+             
+             When the S-tag TPID filtering is not configured in the
+             zxAnVlanIfTpidFilterConfTable and zxAnVlanTpidFilterConfTable, it
+             means the S-tag TPID filtering is disabled."
+        INDEX   { zxAnVlanTpidFilterConfIfType }
+        ::= { zxAnVlanTpidFilterConfTable 1 }
+    
+    ZxAnVlanTpidFilterConfEntry ::= SEQUENCE {
+        zxAnVlanTpidFilterConfIfType          INTEGER,
+        zxAnVlanTpidFilterConfStagTpid        DisplayString,
+        zxAnVlanTpidFilterConfRowStatus       RowStatus
+    }  
+  
+    zxAnVlanTpidFilterConfIfType  OBJECT-TYPE
+        SYNTAX         INTEGER {
+            pon(1),
+            uplink(2),
+            ptp(3)
+        }
+        MAX-ACCESS     not-accessible
+        STATUS         current
+        DESCRIPTION
+            "Interface type."
+        ::= { zxAnVlanTpidFilterConfEntry 1 }
+          
+    zxAnVlanTpidFilterConfStagTpid  OBJECT-TYPE
+        SYNTAX      DisplayString 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION      
+            "Outer VLAN TPIDs.
+             This object indicates up to four outer VLAN TPIDs of the interface, 
+             separated by commas, e.g., '0x8100', '0x8100,0x9100'."
+        ::= { zxAnVlanTpidFilterConfEntry 2 }  
+
+    zxAnVlanTpidFilterConfRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+ 
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+ 
+             To create a row in this table, a manager must set this object to
+             createAndGo(4), and must comply with the multi-variables binding
+             rule described in zxAnVlanTpidFilterConfEntry.
+ 
+             To delete a row in this table, a manager must set this object to
+             destroy(6).
+ 
+             To get this object, the agent always returns 1."
+        ::={ zxAnVlanTpidFilterConfEntry 50 }
+
+-------------------------------------------------------------------------------
+-- 2.12.3  zxAnVlanIfTpidFilterConfTable
+-------------------------------------------------------------------------------
+
+    zxAnVlanIfTpidFilterConfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanIfTpidFilterConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing TPIDs of the interface to filter the packets.
+             Packets will be discarded when the TPID is mismatched."
+        ::= { zxAnVlanTpidFilterObjects 3 }
+
+    zxAnVlanIfTpidFilterConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanIfTpidFilterConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnVlanIfTpidFilterConfTable entry."
+        INDEX   { ifIndex, zxAnSubIfIndex }
+        ::= { zxAnVlanIfTpidFilterConfTable 1 }
+
+    ZxAnVlanIfTpidFilterConfEntry ::= SEQUENCE {
+        zxAnVlanIfTpidFilterStagTpid        DisplayString,
+        zxAnVlanIfTpidFilterRowStatus       RowStatus
+    }
+
+    zxAnVlanIfTpidFilterStagTpid  OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Outer VLAN TPIDs.
+             This object indicates up to four outer VLAN TPIDs of the interface,
+             separated by commas, e.g., '0x8100', '0x8100,0x9100'."
+        ::= { zxAnVlanIfTpidFilterConfEntry 1 }
+
+    zxAnVlanIfTpidFilterRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to
+             createAndGo(4), and must comply with the multi-variables binding
+             rule described in zxAnVlanIfTpidFilterConfEntry.
+
+             To delete a row in this table, a manager must set this object to
+             destroy(6).
+
+             To get this object, the agent always returns 1."
+        ::={ zxAnVlanIfTpidFilterConfEntry 50 }
+
+-------------------------------------------------------------------------------
+-- 2.13 zxAnVlanModifyCosObjects
+-------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+-- 2.13.2 zxAnVlanCopyCosToInnerTable
+-------------------------------------------------------------------------------
+    zxAnVlanCopyCosToInnerTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanCopyCosToInnerEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing modifying inner CoS information."
+        ::= { zxAnVlanModifyCosObjects 2 }
+
+    zxAnVlanCopyCosToInnerEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanCopyCosToInnerEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Entry for zxAnVlanCopyCosToInnerTable."
+        INDEX   { zxAnVid }
+        ::= { zxAnVlanCopyCosToInnerTable 1 }
+
+    ZxAnVlanCopyCosToInnerEntry ::= SEQUENCE {
+        zxAnVlanCopyCosToInnerDirection    INTEGER,
+        zxAnVlanCopyCosToInnerMode         INTEGER,
+        zxAnVlanCopyCosToInnerRowStatus    RowStatus
+        }
+
+    zxAnVlanCopyCosToInnerDirection OBJECT-TYPE
+        SYNTAX      INTEGER {
+            ingress(1)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Direction."
+        DEFVAL  { ingress }
+        ::={  zxAnVlanCopyCosToInnerEntry 1 }
+
+    zxAnVlanCopyCosToInnerMode OBJECT-TYPE
+        SYNTAX      INTEGER {
+            networkSide(1)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "networkSide(1) - The rule is used in network side."
+        DEFVAL  { networkSide }
+        ::={  zxAnVlanCopyCosToInnerEntry 2 }
+
+    zxAnVlanCopyCosToInnerRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to
+             createAndGo(4), and must comply with the multi-variables binding
+             rule described in zxAnVlanCopyCosToInnerEntry.
+
+             To delete a row in this table, a manager must set this object to
+             destroy(6).
+
+             To get this object, the agent always returns 1."
+        ::={ zxAnVlanCopyCosToInnerEntry 50 }
+
+-------------------------------------------------------------------------------
+-- 2.13.3 zxAnVlanCopyCosToOuterTable
+-------------------------------------------------------------------------------
+    zxAnVlanCopyCosToOuterTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVlanCopyCosToOuterEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing modifying outer CoS information."
+        ::= { zxAnVlanModifyCosObjects 3 }
+
+    zxAnVlanCopyCosToOuterEntry OBJECT-TYPE
+        SYNTAX      ZxAnVlanCopyCosToOuterEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Entry for zxAnVlanCopyCosToOuterTable."
+        INDEX   { zxAnVid }
+        ::= { zxAnVlanCopyCosToOuterTable 1 }
+
+    ZxAnVlanCopyCosToOuterEntry ::= SEQUENCE {
+        zxAnVlanCopyCosToOuterDirection    INTEGER,
+        zxAnVlanCopyCosToOuterMode         INTEGER,
+        zxAnVlanCopyCosToOuterRowStatus    RowStatus
+        }
+
+    zxAnVlanCopyCosToOuterDirection OBJECT-TYPE
+        SYNTAX      INTEGER {
+            ingress(1)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Direction."
+        DEFVAL  { ingress }
+        ::={  zxAnVlanCopyCosToOuterEntry 1 }
+
+    zxAnVlanCopyCosToOuterMode OBJECT-TYPE
+        SYNTAX      INTEGER {
+            networkSide(1)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "networkSide(1) - The rule is used in network side."
+        DEFVAL  { networkSide }
+        ::={  zxAnVlanCopyCosToOuterEntry 2 }
+
+    zxAnVlanCopyCosToOuterRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to
+             createAndGo(4), and must comply with the multi-variables binding
+             rule described in zxAnVlanCopyCosToOuterEntry.
+
+             To delete a row in this table, a manager must set this object to
+             destroy(6).
+
+             To get this object, the agent always returns 1."
+        ::={ zxAnVlanCopyCosToOuterEntry 50 }
+
+-------------------
+-- zxAnServicePortConformance
+-----------------------
+zxAnVlanConformance      OBJECT IDENTIFIER ::= {zxAnVlanMib 4}
+zxAnVlanCompliances  OBJECT IDENTIFIER ::= { zxAnVlanConformance 1 }
+zxAnVlanGroups       OBJECT IDENTIFIER ::= { zxAnVlanConformance 2 }
+
+--
+--
+-- Compliance statements
+--
+--
+
+    zxAnVlanBasicCompliances MODULE-COMPLIANCE
+        STATUS      current
+        DESCRIPTION
+            "The compliance statement for device support vlan services."
+        MODULE -- This Module
+            MANDATORY-GROUPS { zxAnVlanBasicGroup }
+        ::= { zxAnVlanCompliances 1 }
+
+    zxAnVlanBasicGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnVlanName,
+            zxAnVlanDesc,
+            zxAnVlanRowStatus
+        }
+        STATUS      current
+        DESCRIPTION
+            "A collection of objects providing device level control
+            and status information for the Virtual LAN bridge
+            services."
+        ::= { zxAnVlanGroups 1 }
+
+   zxAnVlanBasicConfGroup OBJECT-GROUP
+       OBJECTS {
+           zxAnVlanIfConfMode                 ,
+           zxAnVlanIfConfTlsEnable            ,
+           zxAnVlanIfConfTlsSVid              ,
+           zxAnVlanIfConfDefaultVid           ,
+           zxAnVlanIfConfDefaultCVid          ,
+           zxAnVlanIfConfUntaggedVlanList     ,
+           zxAnVlanIfConfTaggedVlanList       ,
+           zxAnVlanIfConfTpid                 ,
+           zxAnVlanIfIngressFilterEnable      ,
+           zxAnVlanIfAcceptableFrameTypes     ,
+           zxAnVlanIfConfVlanCmd              ,
+           zxAnVlanIfConfVlanList
+        }
+        STATUS      current
+        DESCRIPTION
+            "A collection of objects providing device level control
+            and status information for the Virtual LAN bridge
+            services."
+        ::= { zxAnVlanGroups 2 }
+
+    zxAnVlanBatchConfGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnVlanBatchConfVlanList       ,
+            zxAnVlanBatchConfPrefixName     ,
+            zxAnVlanBatchConfType
+        }
+        STATUS      current
+        DESCRIPTION
+            "A collection of objects batch operate  Virtual LAN bridge
+            services."
+        ::= { zxAnVlanGroups 3 }
+
+    zxAnVlanPortListGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnVlanPortListSlotIfType   ,
+            zxAnVlanPortUntaggedPortList ,
+            zxAnVlanPortTaggedPortList
+        }
+        STATUS      current
+        DESCRIPTION
+            "A collection of objects show the port list in
+            special slot and vlan services."
+        ::= { zxAnVlanGroups 4 }
+
+    zxAnVlanIfTransGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnVlanIfTransCVid        ,
+            zxAnVlanIfTransSVid        ,
+            zxAnVlanIfTransVlanMerge   ,
+            zxAnVlanIfTransRowStatus
+        }
+        STATUS      current
+        DESCRIPTION
+            "A collection of objects to confiure vlan
+            translate in port mode ."
+        ::= { zxAnVlanGroups 5 }
+
+    zxAnVlanGlobalTransGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnVlanGlobalTransUserVid    ,
+            zxAnVlanGlobalTransUserSVid   ,
+            zxAnVlanGlobalTransCVid       ,
+            zxAnVlanGlobalTransSVid       ,
+            zxAnVlanGlobalTransVlanMerge  ,
+            zxAnVlanGlobalTransRowStatus
+        }
+        STATUS      current
+        DESCRIPTION
+            "A collection of objects to confiure vlan
+            tranlsate in global mode ."
+        ::= { zxAnVlanGroups 6 }
+
+    zxAnVlanSmartQinQGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnVlanSmartQinQEnable           ,
+            zxAnVlanSmartQinQIfIndex          ,
+            zxAnVlanSmartQinQSubIfIndex       ,
+            zxAnVlanSmartQinQSelectiveType    ,
+            zxAnVlanSmartQinQUserVid          ,
+            zxAnVlanSmartQinQStartUserVid     ,
+            zxAnVlanSmartQinQEndUserVid       ,
+            zxAnVlanSmartQinQEtherType        ,
+            zxAnVlanSmartQinQUserCos          ,
+            zxAnVlanSmartQinQSVid             ,
+            zxAnVlanSmartQinQStagCos          ,
+            zxAnVlanSmartQinQRowStatus
+        }
+        STATUS      current
+        DESCRIPTION
+            "A collection of objects to confiure vlan QINQ ."
+        ::= { zxAnVlanGroups 7 }
+
+    zxAnVlanIfProtoMapGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnVlanIfProtoMapVid                    ,
+            zxAnVlanIfProtoMapCos                    ,
+            zxAnVlanIfProtoMapCVid                   ,
+            zxAnVlanIfProtoMapCtagCos                ,
+            zxAnVlanIfProtoMapRowStatus              ,
+            zxAnVlanIfProtoMapEnable
+        }
+        STATUS      current
+        DESCRIPTION
+            "A collection of objects translate vlan
+            according to the packet Ethernet Type. "
+        ::= { zxAnVlanGroups 8 }
+
+    zxAnBasedFwdGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnVlanBasedFwdIfIndex         ,
+            zxAnVlanBasedFwdSubIfIndex      ,
+            zxAnVlanBasedFwdOtherIfIndex    ,
+            zxAnVlanBasedFwdOtherSubIfIndex ,
+            zxAnVlanBasedFwdRowStatus
+        }
+        STATUS      current
+        DESCRIPTION
+            "A collection of objects  to set forward"
+        ::= { zxAnVlanGroups 9 }
+
+    zxAnMVlanTransGroup OBJECT-GROUP
+         OBJECTS {
+             zxAnMVlanGlobalTransRowStatus      ,
+             zxAnMVlanIfTransRowStatus
+         }
+         STATUS      current
+         DESCRIPTION
+             "A collection of objects to translate mcast stream vlan"
+        ::= { zxAnVlanGroups 10 }
+
+    zxAnInternalVlanGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnInternalVlanList      ,
+            zxAnInternalVlanRowStatus
+        }
+        STATUS      current
+        DESCRIPTION
+            "A collection of objects to set internal-used vlan. "
+        ::= { zxAnVlanGroups 11 }
+
+    zxAnVlanRuledTransGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnVlanRuledTransUserVid,
+            zxAnVlanRuledTransRowStatus
+        }
+        STATUS      current
+        DESCRIPTION
+            "A collection of objects to confiure ruled VLAN tranlsate."
+        ::= { zxAnVlanGroups 12 }
+
+    zxAnVlanIfCosMapGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnVlanIfCosMapSVid                   ,
+            zxAnVlanIfCosMapCVid                   ,
+            zxAnVlanIfCosMapRowStatus              ,
+            zxAnVlanIfCosMapEnable
+        }
+        STATUS      current
+        DESCRIPTION
+            "A collection of objects to translate VLAN according to
+            the packet Cos Type."
+        ::= { zxAnVlanGroups 13 }
+
+    zxAnVlanVoipGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnVlanVoipConfVlanUsage              ,
+            zxAnVlanVoipConfRowStatus
+        }
+        STATUS      current
+        DESCRIPTION
+            "A collection of objects to set VoIP VLAN."
+        ::= { zxAnVlanGroups 14 }
+
+    zxAnVlanExtPortListGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnVlanExtPortUntaggedPortList ,
+            zxAnVlanExtPortTaggedPortList
+        }
+        STATUS      current
+        DESCRIPTION
+            "A collection of objects show the port list in
+            special slot and vlan services."
+        ::= { zxAnVlanGroups 15 }
+
+    zxAnVlanCVlanDslPortListGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnVlanCVlanDslPortList
+        }
+        STATUS      current
+        DESCRIPTION
+            "A collection of objects show the port list in special slot and
+             default CVLAN services."
+        ::= { zxAnVlanGroups 16 }
+
+
+END

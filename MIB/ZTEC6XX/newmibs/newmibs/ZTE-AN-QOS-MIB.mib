@@ -1,0 +1,3373 @@
+ZTE-AN-QOS-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+    RowStatus,DisplayString                                FROM SNMPv2-TC
+    MODULE-IDENTITY,OBJECT-TYPE,Integer32,Counter64        FROM SNMPv2-SMI
+    OBJECT-GROUP,MODULE-COMPLIANCE                         FROM SNMPv2-CONF
+    zxAnQos                                                FROM ZTE-AN-SMI
+    ifIndex                                                FROM IF-MIB
+    VlanId,ZxAnSubIfIndex                                  FROM ZTE-AN-TC-MIB
+    zxAnSubIfIndex                                         FROM ZTE-AN-IF-MIB;
+
+zxAnQosMib MODULE-IDENTITY
+    LAST-UPDATED   "201611211530Z"
+    ORGANIZATION   "ZTE Corporation"
+    CONTACT-INFO   "Luo Feima     ZTE Corporation
+                    Mail : luo.feima@zte.com.cn
+                    Tel  : +86-21-68896470."
+    DESCRIPTION    "This MIB defines ZTE Access Node QoS managed objects."
+
+    REVISION       "201611211530Z"
+    DESCRIPTION
+        "1.Supplement of the zxAnQosCosToDropPrecedePrfTable.
+         2.Supplement of the zxAnQosQueueWredIIPrfTable.
+         3.Supplement of the zxAnQosIfQueueStatsTable."
+
+    REVISION       "201303290930Z"
+    DESCRIPTION
+        "Supplement of the queue shaping profile."
+
+    REVISION       "201108181830Z"
+    DESCRIPTION
+        "Modification of the descriptions for this MIB module."
+
+    REVISION       "201108081830Z"
+    DESCRIPTION
+        "Modification of the comments for this MIB module."
+
+    REVISION       "201107051446Z"
+    DESCRIPTION
+        "Conformance supplement for this MIB module."
+
+    REVISION        "201010281326Z"
+    DESCRIPTION
+        "Initial version of this MIB module."
+    ::= { zxAnQos 1 }
+
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. zxAnQosGlobalObjects
+-- 2. zxAnQosObjects
+-- 2.1 zxAnQosMapObjects
+-- 2.1.1 zxAnQosMapGlobalObjects
+-- 2.1.2 zxAnQosCosToCosPrfTable
+-- 2.1.3 zxAnQosDscpToDscpPrfTable
+-- 2.1.4 zxAnQosDscpToCosPrfTable
+-- 2.1.5 zxAnQosDscpToDropPrecedePrfTable
+-- 2.1.6 zxAnQosMplsTcToCosPrfTable
+-- 2.1.7 zxAnQosCosToMplsTcPrfTable
+-- 2.1.8 zxAnQosCosToDropPrecedePrfTable
+-- 2.1.9 zxAnQosCosToDeiPrfTable
+-- 2.2 zxAnQosQueueObjects
+-- 2.2.1 zxAnQosQueueGlobalObjects
+-- 2.2.2 zxAnQosQueueBlockPrfTable
+-- 2.2.3 zxAnQosQueueMapPrfTable
+-- 2.2.4 zxAnQosQueueShapingPrfTable
+-- 2.2.5 zxAnQosQueueWredPrfTable
+-- 2.2.6 zxAnQosQueueWredIIPrfTable
+-- 2.2.7 zxAnQosQueueConfPrfTable
+-- 2.2.8 zxAnQosQueueWredConfTable
+-- 2.3 zxAnQosIfObjects
+-- 2.3.2 zxAnQosIfConfTable
+-- 2.3.3 zxAnQosIfVlanConfTable
+-- 2.3.4 zxAnQosIfQueueBindingTable
+-- 2.4 zxAnQosIfStatsObjects
+-- 2.4.1 zxAnQosIfQueueStatsTable
+-- 2.4.2 zxAnQosBrgIfQueueStatsTable
+-- 2.4.3 zxAnQosIfQueueDiscardThreshTable
+-- 2.5 zxAnQosVlanObjects
+-- 2.5.2 zxAnQosVlanCosToDeiPrfConfTable
+-- 2.5.3 zxAnQosVlanEgressDeiTable
+-- 2.5.4 zxAnQosVlanCosToCosPrfConfTable
+-- 3. zxAnQosConformance
+-- 3.1 zxAnQosCompliances
+-- 3.2 zxAnQosGroups
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 1. zxAnQosGlobalObjects
+--------------------------------------------------------------------------------
+    zxAnQosGlobalObjects        OBJECT IDENTIFIER ::= { zxAnQosMib 1 }
+
+    zxAnQosTrtcmCfiRemarkEnable OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enables and disables trTCM CFI remarking."
+        DEFVAL { disabled }
+        ::= { zxAnQosGlobalObjects 1 }
+
+    zxAnQosTrtcmDscpRemarkEnable OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enables and disables trTCM DSCP remarking."
+        DEFVAL { disabled }
+        ::= { zxAnQosGlobalObjects 2 }
+
+    zxAnQosCfiToDropPrecedence OBJECT-TYPE
+        SYNTAX      INTEGER {
+            low(1),
+            medium(2),
+            high(3),
+            notConfigured(255)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The dropping precedence of packets which CFI value is 1.
+             The parameter effects on ethernet interfaces only.
+             low(1): low dropping precedence.
+             medium(2): medium dropping precedence.
+             high(3): high dropping precedence.
+             notConfigured(255): dropping precedence is not configured."
+        DEFVAL  { notConfigured }
+        ::= { zxAnQosGlobalObjects 3 }
+
+     zxAnQosCapabilities OBJECT-TYPE
+        SYNTAX      BITS {
+            supportPvcToQueue(0),
+            supportPonChIfInQueueStatsTable(1),
+            supportQueueConfBufferSize(2),
+            notSupportQueueBlockAndQueueMap(3)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The QoS capabilities.
+             The bit value 1 means the function represented by this bit is
+             supported by this equipment.
+             bit 0: value 1 means supporting zxAnQosPvcToQueue in
+             zxAnQosQueueMapPrfTable.
+             bit 1: value 1 means supporting PON channel interface in
+             zxAnQosIfQueueStatsTable.
+             bit 2: value 1 means supporting zxAnQosQueueConfBufferSize in
+             zxAnQosQueueConfPrfTable.
+             bit 3: value 1 means not supporting zxAnQosQueueBlockQNumber,
+             zxAnQosQueueDepth, zxAnQosQueueMaxRate and zxAnQosQueueMinRate
+             in zxAnQosQueueBlockPrfTable, zxAnQosQueueMapQNumber and
+             zxAnQosPvcToQueue in zxAnQosQueueMapPrfTable.
+             NOTE: No recommended to display it in NMS."
+      ::=  { zxAnQosGlobalObjects  100 }
+
+--------------------------------------------------------------------------------
+-- 2. zxAnQosObjects
+--------------------------------------------------------------------------------
+    zxAnQosObjects        OBJECT IDENTIFIER ::= { zxAnQosMib 2 }
+--------------------------------------------------------------------------------
+-- 2.1 zxAnQosMapObjects
+--------------------------------------------------------------------------------
+    zxAnQosMapObjects     OBJECT IDENTIFIER ::= { zxAnQosObjects 1 }
+    
+
+--------------------------------------------------------------------------------
+-- 2.1.1 zxAnQosMapGlobalObjects
+--------------------------------------------------------------------------------
+    zxAnQosMapGlobalObjects OBJECT IDENTIFIER ::= { zxAnQosMapObjects 1 }
+
+    zxAnQosGlobalCosToDropPrecedence  OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE (8))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The global CoS mapping drop precedence value.
+             For example, '00 01 02 00 01 02 01 02' means CoS 0 is mapping to 
+             drop precedence 0, CoS 1 is mapping to drop precedence 1, ..., 
+             CoS 7 is mapping to drop precedence 2. 
+             The range of drop precedence is 0-2.
+             The value 'ff ff ff ff ff ff ff ff' means the drop precedence is
+             not configured."
+        ::= { zxAnQosMapGlobalObjects 1 }
+        
+--------------------------------------------------------------------------------
+-- 2.1.2 zxAnQosCosToCosPrfTable
+--------------------------------------------------------------------------------
+
+    zxAnQosCosToCosPrfTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosCosToCosPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table contains CosToCos mapping information. One entry in
+            this table reflects a profile defined which can be used to
+            configure an interface."
+        ::= { zxAnQosMapObjects 2 }
+
+    zxAnQosCosToCosPrfEntry  OBJECT-TYPE
+        SYNTAX      ZxAnQosCosToCosPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "zxAnQosCosToCosPrfTable entry.
+
+            The multi-variables binding rule should be complied with when a
+            manager creates an entry. According to this rule, all the related
+            mib variables must be included in one SNMP set operation.
+                    
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set 
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used alone. 
+
+            To create an entry, the mandatory and optional variables are as
+            follows:
+            mandatory: zxAnQosCosToCos, zxAnQosCosToCosPrfRowStatus.
+            optional : none.
+
+            To delete an entry, only zxAnQosCosToCosPrfRowStatus is needed in
+            one SNMP setOperation.
+
+            After an entry is created, only variable zxAnQosCosToCos can be
+            modified. If a manager tries to modify any other variables
+            in this entry, agent will return error with SNMP error code
+            inconsistentValue."
+
+        INDEX { zxAnQosCosToCosPrfName }
+        ::= { zxAnQosCosToCosPrfTable 1 }
+
+    ZxAnQosCosToCosPrfEntry ::=
+        SEQUENCE {
+            zxAnQosCosToCosPrfName       DisplayString,
+            zxAnQosCosToCos              OCTET STRING,
+            zxAnQosCosToCosPrfRowStatus  RowStatus
+        }
+
+    zxAnQosCosToCosPrfName OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The profile name is a display string. It is an index of this
+             table."
+        ::= { zxAnQosCosToCosPrfEntry 1 }
+
+    zxAnQosCosToCos    OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(8))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The values for CoS remarking. For example, the value
+             '00 01 02 03 04 05 06 07' means CoS 0 is remarked to CoS 0,...,
+             CoS 7 is remarked to CoS 7. The range of CoS is 0-7."
+        ::= { zxAnQosCosToCosPrfEntry 2 }
+
+    zxAnQosCosToCosPrfRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to
+            createAndGo(4), and must comply with the multi-variables binding
+            rule described in zxAnQosCosToCosPrfEntry.
+
+            To delete a row in this table, a manager must set this object to
+            destroy(6).
+
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnQosCosToCosPrfEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.1.3 zxAnQosDscpToDscpPrfTable
+--------------------------------------------------------------------------------
+    zxAnQosDscpToDscpPrfTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosDscpToDscpPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table contains DSCP remark information.
+             One entry in this table reflects a profile defined which can be
+             used to configure an interface."
+        ::= { zxAnQosMapObjects 3 }
+
+    zxAnQosDscpToDscpPrfEntry  OBJECT-TYPE
+        SYNTAX      ZxAnQosDscpToDscpPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "zxAnQosDscpToDscpPrfTable entry.
+
+            The multi-variables binding rule should be complied with when a
+            manager creates an entry. According to this rule, all the related
+            mib variables must be included in one SNMP set operation.
+
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set 
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used alone.
+
+            To create an entry, the mandatory and optional variables are as
+            follows: 
+            mandatory: zxAnQosDscpToDscp, zxAnQosDscpToDscpPrfRowStatus.
+            optional: none.
+
+            To delete an entry, only zxAnQosDscpToDscpPrfRowStatus is needed
+            in one SNMP set operation.
+
+            After an entry is created, only variable zxAnQosDscpToDscp can be
+            modified. If a manager tries to modify any other variables
+            in this entry, agent will return error with SNMP error code
+            inconsistentValue."
+        INDEX { zxAnQosDscpToDscpPrfName }
+        ::= { zxAnQosDscpToDscpPrfTable 1 }
+
+    ZxAnQosDscpToDscpPrfEntry ::=
+        SEQUENCE {
+            zxAnQosDscpToDscpPrfName       DisplayString,
+            zxAnQosDscpToDscp              OCTET STRING,
+            zxAnQosDscpToDscpPrfRowStatus  RowStatus
+        }
+
+    zxAnQosDscpToDscpPrfName OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The profile name is a display string. It is an index of
+             this table."
+        ::= { zxAnQosDscpToDscpPrfEntry 1 }
+
+    zxAnQosDscpToDscp    OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(64))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The values for DSCP priority remarking. For example,
+             the value '00 01 ...3F' means DSCP priority 0 is remarked
+             to DSCP priority 0,...,DSCP priority 63 is remarked to
+             DSCP priority 63. The range of DSCP priority is 0-63."
+        ::= { zxAnQosDscpToDscpPrfEntry 2 }
+
+    zxAnQosDscpToDscpPrfRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to
+            createAndGo(4), and must comply with the multi-variables binding
+            rule described in zxAnQosDscpToDscpPrfEntry.
+
+            To delete a row in this table, a manager must set this object to
+            destroy(6).
+
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnQosDscpToDscpPrfEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.1.4 zxAnQosDscpToCosPrfTable
+--------------------------------------------------------------------------------
+    zxAnQosDscpToCosPrfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosDscpToCosPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table contains DSCP to CoS mapping information.
+             One entry in this table reflects a profile defined which can be
+             used to configure an interface."
+        ::= { zxAnQosMapObjects 4 }
+
+    zxAnQosDscpToCosPrfEntry OBJECT-TYPE
+        SYNTAX      ZxAnQosDscpToCosPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "zxAnQosDscpToCosPrfTable entry.
+
+            The multi-variables binding rule should be complied with when a
+            manager creates an entry. According to this rule, all the related
+            mib variables must be included in one SNMP set operation.
+
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set 
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used alone.
+
+            To create an entry, the mandatory and optional variables are as
+            follows: 
+            mandatory: zxAnQosDscpToCos, zxAnQosDscpToCosPrfRowStatus.
+            optional: none.
+
+            To delete an entry, only zxAnQosDscpToCosPrfRowStatus is needed
+            in one SNMP set operation.
+
+            After an entry is created, only variable zxAnQosDscpToCos can be
+            modified. If a manager tries to modify any other variables
+            in this entry, agent will return error with SNMP error code
+            inconsistentValue."
+        INDEX { zxAnQosDscpToCosPrfName }
+        ::= { zxAnQosDscpToCosPrfTable 1 }
+
+    ZxAnQosDscpToCosPrfEntry ::=
+        SEQUENCE {
+            zxAnQosDscpToCosPrfName          DisplayString,
+            zxAnQosDscpToCos                 OCTET STRING,
+            zxAnQosDscpToCosPrfRowStatus     RowStatus
+        }
+
+    zxAnQosDscpToCosPrfName OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The profile name is a display string. It is an index of
+             this table."
+        ::= { zxAnQosDscpToCosPrfEntry 1 }
+
+    zxAnQosDscpToCos    OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(64))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The DSCP mapping CoS.
+             For example, the value '00 01...07' means DSCP priority 0 is
+             mapping to CoS 0,...,DSCP priority 63 is mapping to CoS 7.
+             The range of CoS is 0-7."
+        ::= { zxAnQosDscpToCosPrfEntry 2 }
+
+    zxAnQosDscpToCosPrfRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to
+            createAndGo(4), and must comply with the multi-variables binding
+            rule described in zxAnQosDscpToCosPrfEntry.
+
+            To delete a row in this table, a manager must set this object to
+            destroy(6).
+
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnQosDscpToCosPrfEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.1.5 zxAnQosDscpToDropPrecedePrfTable
+--------------------------------------------------------------------------------
+    zxAnQosDscpToDropPrecedePrfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosDscpToDropPrecedePrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table contains DSCP to drop precedence mapping information.
+             One entry in this table reflects a profile defined which can be
+             used to configure an interface."
+        ::= { zxAnQosMapObjects 5 }
+
+    zxAnQosDscpToDropPrecedePrfEntry OBJECT-TYPE
+        SYNTAX      ZxAnQosDscpToDropPrecedePrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "zxAnQosDscpToDropPrecedePrfTable entry.
+
+            The multi-variables binding rule should be complied with when a
+            manager creates an entry. According to this rule, all the related
+            mib variables must be included in one SNMP set operation.
+
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set 
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used alone.
+
+            To create an entry, the mandatory and optional variables are as
+            follows: 
+            mandatory: zxAnQosDscpToDropPrecedence, 
+                       zxAnQosDscpToDropPrePrfRowStatus.
+            optional: none.
+
+            To delete an entry, only zxAnQosDscpToDropPrePrfRowStatus is needed
+            in one SNMP set operation.
+
+            After an entry is created, only variable zxAnQosDscpToDropPrecedence
+            can be modified. If a manager tries to modify any other variables
+            in this entry, agent will return error with SNMP error code
+            inconsistentValue."
+        INDEX { zxAnQosDscpToDropPrecedePrfName }
+        ::= { zxAnQosDscpToDropPrecedePrfTable 1 }
+
+    ZxAnQosDscpToDropPrecedePrfEntry ::=
+        SEQUENCE {
+            zxAnQosDscpToDropPrecedePrfName     DisplayString,
+            zxAnQosDscpToDropPrecedence         OCTET STRING,
+            zxAnQosDscpToDropPrePrfRowStatus    RowStatus
+        }
+
+    zxAnQosDscpToDropPrecedePrfName OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The profile name is a display string. It is an index of
+             this table."
+        ::= { zxAnQosDscpToDropPrecedePrfEntry 1 }
+
+    zxAnQosDscpToDropPrecedence    OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(64))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The DSCP mapping drop precedence value.
+             For example, '00 01 02...02' means DSCP priority 0 is
+             mapping to drop precedence 0,...,DSCP priority 63
+             is mapping to drop precedence 2. The range of drop
+             precedence is 0-2."
+        ::= { zxAnQosDscpToDropPrecedePrfEntry 2 }
+
+    zxAnQosDscpToDropPrePrfRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to
+            createAndGo(4), and must comply with the multi-variables binding
+            rule described in zxAnQosDscpToDropPrecedePrfEntry.
+
+            To delete a row in this table, a manager must set this object to
+            destroy(6).
+
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnQosDscpToDropPrecedePrfEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.1.6 zxAnQosMplsTcToCosPrfTable
+--------------------------------------------------------------------------------
+    zxAnQosMplsTcToCosPrfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosMplsTcToCosPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table contains MPLS TC value to CoS mapping information.
+            One entry in this table reflects a profile defined which can be
+            used to configure an interface."
+        ::= { zxAnQosMapObjects 6 }
+
+    zxAnQosMplsTcToCosPrfEntry OBJECT-TYPE
+        SYNTAX      ZxAnQosMplsTcToCosPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "zxAnQosMplsTcToCosPrfTable entry.
+
+            The multi-variables binding rule should be complied with when a
+            manager creates an entry. According to this rule, all the related
+            mib variables must be included in one SNMP set operation.
+
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set 
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used alone.
+
+            To create an entry, the mandatory and optional variables are as
+            follows: 
+            mandatory: zxAnQosMplsTcToCos, zxAnQosMplsTcToCosPrfRowStatus.
+            optional: none.
+   
+            To delete an entry, only zxAnQosMplsTcToCosPrfRowStatus is needed
+            in one SNMP set operation.
+
+            After an entry is created, only variable zxAnQosMplsTcToCos can be
+            modified. If a manager tries to modify any other variables
+            in this entry, agent will return error with SNMP error code
+            inconsistentValue."
+        INDEX { zxAnQosMplsTcToCosPrfName }
+        ::= { zxAnQosMplsTcToCosPrfTable 1 }
+
+    ZxAnQosMplsTcToCosPrfEntry  ::=
+        SEQUENCE {
+            zxAnQosMplsTcToCosPrfName        DisplayString,
+            zxAnQosMplsTcToCos               OCTET STRING,
+            zxAnQosMplsTcToCosPrfRowStatus   RowStatus
+        }
+
+    zxAnQosMplsTcToCosPrfName OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The profile name is a display string. It is an index of
+             this table."
+        ::= { zxAnQosMplsTcToCosPrfEntry 1 }
+
+    zxAnQosMplsTcToCos OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(8))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The MPLS TC mapping to CoS.
+             For example, '00 01 02 03 04 05 06 07' means TC 0 is mapping to
+             CoS 0, ..., TC 7 is mapping to CoS 7.
+             The range of MPLS TC value and CoS are 0-7."
+        ::= { zxAnQosMplsTcToCosPrfEntry 2 }
+
+    zxAnQosMplsTcToCosPrfRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to
+            createAndGo(4), and must comply with the multi-variables binding
+            rule described in zxAnQosMplsTcToCosPrfEntry.
+
+            To delete a row in this table, a manager must set this object to
+            destroy(6).
+
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnQosMplsTcToCosPrfEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.1.7 zxAnQosCosToMplsTcPrfTable
+--------------------------------------------------------------------------------
+    zxAnQosCosToMplsTcPrfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosCosToMplsTcPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table contains CoS to MPLS TC mapping
+             information. One entry in this table reflects a profile defined
+             which can be used to configure an interface."
+        ::= { zxAnQosMapObjects 7 }
+
+    zxAnQosCosToMplsTcPrfEntry OBJECT-TYPE
+        SYNTAX      ZxAnQosCosToMplsTcPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "zxAnQosCosToMplsTcPrfTable entry.
+
+            The multi-variables binding rule should be complied with when a
+            manager creates an entry. According to this rule, all the related
+            mib variables must be included in one SNMP set operation.
+
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set 
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used alone.
+
+            To create an entry, the mandatory and optional variables are as
+            follows: 
+            mandatory: zxAnQosCosToMplsTc, zxAnQosCosToMplsTcPrfRowStatus.
+            optional: none.
+
+            To delete an entry, only zxAnQosCosToMplsTcPrfRowStatus is needed
+            in one SNMP set operation.
+
+            After an entry is created, only variable zxAnQosCosToMplsTc can be
+            modified. If a manager tries to modify any other variables
+            in this entry, agent will return error with SNMP error code
+            inconsistentValue."
+        INDEX { zxAnQosCosToMplsTcPrfName }
+        ::= { zxAnQosCosToMplsTcPrfTable 1 }
+
+    ZxAnQosCosToMplsTcPrfEntry  ::=
+        SEQUENCE {
+            zxAnQosCosToMplsTcPrfName        DisplayString,
+            zxAnQosCosToMplsTc               OCTET STRING,
+            zxAnQosCosToMplsTcPrfRowStatus   RowStatus
+        }
+
+    zxAnQosCosToMplsTcPrfName OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The profile name is a display string. It is an index of
+             this table."
+        ::= { zxAnQosCosToMplsTcPrfEntry 1 }
+
+    zxAnQosCosToMplsTc OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(8))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The CoS mapping MPLS TC value.
+             For example, '00 01 02 03 04 05 06 07' means CoS 0 is
+             mapping to TC value 0,..., CoS 7 is mapping to TC
+             value 7. The range of CoS and TC value are 0-7."
+        ::= { zxAnQosCosToMplsTcPrfEntry 2 }
+
+    zxAnQosCosToMplsTcPrfRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to
+            createAndGo(4), and must comply with the multi-variables binding
+            rule described in zxAnQosCosToMplsTcPrfEntry.
+
+            To delete a row in this table, a manager must set this object to
+            destroy(6).
+
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnQosCosToMplsTcPrfEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.1.8 zxAnQosCosToDropPrecedePrfTable
+--------------------------------------------------------------------------------
+    zxAnQosCosToDropPrecedePrfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosCosToDropPrecedePrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table contains CoS to drop precedence mapping information.
+             One entry in this table reflects a profile defined which can be
+             used to configure an interface."
+        ::= { zxAnQosMapObjects 8 }
+
+    zxAnQosCosToDropPrecedePrfEntry OBJECT-TYPE
+        SYNTAX      ZxAnQosCosToDropPrecedePrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "zxAnQosCosToDropPrecedePrfTable entry.
+             The multi-variables binding rule should be complied with when a
+             manager creates an entry. According to this rule, all the related
+             mib variables must be included in one SNMP set operation.
+             There are two types of variables: mandatory and optional.
+             All of the mandatory variables must be included in one SNMP set 
+             operation. Optional variables may be included in one SNMP set 
+             operation with the mandatory variables, but must not be used alone.
+             To create an entry, the mandatory and optional variables are as
+             follows: 
+             mandatory: zxAnQosCosToDropPrecedence, 
+                        zxAnQosCosToDropPrePrfRowStatus.
+             optional: none.
+             To delete an entry, only zxAnQosCosToDropPrePrfRowStatus is needed
+             in one SNMP set operation.
+             After an entry is created, only variable zxAnQosCosToDropPrecedence
+             can be modified. If a manager tries to modify any other variables
+             in this entry, agent will return error with SNMP error code
+             inconsistentValue."
+        INDEX { zxAnQosCosToDropPrecedePrfName }
+        ::= { zxAnQosCosToDropPrecedePrfTable 1 }
+
+    ZxAnQosCosToDropPrecedePrfEntry ::=
+        SEQUENCE {
+            zxAnQosCosToDropPrecedePrfName     DisplayString,
+            zxAnQosCosToDropPrecedence         OCTET STRING,
+            zxAnQosCosToDropPrePrfRowStatus    RowStatus
+        }
+
+    zxAnQosCosToDropPrecedePrfName OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The profile name is a display string. It is an index of
+             this table."
+        ::= { zxAnQosCosToDropPrecedePrfEntry 1 }
+
+    zxAnQosCosToDropPrecedence    OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(8))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The CoS mapping drop precedence value.
+             For example,'00 01 02 00 01 02 01 02' means CoS 0 is
+             mapping to drop precedence 0, CoS 1 is mapping to 
+             drop precedence 1, ..., CoS 7 is mapping to 
+             drop precedence 2. The range of drop
+             precedence is 0-2."
+        ::= { zxAnQosCosToDropPrecedePrfEntry 2 }
+
+    zxAnQosCosToDropPrePrfRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+             The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+             To create a row in this table, a manager must set this object to
+             createAndGo(4), and must comply with the multi-variables binding
+             rule described in zxAnQosCosToDropPrecedePrfEntry.
+             To delete a row in this table, a manager must set this object to
+             destroy(6).
+             To get this object, the agent always returns active(1)."
+        ::= { zxAnQosCosToDropPrecedePrfEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.1.9 zxAnQosCosToDeiPrfTable
+--------------------------------------------------------------------------------
+    zxAnQosCosToDeiPrfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosCosToDeiPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table contains CoS to DEI (Drop Eligible Indicator) mapping
+             information.
+             One entry in this table reflects a profile defined which can be
+             used to configure an interface."
+        ::= { zxAnQosMapObjects 9 }
+
+    zxAnQosCosToDeiPrfEntry OBJECT-TYPE
+        SYNTAX      ZxAnQosCosToDeiPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "zxAnQosCosToDeiPrfTable entry.
+             The multi-variables binding rule should be complied with when a
+             manager creates an entry. According to this rule, all the related
+             mib variables must be included in one SNMP set operation.
+             There are two types of variables: mandatory and optional.
+             All of the mandatory variables must be included in one SNMP set
+             operation. Optional variables may be included in one SNMP set
+             operation with the mandatory variables, but must not be used alone.
+             To create an entry, the mandatory and optional variables are as
+             follows:
+             mandatory: zxAnQosCosToDeiMappingType,
+                        zxAnQosCosToDei,
+                        zxAnQosCosToDeiRowStatus.
+             optional: none.
+             To delete an entry, only zxAnQosCosToDeiRowStatus is needed
+             in one SNMP set operation.
+             After an entry is created, variable zxAnQosCosToDeiMappingType,
+             zxAnQosCosToDei can be modified. If a manager tries to modify any
+             other variables in this entry, agent will return error with SNMP
+             error code inconsistentValue."
+        INDEX { zxAnQosCosToDeiPrfName }
+        ::= { zxAnQosCosToDeiPrfTable 1 }
+
+    ZxAnQosCosToDeiPrfEntry ::=
+        SEQUENCE {
+            zxAnQosCosToDeiPrfName      DisplayString,
+            zxAnQosCosToDeiMappingType  INTEGER,
+            zxAnQosCosToDei             OCTET STRING,
+            zxAnQosCosToDeiRowStatus    RowStatus
+        }
+
+    zxAnQosCosToDeiPrfName OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The profile name is a display string. It is an index of
+             this table."
+        ::= { zxAnQosCosToDeiPrfEntry 1 }
+
+    zxAnQosCosToDeiMappingType OBJECT-TYPE
+        SYNTAX      INTEGER {
+            ccosToSdei(1),
+            ccosToCdei(2),
+            scosToSdei(3)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "ccosToSdei(1)  -- mapping C-Tag CoS to S-DEI.
+             ccosToCdei(2)  -- mapping C-Tag CoS to C-DEI.
+             scosToSdei(3)  -- mapping S-Tag CoS to S-DEI."
+        ::= { zxAnQosCosToDeiPrfEntry 2 }
+
+    zxAnQosCosToDei    OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(8))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The CoS mapping to DEI value.
+             For example, '00 01 02 00 01 02 01 02' means CoS 0 is
+             mapping to DEI 0, CoS 1 is mapping to DEI 1, ..., CoS 7 is mapping
+             to DEI 2. The range of DEI is 0-2.
+             '0'  -- green packet.
+             '1'  -- yellow packet.
+             '2'  -- discarded."
+        ::= { zxAnQosCosToDeiPrfEntry 3 }
+
+    zxAnQosCosToDeiRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+             The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+             To create a row in this table, a manager must set this object to
+             createAndGo(4), and must comply with the multi-variables binding
+             rule described in zxAnQosCosToDeiPrfEntry.
+             To delete a row in this table, a manager must set this object to
+             destroy(6).
+             To get this object, the agent always returns active(1)."
+        ::= { zxAnQosCosToDeiPrfEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.2 zxAnQosQueueObjects
+--------------------------------------------------------------------------------
+    zxAnQosQueueObjects   OBJECT IDENTIFIER ::= { zxAnQosObjects 2 }
+--------------------------------------------------------------------------------
+-- 2.2.1 zxAnQosQueueGlobalObjects
+--------------------------------------------------------------------------------
+
+    zxAnQosQueueGlobalObjects OBJECT IDENTIFIER ::= { zxAnQosQueueObjects 1 }
+
+    zxAnQosEthCosToQueue  OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE (8))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The queue that each CoS has been assigned to, global
+             parameter, only effect on ethernet interace. For example, the value
+             '00 01 02 03 04 05 06 07' means queue0 is assigned to CoS0,...,
+             queue7 is assigned to CoS7. Number of ethernet queues is fixed
+             to 8."
+        ::= { zxAnQosQueueGlobalObjects 1 }
+ 
+    zxAnQosScbCosToQueue  OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE (8))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The queue that each CoS has been assigned to, global
+             parameter, effect on all SCB(Single Copy Broadcast). For example, 
+             the value '00 01 02 03 04 05 06 07' means queue0 is assigned to 
+             CoS0,..., queue7 is assigned to CoS7. Number of queues is fixed to
+             8."
+        ::= { zxAnQosQueueGlobalObjects 2 }
+
+    zxAnQosGlobalMaxQueues OBJECT-TYPE
+        SYNTAX      INTEGER {
+            four(1),
+            eight(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The global maximum queues."
+        DEFVAL  { eight }
+        ::= { zxAnQosQueueGlobalObjects 3 }
+
+    zxAnQosGlobalCosToQueue  OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE (8))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The queues of CoS.
+             For example, the value '01 01 02 03 04 06 06 07' means that the 
+             queue of CoS 5 is 6, ..., the queue of CoS 7 is 7.
+             The range of each queue is 0 to 7.
+             The number of queues is fixed to zxAnQosGlobalMaxQueues."
+        ::= { zxAnQosQueueGlobalObjects 4 }
+        
+    zxAnQosGlobalQueueWeight  OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE (8))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The weight of queues.
+             For example, the value '01 02 04 06 02 02 02 02' means that the
+             weight of queue0 is 1, ..., the weight of queue7 is 2.
+             The range of each weight is 0 to 100.
+             The number of queues is fixed to zxAnQosGlobalMaxQueues."
+        ::= { zxAnQosQueueGlobalObjects 5 }
+
+    zxAnQosGlobalQueueMode OBJECT-TYPE
+        SYNTAX      INTEGER {
+            pon(1),
+            vportNormal(2),
+            vportCir(3),
+            vportPir(4),
+            vportNormalBidirectional(5)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The global queue mode configuration.
+             pon(1) - The queue configuration is effective on PON interfaces.
+             vportNormal(2) - The queue configuration is effective on VPort,
+                              the priority of unicast or multicast green
+                              packets is higher than yellow packets. Only
+                              four queues is supported.
+             vportCir(3) - The queue configuration is effective on VPort,
+                           the priority of unicast green packets is higher than
+                           multicast packets, the priority of multicast packets
+                           is higher than yellow packets.
+             vportPir(4) - The queue configuration is effective on VPort,
+                           the priority of unicast or multicast green packets
+                           is higher than yellow packets. Only eight queues is
+                           supported.
+             vportNormalBidirectional(5) - The queue configuration supports
+                                           egress or ingress direction based on
+                                           vportNormal."
+        DEFVAL { pon }
+        ::= { zxAnQosQueueGlobalObjects 6 }
+
+    zxAnQosGlobalQueueToQueue  OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE (4))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The mapping of queue to queue.
+             For example, the value '00 02 03 05' means that queue0 is mapping
+             queue0, queue2 is mapping queue1, queue3 is mapping queue2, queue5
+             is mapping queue3.
+             The range of each queue is 0 to 7.
+             The number of queues is fixed to 4."
+        DEFVAL { '00010203'H }
+        ::= { zxAnQosQueueGlobalObjects 7 }
+
+    zxAnQosGlbQStatShortInterval OBJECT-TYPE
+        SYNTAX          Integer32(5..60)
+        UNITS           "Seconds"
+        MAX-ACCESS      read-write
+        STATUS          current
+        DESCRIPTION
+            "The short interval of queue statistics."
+        DEFVAL {5}
+        ::=  { zxAnQosQueueGlobalObjects  8 }
+
+    zxAnQosGlbQStatLongInterval OBJECT-TYPE
+        SYNTAX          Integer32(60..86400)
+        UNITS           "Seconds"
+        MAX-ACCESS      read-write
+        STATUS          current
+        DESCRIPTION
+            "The long interval of queue statistics."
+        DEFVAL {60}
+        ::=  { zxAnQosQueueGlobalObjects  9 }
+
+--------------------------------------------------------------------------------
+-- 2.2.2 zxAnQosQueueBlockPrfTable
+--------------------------------------------------------------------------------
+    zxAnQosQueueBlockPrfTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosQueueBlockPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table contains configuration parameters for queues.
+             One entry in this table reflects a profile defined which can be
+             used to configure an interface."
+        ::= { zxAnQosQueueObjects 2 }
+
+    zxAnQosQueueBlockPrfEntry  OBJECT-TYPE
+        SYNTAX      ZxAnQosQueueBlockPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "zxAnQosQueueBlockPrfTable entry.
+
+            The multi-variables binding rule should be complied with when a
+            manager creates an entry. According to this rule, all the related
+            mib variables must be included in one SNMP set operation.
+
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set 
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used alone.
+
+            To create an entry, the mandatory and optional variables are as
+            follows:
+            mandatory: zxAnQosQueueBlockQNumber, zxAnQosQueueWeight,
+                       zxAnQosQueueDepth and zxAnQosQueueBlockRowStatus.
+            optional: zxAnQosQueueMaxRate and zxAnQosQueueMinRate.
+
+            To delete an entry, only zxAnQosQueueBlockRowStatus is needed in
+            one SNMP set operation.
+
+            After an entry is created, variables zxAnQosQueueBlockQNumber,
+            zxAnQosQueueWeight, zxAnQosQueueDepth, zxAnQosQueueMaxRate and
+            zxAnQosQueueMinRate can be modified bindingly. If a manager 
+            tries to modify any other variables in this
+            entry, agent will return error with SNMP error code
+            inconsistentValue."
+        INDEX { zxAnQosQueueBlockPrfName }
+        ::= { zxAnQosQueueBlockPrfTable 1 }
+
+    ZxAnQosQueueBlockPrfEntry  ::=
+        SEQUENCE {
+            zxAnQosQueueBlockPrfName          DisplayString,
+            zxAnQosQueueBlockQNumber          INTEGER,
+            zxAnQosQueueWeight                OCTET STRING,
+            zxAnQosQueueDepth                 OCTET STRING,
+            zxAnQosQueueMaxRate               OCTET STRING,
+            zxAnQosQueueMinRate               OCTET STRING,
+            zxAnQosQueueBlockRowStatus        RowStatus
+        }
+
+    zxAnQosQueueBlockPrfName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The profile name is a display string. It is an index of this
+             table."
+        ::= { zxAnQosQueueBlockPrfEntry 1 }
+
+    zxAnQosQueueBlockQNumber OBJECT-TYPE
+        SYNTAX      INTEGER {
+            two(2),
+            four(4),
+            eight(8)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The number of queues."
+        ::= { zxAnQosQueueBlockPrfEntry 2 }
+
+    zxAnQosQueueWeight OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(8))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The weight of queues.
+             For example, the value '01 02 04 06 02 02 02 02' means that
+             weight of queue0 is 1,...,weight of queue7 is 2.
+             The range of each weight is 0 to 63.
+             Queue's number is associated with zxAnQosQueueBlockQNumber."
+        ::= { zxAnQosQueueBlockPrfEntry 3 }
+
+    zxAnQosQueueDepth     OBJECT-TYPE
+         SYNTAX      OCTET STRING(SIZE(8))
+         MAX-ACCESS  read-create
+         STATUS      current
+         DESCRIPTION
+             "The depth of queues.
+              For example, the value '01 02 04 06 02 02 02 02' means depth of
+              queue0 is 1,...,depth of queue7 is 2.
+              The range of each depth is 0 to 63.
+              Unit of depth is 2kbytes.
+              Queue's number is associated with zxAnQosQueueBlockQNumber.
+              Modification of this variable must be cautious."
+        ::= { zxAnQosQueueBlockPrfEntry 4 }
+
+    zxAnQosQueueMaxRate     OBJECT-TYPE
+         SYNTAX      OCTET STRING(SIZE(16))
+         MAX-ACCESS  read-create
+         STATUS      current
+         DESCRIPTION
+             "Maximum rate of queues.              
+              Each queue maximum rate is present with two octets.
+              For example, the value '00 12 00 34 00 56 00 78 00 34 01 34 02 98 
+              00 38' means maximum rate of queue 0 is 18, ... maximum rate of 
+              queue7 is 56.
+              The range of each rate is 0 to 10240.
+              The default value is 65535.
+              The value 65535 means the rate of queue is not configured.
+              Unit of rate is kbps.
+              Queue's number is associated with zxAnQosQueueBlockQNumber."
+        ::= { zxAnQosQueueBlockPrfEntry 5 }
+
+    zxAnQosQueueMinRate     OBJECT-TYPE
+         SYNTAX      OCTET STRING(SIZE(16))
+         MAX-ACCESS  read-create
+         STATUS      current
+         DESCRIPTION
+             "Minimum rate of queues.
+              Each queue minimum rate is present with two octets.
+              For example, the value '00 12 00 34 00 56 00 78 00 34 01 34 02 98 
+              00 38' means minimum rate of queue 0 is 18, ... minimum rate of 
+              queue7 is 56.
+              The range of each rate is 0 to 10240.
+              The default value is 65535.
+              The value 65535 means the rate of queue is not configured.
+              Unit of rate is kbps.
+              Queue's number is associated with zxAnQosQueueBlockQNumber."
+        ::= { zxAnQosQueueBlockPrfEntry 6 }
+
+    zxAnQosQueueBlockRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to
+            createAndGo(4), and must comply with the multi-variables binding
+            rule described in zxAnQosQueueBlockPrfEntry.
+
+            To delete a row in this table, a manager must set this object to
+            destroy(6).
+
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnQosQueueBlockPrfEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.2.3 zxAnQosQueueMapPrfTable
+--------------------------------------------------------------------------------
+    zxAnQosQueueMapPrfTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosQueueMapPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table contains configuration parameters for enqueue profile.
+             One entry in this table reflects a profile defined which can be
+             used to configure an interface."
+        ::= { zxAnQosQueueObjects 3 }
+
+    zxAnQosQueueMapPrfEntry  OBJECT-TYPE
+        SYNTAX      ZxAnQosQueueMapPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "zxAnQosQueueMapPrfTable entry.
+
+            The multi-variables binding rule should be complied with when a
+            manager creates an entry. According to this rule, all the related
+            mib variables must be included in one SNMP set operation.
+
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set 
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used alone.
+
+            To create an entry, there are two cases and the mandatory and 
+            optional variables are different in each case.
+            Case 1: to create an entry when zxAnQosQueueMapMode is set to
+            2(serviceType),3(gemPort):
+                mandatory: zxAnQosQueueMapMode, zxAnQosQueueMapRowStatus.
+                optional : none
+            Case 2: to create an entry when zxAnQosQueueMapMode is set to 
+            1(cos):
+                mandatory: zxAnQosQueueMapQNumber, zxAnQosQueueMapMode,
+                       zxAnQosCosToQueue and zxAnQosQueueMapRowStatus.
+                optional: none.
+            Case 3: to create an entry when zxAnQosQueueMapMode is set to
+            4(pvc):
+                mandatory: zxAnQosQueueMapQNumber, zxAnQosQueueMapMode,
+                zxAnQosPvcToQueue and zxAnQosQueueMapRowStatus.
+                The value of zxAnQosQueueMapQNumber must be eight(8).
+                optional: none.
+
+            To delete an entry, only zxAnQosQueueMapRowStatus is needed in
+            one SNMP set operation.
+
+            After an entry is created, if a manager tries to modify some
+            variables, some rules should be complied with.
+            Case 1: to modify an entry when zxAnQosQueueMapMode is set to
+            2(serviceType), 3(gemPort):
+                mandatory: zxAnQosQueueMapMode.
+                optional : none
+            Case 2: to modify an entry when zxAnQosQueueMapMode is set to 
+            1(cos):
+                mandatory: zxAnQosQueueMapQNumber, zxAnQosQueueMapMode,
+                       zxAnQosCosToQueue.
+                optional: none.
+            Case 3: to modify an entry when zxAnQosQueueMapMode is set to
+            4(pvc):
+                mandatory: zxAnQosQueueMapQNumber, zxAnQosQueueMapMode,
+                zxAnQosPvcToQueue.
+                The value of zxAnQosQueueMapQNumber must be eight(8).
+                optional: none.
+
+            If a manager tries to modify any other variables in this
+            entry, agent will return error with SNMP error code
+            inconsistentValue."
+        INDEX { zxAnQosQueueMapPrfName }
+        ::= { zxAnQosQueueMapPrfTable 1 }
+
+    ZxAnQosQueueMapPrfEntry  ::= SEQUENCE {
+        zxAnQosQueueMapPrfName      DisplayString,
+        zxAnQosQueueMapQNumber      INTEGER,
+        zxAnQosQueueMapMode         INTEGER,
+        zxAnQosCosToQueue           OCTET STRING,
+        zxAnQosPvcToQueue           OCTET STRING,
+        zxAnQosQueueMapRowStatus    RowStatus
+        }
+
+    zxAnQosQueueMapPrfName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The profile name is a display string. It is an index of
+             this table."
+        ::= { zxAnQosQueueMapPrfEntry 1 }
+
+    zxAnQosQueueMapQNumber OBJECT-TYPE
+        SYNTAX      INTEGER {
+            two(2),
+            four(4),
+            eight(8)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The number of queues."
+        DEFVAL { eight }
+        ::= { zxAnQosQueueMapPrfEntry 2 }
+
+    zxAnQosQueueMapMode OBJECT-TYPE
+        SYNTAX      INTEGER {
+            cos(1),
+            serviceType(2),
+            gemPort(3),
+            pvc(4)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Queue mapping mode."
+        ::= { zxAnQosQueueMapPrfEntry 3 }
+
+    zxAnQosCosToQueue OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(8))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The queue that each CoS has been assigned to.
+             For example, the value '00 01 02 03 04 05 06 07' means queue0
+             is assigned to CoS0,...,queue7 is assigned to CoS7.
+             The number of queues is associated with zxAnQosQueueMapQNumber."
+        DEFVAL { '0001020304050607'H }
+        ::= { zxAnQosQueueMapPrfEntry 4 }
+
+     zxAnQosPvcToQueue OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(10))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The queue that each PVC has been assigned to.
+             For example, the value '00 05 02 03 04 05 06 07 00 00' means
+             PVC1 is assigned to queue0, ..., PVC9 is assigned to queue0,
+             PVC10 is assigned to queue0. The number of queues is associated
+             with zxAnQosQueueMapQNumber."
+        DEFVAL { '00010203040506070000'H }
+        ::= { zxAnQosQueueMapPrfEntry 5 }
+
+    zxAnQosQueueMapRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to
+            createAndGo(4), and must comply with the multi-variables binding
+            rule described in zxAnQosQueueMapPrfEntry.
+
+            To delete a row in this table, a manager must set this object to
+            destroy(6).
+
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnQosQueueMapPrfEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.2.4 zxAnQosQueueShapingPrfTable
+--------------------------------------------------------------------------------
+    zxAnQosQueueShapingPrfTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosQueueShapingPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table contains configuration parameters for queue-shaping.
+             One entry in this table reflects a profile defined which can be
+             used to configure a certain channel."
+        ::= { zxAnQosQueueObjects 4 }
+
+    zxAnQosQueueShapingPrfEntry  OBJECT-TYPE
+        SYNTAX      ZxAnQosQueueShapingPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "zxAnQosQueueShapingPrfTable entry.
+
+            The multi-variables binding rule should be complied with when a
+            manager creates an entry. According to this rule, all the related
+            mib variables must be included in one SNMP set operation.
+
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set 
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used alone.
+
+            To create an entry, the mandatory and optional variables are as
+            follows:
+            mandatory: zxAnQosQueueShapingQNumber, zxAnQosQueueShapingCirList,
+                       zxAnQosQueueShapingCbsList, zxAnQosQueueShapingEirList,
+                       zxAnQosQueueShapingEbsList, zxAnQosQueueShapingCMList
+                       and zxAnQosQueueShapingRowStatus.
+            optional: zxAnQosQueueShapingCFList, the variable is just reserved
+                      for using later.
+
+            To delete an entry, only zxAnQosQueueShapingRowStatus is needed
+            in one SNMP set operation.
+
+            After an entry is created, variables zxAnQosQueueShapingQNumber,
+            zxAnQosQueueShapingCirList zxAnQosQueueShapingCbsList, 
+            zxAnQosQueueShapingEirList, zxAnQosQueueShapingEbsList,
+            and zxAnQosQueueShapingCMList can and must be modified
+            bindingly.
+
+            If a manager tries to modify any other variables in this
+            entry, agent will return error with SNMP error code
+            inconsistentValue."
+        INDEX { zxAnQosQueueShapingPrfName }
+        ::= { zxAnQosQueueShapingPrfTable 1 }
+
+    ZxAnQosQueueShapingPrfEntry  ::=
+        SEQUENCE {
+            zxAnQosQueueShapingPrfName        DisplayString,
+            zxAnQosQueueShapingQNumber        INTEGER,
+            zxAnQosQueueShapingCirList        OBJECT IDENTIFIER,    
+            zxAnQosQueueShapingCbsList        OBJECT IDENTIFIER,    
+            zxAnQosQueueShapingEirList        OBJECT IDENTIFIER,    
+            zxAnQosQueueShapingEbsList        OBJECT IDENTIFIER,    
+            zxAnQosQueueShapingCMList         OBJECT IDENTIFIER,
+            zxAnQosQueueShapingCFList         OBJECT IDENTIFIER,
+            zxAnQosQueueShapingRowStatus      RowStatus
+        }
+
+    zxAnQosQueueShapingPrfName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The profile name is a display string. It is an index of this
+             table."
+        ::= { zxAnQosQueueShapingPrfEntry 1 }
+
+    zxAnQosQueueShapingQNumber OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            two(2),
+            four(4),
+            eight(8)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The number of queues."
+        DEFVAL { eight }
+        ::= { zxAnQosQueueShapingPrfEntry 2 }
+
+    zxAnQosQueueShapingCirList OBJECT-TYPE
+        SYNTAX      OBJECT IDENTIFIER
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "It is a sequence of CIR for queues.
+             The valid size is equal to zxAnQosQueueShapingQNumber.
+             The format of portlist is like this:
+             .cir1.cir2.....
+             
+             CIR range is 0 to 10000000, and the unit is 'kpbs'.
+             Value 0 means no limit."
+        ::= { zxAnQosQueueShapingPrfEntry 3  }
+
+    zxAnQosQueueShapingCbsList OBJECT-TYPE
+        SYNTAX      OBJECT IDENTIFIER
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "It is a sequence of CBS for queues.
+             The valid size is equal to zxAnQosQueueShapingQNumber.
+             The format of portlist is like this:
+             .cbs1.cbs2....
+             
+             CBS range is 0 to 1023, and the unit is 'kbytes'.
+             Value 0 means no limit."
+        ::= { zxAnQosQueueShapingPrfEntry 4  }
+
+    zxAnQosQueueShapingEirList OBJECT-TYPE
+        SYNTAX      OBJECT IDENTIFIER
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "It is a sequence of EIR for queues.
+             The valid size is equal to zxAnQosQueueShapingQNumber.
+             The format of portlist is like this:
+             .eir.eir2....
+             
+             EIR range is 0 to 10000000, and the unit is 'kpbs'.
+             Value 0 means no limit."
+        ::= { zxAnQosQueueShapingPrfEntry 5  }
+
+    zxAnQosQueueShapingEbsList OBJECT-TYPE
+        SYNTAX      OBJECT IDENTIFIER
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "It is a sequence of EBS for queues.
+             The valid size is equal to zxAnQosQueueShapingQNumber.
+             The format of portlist is like this:
+             .ebs1.ebs2....
+             
+             EBS range is 0 to 1023, and the unit is 'kbytes'.
+             Value 0 means no limit."
+        ::= { zxAnQosQueueShapingPrfEntry 6  }
+
+    zxAnQosQueueShapingCMList OBJECT-TYPE
+        SYNTAX      OBJECT IDENTIFIER
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "It is a sequence of color mode for queues.
+             The valid size is equal to zxAnQosQueueShapingQNumber.
+             The format of portlist is like this:
+             .cm1.cm2....
+             
+             For each queue, value 1 means 'aware' and value 2 means 'blind'."
+        ::= { zxAnQosQueueShapingPrfEntry 7  }
+
+    zxAnQosQueueShapingCFList OBJECT-TYPE
+        SYNTAX      OBJECT IDENTIFIER
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "It is a sequence of coupling flag for queues.
+             The valid size is equal to zxAnQosQueueShapingQNumber.
+             The format of portlist is like this:
+             .cf1.cf2....
+             
+             For each queue, value 1 means 'enabled' and value 2 means 
+             'disabled'."
+        ::= { zxAnQosQueueShapingPrfEntry 8  }
+
+    zxAnQosQueueShapingRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnQosQueueShapingPrfEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnQosQueueShapingPrfEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.2.5 zxAnQosQueueWredPrfTable
+--------------------------------------------------------------------------------
+
+    zxAnQosQueueWredPrfTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosQueueWredPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "WRED configuration profile table."
+        ::= { zxAnQosQueueObjects 5 }
+
+    zxAnQosQueueWredPrfEntry  OBJECT-TYPE
+        SYNTAX      ZxAnQosQueueWredPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnQosQueueWredPrfTable entry.
+
+             The multi-variables binding rule should be complied with when a
+             manager creates an entry. According to this rule, all the related
+             mib variables must be included in one SNMP set operation.
+
+             There are two types of variables: mandatory and optional.
+             All of the mandatory variables must be included in one SNMP set 
+             operation. Optional variables may be included in one SNMP set 
+             operation with the mandatory variables, but must not be used alone.
+
+             To create an entry, the mandatory and optional variables are as
+             follows:
+             mandatory: zxAnQosQueueWredRedLowThresh, 
+                        zxAnQosQueueWredRedMaxProb, 
+                        zxAnQosQueueWredYellowLowThresh, 
+                        zxAnQosQueueWredYellowMaxProb, 
+                        zxAnQosQueueWredGreenLowThresh, 
+                        zxAnQosQueueWredGreenMaxProb 
+                        and zxAnQosQueueWredPrfRowStatus.
+             optional: none."
+        INDEX  { zxAnQosQueueWredPrfName }
+        ::= { zxAnQosQueueWredPrfTable 1 }
+
+    ZxAnQosQueueWredPrfEntry  ::= SEQUENCE {
+        zxAnQosQueueWredPrfName           DisplayString,
+        zxAnQosQueueWredRedLowThresh      OCTET STRING,
+        zxAnQosQueueWredRedMaxProb        OCTET STRING,
+        zxAnQosQueueWredYellowLowThresh   OCTET STRING,
+        zxAnQosQueueWredYellowMaxProb     OCTET STRING,
+        zxAnQosQueueWredGreenLowThresh    OCTET STRING,
+        zxAnQosQueueWredGreenMaxProb      OCTET STRING,
+        zxAnQosQueueWredPrfRowStatus      RowStatus
+        }
+
+    zxAnQosQueueWredPrfName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "WRED configuration profile name."
+        ::= { zxAnQosQueueWredPrfEntry 1 }
+        
+    zxAnQosQueueWredRedLowThresh  OBJECT-TYPE
+         SYNTAX      OCTET STRING(SIZE(8))
+         MAX-ACCESS  read-create
+         STATUS      current
+         DESCRIPTION
+             "The lower WRED threshold parameter of a threshold number for the 
+              red packet when WRED dropping algorithm is used.
+              
+              Each queue lower WRED threshold is presented with 1 octet.
+              Octet 0 - Queue 0
+              Octet 1 - Queue 1
+              Octet 2 - Queue 2
+              Octet 3 - Queue 3
+              Octet 4 - Queue 4
+              Octet 5 - Queue 5
+              Octet 6 - Queue 6
+              Octet 7 - Queue 7
+              
+              The range of lower threshold for each queue is from 0 to 100.
+              The unit is 'percents'."
+         ::= { zxAnQosQueueWredPrfEntry 2 }
+              
+    zxAnQosQueueWredRedMaxProb  OBJECT-TYPE
+         SYNTAX      OCTET STRING(SIZE(8))
+         MAX-ACCESS  read-create
+         STATUS      current
+         DESCRIPTION
+             "Maximum dropping probability of red packet.
+             
+              Each queue maximum dropping probability of red packet is 
+              presented with 1 octet.
+              Octet 0 - Queue 0
+              Octet 1 - Queue 1
+              Octet 2 - Queue 2
+              Octet 3 - Queue 3
+              Octet 4 - Queue 4
+              Octet 5 - Queue 5
+              Octet 6 - Queue 6
+              Octet 7 - Queue 7
+              
+              The range of maximum dropping probability for each queue is from 0
+              to 100. 
+              The unit is 'percents'."
+        ::= { zxAnQosQueueWredPrfEntry 3 }
+
+    zxAnQosQueueWredYellowLowThresh  OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(8))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The lower WRED threshold parameter of a threshold number for the 
+             yellow packet when WRED dropping algorithm is used.
+              
+             Each queue lower WRED threshold is presented with 1 octet.
+             Octet 0 - Queue 0
+             Octet 1 - Queue 1
+             Octet 2 - Queue 2
+             Octet 3 - Queue 3
+             Octet 4 - Queue 4
+             Octet 5 - Queue 5
+             Octet 6 - Queue 6
+             Octet 7 - Queue 7
+              
+             The range of lower threshold for each queue is from 0 to 100. 
+             The unit is 'percents'."
+        ::= { zxAnQosQueueWredPrfEntry 4 }
+              
+    zxAnQosQueueWredYellowMaxProb  OBJECT-TYPE
+         SYNTAX      OCTET STRING(SIZE(8))
+         MAX-ACCESS  read-create
+         STATUS      current
+         DESCRIPTION
+             "Maximum dropping probability of yellow packet.
+             
+              Each queue maximum dropping probability of yellow packet is 
+              presented with 1 octet.
+              Octet 0 - Queue 0
+              Octet 1 - Queue 1
+              Octet 2 - Queue 2
+              Octet 3 - Queue 3
+              Octet 4 - Queue 4
+              Octet 5 - Queue 5
+              Octet 6 - Queue 6
+              Octet 7 - Queue 7
+              
+              The range of maximum dropping probability for each queue is from 0
+              to 100.
+              The unit is 'percents'."
+        ::= { zxAnQosQueueWredPrfEntry 5 }
+
+    zxAnQosQueueWredGreenLowThresh  OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(8))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The lower WRED threshold parameter of a threshold number for the 
+             green packet when WRED dropping algorithm is used.
+              
+             Each queue lower WRED threshold is presented with 1 octet.
+             Octet 0 - Queue 0
+             Octet 1 - Queue 1
+             Octet 2 - Queue 2
+             Octet 3 - Queue 3
+             Octet 4 - Queue 4
+             Octet 5 - Queue 5
+             Octet 6 - Queue 6
+             Octet 7 - Queue 7
+              
+             The range of lower threshold for each queue is from 0 to 100. 
+             The unit is 'percents'."
+        ::= { zxAnQosQueueWredPrfEntry 6 }
+              
+    zxAnQosQueueWredGreenMaxProb  OBJECT-TYPE
+         SYNTAX      OCTET STRING(SIZE(8))
+         MAX-ACCESS  read-create
+         STATUS      current
+         DESCRIPTION
+             "Maximum dropping probability of green packet.
+             
+              Each queue maximum dropping probability of green packet is 
+              presented with 1 octet.
+              Octet 0 - Queue 0
+              Octet 1 - Queue 1
+              Octet 2 - Queue 2
+              Octet 3 - Queue 3
+              Octet 4 - Queue 4
+              Octet 5 - Queue 5
+              Octet 6 - Queue 6
+              Octet 7 - Queue 7
+              
+              The range of maximum dropping probability for each queue is from 0
+              to 100.
+              The unit is 'percents'."
+        ::= { zxAnQosQueueWredPrfEntry 10 }        
+        
+    zxAnQosQueueWredPrfRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to
+            createAndGo(4), and must comply with the multi-variables binding
+            rule described in zxAnQosQueueWredPrfEntry.
+
+            To delete a row in this table, a manager must set this object to
+            destroy(6).
+
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnQosQueueWredPrfEntry 50 }
+        
+--------------------------------------------------------------------------------
+-- 2.2.6 zxAnQosQueueWredIIPrfTable
+--------------------------------------------------------------------------------
+    zxAnQosQueueWredIIPrfTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosQueueWredIIPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Pon WRED configuration profile table."
+        ::= { zxAnQosQueueObjects 6 }
+
+    zxAnQosQueueWredIIPrfEntry  OBJECT-TYPE
+        SYNTAX      ZxAnQosQueueWredIIPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnQosQueueWredIIPrfTable entry.
+             The multi-variables binding rule should be complied with when a
+             manager creates an entry. According to this rule, all the related
+             mib variables must be included in one SNMP set operation.
+             There are two types of variables: mandatory and optional.
+             All of the mandatory variables must be included in one SNMP set
+             operation. Optional variables may be included in one SNMP set
+             operation with the mandatory variables, but must not be used alone.
+             To create an entry, the mandatory and optional variables are as
+             follows:
+             mandatory: zxAnQosQueueWredIIYellowLThresh,
+                        zxAnQosQueueWredIIYellowHThresh,
+                        zxAnQosQueueWredIIYellowMaxProb,
+                        zxAnQosQueueWredIIGreenLThresh,
+                        zxAnQosQueueWredIIGreenHThresh,
+                        zxAnQosQueueWredIIGreenMaxProb,
+                        and zxAnQosQueueWredIIPrfRowStatus.
+             optional: none."
+        INDEX  { zxAnQosQueueWredIIPrfName }
+        ::= { zxAnQosQueueWredIIPrfTable 1 }
+
+    ZxAnQosQueueWredIIPrfEntry  ::= SEQUENCE {
+        zxAnQosQueueWredIIPrfName         DisplayString,
+        zxAnQosQueueWredIIYellowLThresh   OCTET STRING,
+        zxAnQosQueueWredIIYellowHThresh   OCTET STRING,
+        zxAnQosQueueWredIIYellowMaxProb   OCTET STRING,
+        zxAnQosQueueWredIIGreenLThresh    OCTET STRING,
+        zxAnQosQueueWredIIGreenHThresh    OCTET STRING,
+        zxAnQosQueueWredIIGreenMaxProb    OCTET STRING,
+        zxAnQosQueueWredIIPrfRowStatus    RowStatus
+        }
+
+    zxAnQosQueueWredIIPrfName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "PON WRED configuration profile name."
+        ::= { zxAnQosQueueWredIIPrfEntry 1 }
+
+    zxAnQosQueueWredIIYellowLThresh  OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The lower WRED threshold parameter of a threshold number for the
+             yellow packet when WRED dropping algorithm is used.
+             Each queue lower WRED threshold is presented with 4 octet.
+             Octet 0-3   - Queue 0
+             Octet 4-7   - Queue 1
+             Octet 8-11  - Queue 2
+             Octet 12-15 - Queue 3
+             Octet 16-19 - Queue 4
+             Octet 20-23 - Queue 5
+             Octet 24-27 - Queue 6
+             Octet 28-31 - Queue 7
+             The range of lower threshold for each queue is from 0 to 1024.
+             The unit is the numbers of packets."
+        ::= { zxAnQosQueueWredIIPrfEntry 2 }
+
+    zxAnQosQueueWredIIYellowHThresh  OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The higher WRED threshold parameter of a threshold number for the
+             yellow packets when WRED dropping algorithm is used.
+             Each queue higher WRED threshold is presented with 4 octet.
+             Octet 0-3   - Queue 0
+             Octet 4-7   - Queue 1
+             Octet 8-11  - Queue 2
+             Octet 12-15 - Queue 3
+             Octet 16-19 - Queue 4
+             Octet 20-23 - Queue 5
+             Octet 24-27 - Queue 6
+             Octet 28-31 - Queue 7
+             The range of higher threshold for each queue is from 0 to 4096.
+             The unit is the numbers of packets."
+        ::= { zxAnQosQueueWredIIPrfEntry 3 }
+
+    zxAnQosQueueWredIIYellowMaxProb  OBJECT-TYPE
+         SYNTAX      OCTET STRING(SIZE(8))
+         MAX-ACCESS  read-create
+         STATUS      current
+         DESCRIPTION
+             "Maximum dropping probability of yellow packet.
+              Each queue maximum dropping probability of yellow packet is
+              presented with 1 octet.
+              Octet 0 - Queue 0
+              Octet 1 - Queue 1
+              Octet 2 - Queue 2
+              Octet 3 - Queue 3
+              Octet 4 - Queue 4
+              Octet 5 - Queue 5
+              Octet 6 - Queue 6
+              Octet 7 - Queue 7
+              The range of maximum dropping probability for each queue is from 0
+              to 100.
+              The unit is 'percent'."
+        ::= { zxAnQosQueueWredIIPrfEntry 4 }
+
+    zxAnQosQueueWredIIGreenLThresh  OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The lower WRED threshold parameter of a threshold number for the
+             green packet when WRED dropping algorithm is used.
+             Each queue lower WRED threshold is presented with 4 octet.
+             Octet 0-3   - Queue 0
+             Octet 4-7   - Queue 1
+             Octet 8-11  - Queue 2
+             Octet 12-15 - Queue 3
+             Octet 16-19 - Queue 4
+             Octet 20-23 - Queue 5
+             Octet 24-27 - Queue 6
+             Octet 28-31 - Queue 7
+             The range of lower threshold for each queue is from 0 to 16384.
+             The unit is the numbers of packets."
+        ::= { zxAnQosQueueWredIIPrfEntry 5 }
+
+    zxAnQosQueueWredIIGreenHThresh  OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The higher WRED threshold parameter of a threshold number for the
+             green packet when WRED dropping algorithm is used.
+             Each queue higher WRED threshold is presented with 4 octet.
+             Octet 0-3   - Queue 0
+             Octet 4-7   - Queue 1
+             Octet 8-11  - Queue 2
+             Octet 12-15 - Queue 3
+             Octet 16-19 - Queue 4
+             Octet 20-23 - Queue 5
+             Octet 24-27 - Queue 6
+             Octet 28-31 - Queue 7
+             The range of higer threshold for each queue is from 0 to 61440.
+             The unit is the numbers of packets."
+        ::= { zxAnQosQueueWredIIPrfEntry 6 }
+
+    zxAnQosQueueWredIIGreenMaxProb  OBJECT-TYPE
+         SYNTAX      OCTET STRING(SIZE(8))
+         MAX-ACCESS  read-create
+         STATUS      current
+         DESCRIPTION
+             "Maximum dropping probability of green packet.
+              Each queue maximum dropping probability of green packet is
+              presented with 1 octet.
+              Octet 0 - Queue 0
+              Octet 1 - Queue 1
+              Octet 2 - Queue 2
+              Octet 3 - Queue 3
+              Octet 4 - Queue 4
+              Octet 5 - Queue 5
+              Octet 6 - Queue 6
+              Octet 7 - Queue 7
+              The range of maximum dropping probability for each queue is from 0
+              to 100.
+              The unit is 'percent'."
+        ::= { zxAnQosQueueWredIIPrfEntry 10 }
+
+    zxAnQosQueueWredIIPrfRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+             The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+             To create a row in this table, a manager must set this object to
+             createAndGo(4), and must comply with the multi-variables binding
+             rule described in zxAnQosQueueWredIIPrfEntry.
+             To delete a row in this table, a manager must set this object to
+             destroy(6).
+             To get this object, the agent always returns active(1)."
+        ::= { zxAnQosQueueWredIIPrfEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.2.7 zxAnQosQueueConfPrfTable
+--------------------------------------------------------------------------------
+    zxAnQosQueueConfPrfTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosQueueConfPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "QoS queue configuration profile table."
+        ::= { zxAnQosQueueObjects 7 }
+
+    zxAnQosQueueConfPrfEntry  OBJECT-TYPE
+        SYNTAX      ZxAnQosQueueConfPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "QoS queue configuration profile entry."
+        INDEX  { zxAnQosQueueConfPrfName }
+        ::= { zxAnQosQueueConfPrfTable 1 }
+
+    ZxAnQosQueueConfPrfEntry  ::= SEQUENCE {
+        zxAnQosQueueConfPrfName           DisplayString,
+        zxAnQosQueueConfDepthRatio        OCTET STRING,
+        zxAnQosQueueConfBufferSize        Integer32,
+        zxAnQosQueueConfPrfRowStatus      RowStatus
+        }
+
+    zxAnQosQueueConfPrfName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "QoS queue configuration profile name."
+        ::= { zxAnQosQueueConfPrfEntry 1 }
+        
+    zxAnQosQueueConfDepthRatio  OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(8))
+        UNITS       "percent"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "QoS queue depth ratio.
+             For example, the value '01 02 04 06 02 02 02 50' means depth ratio
+             of queue0 is 1, ..., depth ratio of queue7 is 80.
+             The range of depth ratio is 1 to 100.
+             The number of queues is fixed to zxAnQosGlobalMaxQueues."
+        ::= { zxAnQosQueueConfPrfEntry 2 }
+
+     zxAnQosQueueConfBufferSize  OBJECT-TYPE
+        SYNTAX      Integer32(1..102400)
+        UNITS       "kbytes"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "QoS queue buffer size."
+        ::= { zxAnQosQueueConfPrfEntry 3 }
+        
+    zxAnQosQueueConfPrfRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAnQosQueueConfPrfEntry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns active(1)."
+        ::= { zxAnQosQueueConfPrfEntry 50 }
+        
+--------------------------------------------------------------------------------
+-- 2.2.8 zxAnQosQueueWredConfTable
+--------------------------------------------------------------------------------
+    zxAnQosQueueWredConfTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosQueueWredConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "WRED configuration table."
+        ::= { zxAnQosQueueObjects 30 }
+
+    zxAnQosQueueWredConfEntry  OBJECT-TYPE
+        SYNTAX      ZxAnQosQueueWredConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "WRED configuration entry."
+        INDEX  { zxAnQosQWredConfQueueNo }
+        ::= { zxAnQosQueueWredConfTable 1 }
+
+    ZxAnQosQueueWredConfEntry  ::= SEQUENCE {
+        zxAnQosQWredConfQueueNo              Integer32,
+        zxAnQosQWredConfYellowLThresh        Integer32,
+        zxAnQosQWredConfYellowHThresh        Integer32,
+        zxAnQosQWredConfYellowMaxProb        Integer32,
+        zxAnQosQWredConfGreenLThresh         Integer32,
+        zxAnQosQWredConfGreenHThresh         Integer32,
+        zxAnQosQWredConfGreenMaxProb         Integer32
+        }
+        
+    zxAnQosQWredConfQueueNo  OBJECT-TYPE
+        SYNTAX      Integer32  (0..7) 
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The No. of the queue."
+        ::= { zxAnQosQueueWredConfEntry 1 }
+        
+    zxAnQosQWredConfYellowLThresh    OBJECT-TYPE
+        SYNTAX      Integer32  (0..100)
+        UNITS       "percent"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The lower WRED threshold parameter of a threshold number for the
+             yellow packet when WRED dropping algorithm is used."
+        DEFVAL { 100 }
+        ::= { zxAnQosQueueWredConfEntry 2 }
+        
+    zxAnQosQWredConfYellowHThresh    OBJECT-TYPE
+        SYNTAX      Integer32  (0..100)
+        UNITS       "percent"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The higher WRED threshold parameter of a threshold number for the
+             yellow packets when WRED dropping algorithm is used."
+        DEFVAL { 100 }
+        ::= { zxAnQosQueueWredConfEntry 3 }
+        
+    zxAnQosQWredConfYellowMaxProb    OBJECT-TYPE
+        SYNTAX      Integer32  (0..100) 
+        UNITS       "percent"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Maximum dropping probability of yellow packet."
+        DEFVAL { 50 }
+        ::= { zxAnQosQueueWredConfEntry 4 }
+        
+    zxAnQosQWredConfGreenLThresh    OBJECT-TYPE
+        SYNTAX      Integer32  (0..100)
+        UNITS       "percent"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The lower WRED threshold parameter of a threshold number for the
+             green packet when WRED dropping algorithm is used."
+        DEFVAL { 100 }
+        ::= { zxAnQosQueueWredConfEntry 5 }
+        
+    zxAnQosQWredConfGreenHThresh    OBJECT-TYPE
+        SYNTAX      Integer32  (0..100)
+        UNITS       "percent"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The higher WRED threshold parameter of a threshold number for the
+             green packet when WRED dropping algorithm is used."
+        DEFVAL { 100 }
+        ::= { zxAnQosQueueWredConfEntry 6 }
+        
+    zxAnQosQWredConfGreenMaxProb    OBJECT-TYPE
+        SYNTAX      Integer32  (0..100)
+        UNITS       "percent"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Maximum dropping probability of green packet."
+        DEFVAL { 50 }
+        ::= { zxAnQosQueueWredConfEntry 7 }
+        
+--------------------------------------------------------------------------------
+-- 2.3 zxAnQosIfObjects
+--------------------------------------------------------------------------------
+    zxAnQosIfObjects      OBJECT IDENTIFIER ::= { zxAnQosObjects 3 }
+--------------------------------------------------------------------------------
+-- 2.3.2 zxAnQosIfConfTable
+--------------------------------------------------------------------------------
+    zxAnQosIfConfTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnQosIfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table contains configuration data for interface, include
+             ethernet interface, GPON OLT and ONU interface."
+        ::= { zxAnQosIfObjects 2 }
+
+    zxAnQosIfConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnQosIfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnQosIfConfTable.
+             This table contains QoS configuration parameters for physical
+             interface (include ethernet interface and GPON OLT interface)
+             and GPON ONU interface.
+
+             For ethernet interface, parameters can be configured include
+             zxAnQosIfRateLimit, zxAnQosIfBucketSize, zxAnQosIfTrustMode,
+             zxAnQosIfDefaultCos, zxAnQosIfDscpToDscpPrf, zxAnQosIfDscpToCosPrf,
+             zxAnQosIfDscpToDropPrecedencePrf and zxAnQosIfQueueBlockPrf.
+             Variables zxAnQosIfRateLimit and zxAnQosIfBucketSize must be
+             configured bindingly. Notice that elements of zxAnQosQueueDepth
+             in the configuring zxAnQosIfQueueBlockPrf should between 5 and 14,
+             or all zreos.
+
+             For ethernet interface of C600 series, parameters can be
+             configured include zxAnQosIfTrustMode, zxAnQosIfDefaultCos,
+             zxAnQosIfCosToCosPrf, zxAnQosIfDscpToDscpPrf,
+             zxAnQosIfDscpToCosPrf, zxAnQosIfCosOverride,
+             zxAnQosIfEgressCosToCosPrf, zxAnQosIfEgressDscpToCosPrf,
+             and zxAnQosIfQueueConfPrf.
+
+             For PTP interface, besides the parameters that can be
+             configured to ethernet interface, three more parameters can be 
+             configured include zxAnQosIfIngressRateLimit, 
+             zxAnQosIfIngressBucketSize and zxAnQosIfQueueMapPrf.
+             Variables zxAnQosIfIngressRateLimit and zxAnQosIfIngressBucketSize
+             must be configured bindingly.
+             Notice that zxAnQosIfQueueMapPrf configured to this interface, its
+             zxAnQosQueueMapMode can only be set to cos or serviceType.
+
+             For GPON OLT interface, parameters can be configured include
+             zxAnQosIfQueueBlockPrf and zxAnQosIfQueueMapPrf.
+             Notice that zxAnQosIfQueueMapPrf configured to this interface, its
+             zxAnQosQueueMapMode can only be set to cos or serviceType.
+
+             For GPON ONU interface, parameters can be configured include
+             zxAnQosIfTrustMode, zxAnQosIfCosFilter, zxAnQosIfDefaultCos, 
+             zxAnQosIfEgressDefaultCos, zxAnQosIfCosToCosPrf, 
+             zxAnQosIfDscpToCosPrf, zxAnQosIfCosOverride, 
+             zxAnQosIfEgressCosOverride, zxAnQosIfQueueBlockPrf,
+             zxAnQosIfQueueMapPrf, zxAnQosIfEgressCosToCosPrf 
+             and zxAnQosIfEgressDscpToCosPrf.
+
+             For GPON ONU interface of C600 series, parameters can be
+             configured include zxAnQosIfTrustMode, zxAnQosIfDefaultCos,
+             zxAnQosIfCosToCosPrf, zxAnQosIfDscpToDscpPrf,
+             zxAnQosIfDscpToCosPrf, zxAnQosIfCosOverride,
+             zxAnQosIfEgressCosToCosPrf, zxAnQosIfEgressDscpToCosPrf,
+             and zxAnQosIfQueueConfPrf."
+        INDEX  { ifIndex, zxAnSubIfIndex }
+        ::= { zxAnQosIfConfTable 1 }
+
+    ZxAnQosIfConfEntry ::=
+        SEQUENCE {
+            zxAnQosIfRateLimit                Integer32,
+            zxAnQosIfBucketSize               Integer32,
+            zxAnQosIfTrustMode                INTEGER,
+            zxAnQosIfCosFilter                INTEGER,
+            zxAnQosIfDefaultCos               Integer32,
+            zxAnQosIfCtagDefaultCos           Integer32,
+            zxAnQosIfCosToCosPrf              DisplayString,
+            zxAnQosIfDscpToDscpPrf            DisplayString,
+            zxAnQosIfDscpToCosPrf             DisplayString,
+            zxAnQosIfDscpToDropPrecedencePrf  DisplayString,
+            zxAnQosIfEgressDefaultCos         Integer32,
+            zxAnQosIfCosOverride              INTEGER,
+            zxAnQosIfCtagCosOverride          INTEGER,
+            zxAnQosIfEgressCosOverride        INTEGER,
+            zxAnQosIfCtagCosToCosPrf          DisplayString,
+            zxAnQosIfCtagDscpToCosPrf         DisplayString,
+            zxAnQosIfEgressCosToCosPrf        DisplayString,
+            zxAnQosIfEgressDscpToCosPrf       DisplayString,
+            zxAnQosIfQueueBlockPrf            DisplayString,
+            zxAnQosIfQueueMapPrf              DisplayString,
+            zxAnQosIfIngressRateLimit         Integer32,
+            zxAnQosIfIngressBucketSize        Integer32,
+            zxAnQosIfQueueWredPrf             DisplayString,
+            zxAnQosIfCosToDropPrecedencePrf   DisplayString,
+            zxAnQosIfQueueWredIIPrf           DisplayString,
+            zxAnQosIfQueueConfPrf             DisplayString
+        }
+
+    zxAnQosIfRateLimit OBJECT-TYPE
+        SYNTAX      Integer32(0|64..10000000|2147483647)
+        UNITS       "kbps"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The rate-limit of interface's shaping, 0 means not limit,
+             2147483647(0x7fffffff) means not support. Valid for ethernet
+             interface."
+        DEFVAL { 0 }
+        ::= { zxAnQosIfConfEntry 1 }
+
+    zxAnQosIfBucketSize OBJECT-TYPE
+        SYNTAX      Integer32(0|4..16000|2147483647)
+        UNITS       "kbytes"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The bucket-size of interface's shaping, 0 means not shaping,
+             2147483647(0x7fffffff) means not support. Valid for ethernet
+             interface."
+        DEFVAL { 0 }
+        ::= { zxAnQosIfConfEntry 2 }
+
+    zxAnQosIfTrustMode OBJECT-TYPE
+        SYNTAX      INTEGER {
+            cos(1),
+            dscp(2),
+            notSupport(255)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Trust cos or trust dscp. Not support for gpon olt interface."
+        DEFVAL { cos }
+        ::= { zxAnQosIfConfEntry 3 }
+
+    zxAnQosIfCosFilter OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enable(1),
+            disable(2),
+            notSupport(255)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable or disable CoS filter."
+        DEFVAL { disable }
+        ::= { zxAnQosIfConfEntry 4 }
+
+    zxAnQosIfDefaultCos OBJECT-TYPE
+        SYNTAX      Integer32(0..7|255)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Default CoS, 255 means not support.
+             This object is valid only when zxAnQosIfTrustMode is set to CoS."
+        DEFVAL { 0 }
+        ::= { zxAnQosIfConfEntry 5 }
+
+    zxAnQosIfCtagDefaultCos OBJECT-TYPE
+        SYNTAX      Integer32(0..7|255)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Default CtagCoS value, 255 means not support.
+             This object is valid only when zxAnQosIfTrustMode is set to CoS."
+        DEFVAL { 0 }
+        ::= { zxAnQosIfConfEntry 6 }
+
+    zxAnQosIfCosToCosPrf OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "CoS to CoS mapping profile name.
+             An empty string means unsupported. 
+             Valid for gpon onu interface."
+        ::= { zxAnQosIfConfEntry 7 }
+
+    zxAnQosIfDscpToDscpPrf OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "DSCP remarking profile name.
+             This object is valid only when zxAnQosIfTrustMode is set to dscp.
+             An empty string means unsupported. "
+        ::= { zxAnQosIfConfEntry 8 }
+
+    zxAnQosIfDscpToCosPrf OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "DSCP to CoS mapping profile name.
+             This object is valid only when zxAnQosIfTrustMode is set to dscp.
+             An empty string means unsupported."
+        ::= { zxAnQosIfConfEntry 9 }
+
+    zxAnQosIfDscpToDropPrecedencePrf OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "DSCP to drop precedence mapping profile name.
+             This object is valid only when zxAnQosIfTrustMode is
+             set to dscp. An empty string means unsupported. Valid for ethernet
+             interface only."
+        ::= { zxAnQosIfConfEntry 10 }
+
+    zxAnQosIfEgressDefaultCos  OBJECT-TYPE
+        SYNTAX      Integer32(0..7|255)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Egress default CoS vlaue, 255 means not support."
+        DEFVAL { 0 }
+        ::= { zxAnQosIfConfEntry 11 }
+
+    zxAnQosIfCosOverride OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enable(1),
+            disable(2),
+            notSupport(255)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable or disable CoS Override."
+        DEFVAL { disable }
+        ::= { zxAnQosIfConfEntry 12 }
+
+    zxAnQosIfCtagCosOverride OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enable(1),
+            disable(2),
+            notSupport(255)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable or disable CtagCoS Override."
+        DEFVAL { disable }
+        ::= { zxAnQosIfConfEntry 13 }
+
+    zxAnQosIfEgressCosOverride OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enable(1),
+            disable(2),
+            notSupport(255)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable or disable Egress CoS Override."
+        DEFVAL { disable }
+        ::= { zxAnQosIfConfEntry 14 }
+
+    zxAnQosIfCtagCosToCosPrf OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "C-tag CoS to CoS mapping profile name.            
+             An empty string means unsupported."
+        ::= { zxAnQosIfConfEntry 15 }
+
+    zxAnQosIfCtagDscpToCosPrf OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "C-tag DSCP to CoS mapping profile name.
+             An empty string means unsupported."
+        ::= { zxAnQosIfConfEntry 16 }
+
+    zxAnQosIfEgressCosToCosPrf OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Egress CoS to CoS mapping profile name.
+             An empty string means unsupported."
+        ::= { zxAnQosIfConfEntry 17 }
+
+    zxAnQosIfEgressDscpToCosPrf OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Egress DSCP to CoS mapping profile name.
+             An empty string means unsupported."
+        ::= { zxAnQosIfConfEntry 18 }
+
+    zxAnQosIfQueueBlockPrf OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Queue blocking profile name.
+             An empty string means unsupported."
+        ::= { zxAnQosIfConfEntry 19 }
+
+    zxAnQosIfQueueMapPrf OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Queue mapping profile name.
+             Notice that if the interface type is Ethernet(exclude the PTP 
+             card), configure zxAnQosEthCosToQueue instead of this object. 
+             An empty string means unsupported."
+        ::= { zxAnQosIfConfEntry 20 }
+        
+    zxAnQosIfIngressRateLimit OBJECT-TYPE
+        SYNTAX      Integer32(0|64..10000000|2147483647)
+        UNITS       "kbps"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Ingress rate limit.
+             Value 0 means not limit.
+             Value 2147483647(0x7fffffff) means not support."
+        DEFVAL { 0 }
+        ::= { zxAnQosIfConfEntry 21 }
+
+    zxAnQosIfIngressBucketSize OBJECT-TYPE
+        SYNTAX      Integer32(0|4..16000|2147483647)
+        UNITS       "kbytes"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Ingress bucket size.
+             Value 0 means no shaping.
+             Value 2147483647(0x7fffffff) means not support."
+        DEFVAL { 0 }
+        ::= { zxAnQosIfConfEntry 22 }
+
+    zxAnQosIfQueueWredPrf OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Queue WRED profile name.
+             An empty string means unsupported."
+        ::= { zxAnQosIfConfEntry 23 }
+
+    zxAnQosIfCosToDropPrecedencePrf OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "CoS to drop precedence mapping profile name.
+             An empty string means unsupported."
+        ::= { zxAnQosIfConfEntry 24 }
+
+    zxAnQosIfQueueWredIIPrf OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "WRED profile name.
+             An empty string means unsupported."
+        ::= { zxAnQosIfConfEntry 25 }
+
+    zxAnQosIfQueueConfPrf OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Queue configuration profile name.
+             An empty string means unsupported."
+        ::= { zxAnQosIfConfEntry 26 }
+        
+--------------------------------------------------------------------------------
+-- 2.3.3 zxAnQosIfVlanConfTable
+--------------------------------------------------------------------------------
+    zxAnQosIfVlanConfTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnQosIfVlanConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table contains configuration data for ethernet interface."
+        ::= { zxAnQosIfObjects 3 }
+
+    zxAnQosIfVlanConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnQosIfVlanConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Entry for zxAnQosIfVlanConfTable."
+        INDEX  { ifIndex, zxAnSubIfIndex }
+        ::= { zxAnQosIfVlanConfTable 1 }
+
+    ZxAnQosIfVlanConfEntry ::=
+        SEQUENCE {
+            zxAnQosIfVlanCos        Integer32,
+            zxAnQosIfVlanRowStatus  RowStatus
+        }
+
+    zxAnQosIfVlanCos OBJECT-TYPE
+        SYNTAX      Integer32(0..7)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "CoS value."
+        DEFVAL { 0 }
+        ::= { zxAnQosIfVlanConfEntry 1 }
+
+    zxAnQosIfVlanRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to
+            createAndGo(4), and must comply with the multi-variables binding
+            rule described in zxAnQosIfVlanConfEntry.
+
+            To delete a row in this table, a manager must set this object to
+            destroy(6).
+
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnQosIfVlanConfEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.3.4 zxAnQosIfQueueBindingTable
+--------------------------------------------------------------------------------
+    zxAnQosIfQueueBindingTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnQosIfQueueBindingEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table contains queue binding data for vport interface."
+        ::= { zxAnQosIfObjects 4 }
+
+    zxAnQosIfQueueBindingEntry OBJECT-TYPE
+        SYNTAX      ZxAnQosIfQueueBindingEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Entry for zxAnQosIfQueueBindingEntry."
+        INDEX  { ifIndex, zxAnSubIfIndex }
+        ::= { zxAnQosIfQueueBindingTable 1 }
+
+    ZxAnQosIfQueueBindingEntry ::=
+        SEQUENCE {
+            zxAnQosIfQBindPrimaryIfIndex       Integer32,
+            zxAnQosIfQBindPrimarySubIfIndex    ZxAnSubIfIndex,
+            zxAnQosIfQBindPrimaryRowStatus     RowStatus
+        }
+
+    zxAnQosIfQBindPrimaryIfIndex OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "An index of the primary port."
+        ::= { zxAnQosIfQueueBindingEntry 1 }
+
+    zxAnQosIfQBindPrimarySubIfIndex OBJECT-TYPE
+        SYNTAX      ZxAnSubIfIndex
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "A sub-interface index of the primary port."
+        ::= { zxAnQosIfQueueBindingEntry 2 }
+
+    zxAnQosIfQBindPrimaryRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to
+            createAndGo(4), and must comply with the multi-variables binding
+            rule described in zxAnQosIfQueueBindingEntry.
+
+            To delete a row in this table, a manager must set this object to
+            destroy(6)."
+
+        ::= { zxAnQosIfQueueBindingEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.4 zxAnQosIfStatsObjects
+--------------------------------------------------------------------------------
+    zxAnQosIfStatsObjects   OBJECT IDENTIFIER ::= { zxAnQosObjects 4 }
+--------------------------------------------------------------------------------
+-- 2.4.1 zxAnQosIfQueueStatsTable
+--------------------------------------------------------------------------------
+
+    zxAnQosIfQueueStatsTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosIfQueueStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Interfaces queue statistics table."
+        ::= { zxAnQosIfStatsObjects 1 }
+
+    zxAnQosIfQueueStatsEntry OBJECT-TYPE
+        SYNTAX      ZxAnQosIfQueueStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnQosIfQueueStatsTable.
+             This table contains queue statistics for GPON OLT interfaces
+             and P2P interfaces.
+             It includes zxAnQosIfQueueStatsPassPkts,
+             zxAnQosIfQueueStatsDiscardPkts and zxAnQosIfQueueStatsReset."
+        INDEX  { ifIndex, zxAnSubIfIndex, zxAnQosIfQueueStatsQueueId}
+        ::= { zxAnQosIfQueueStatsTable 1 }
+
+    ZxAnQosIfQueueStatsEntry ::= SEQUENCE {
+        zxAnQosIfQueueStatsQueueId      Integer32,
+        zxAnQosIfQueueStatsForwardPkts  Counter64,
+        zxAnQosIfQueueStatsDiscardPkts  Counter64,
+        zxAnQosIfQueueDiscardGreenPkts  Counter64,
+        zxAnQosIfQueueDiscardYellowPkts Counter64,
+        zxAnQosIfQueueStatsReset        INTEGER
+    }
+
+    zxAnQosIfQueueStatsQueueId   OBJECT-TYPE
+        SYNTAX      Integer32(0..7)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Queue ID."
+        ::= { zxAnQosIfQueueStatsEntry 1 }
+
+    zxAnQosIfQueueStatsForwardPkts   OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Forwarding packets.
+             Value 0x7fffffffffffffff means not supported."
+        ::= { zxAnQosIfQueueStatsEntry 2 }
+
+    zxAnQosIfQueueStatsDiscardPkts   OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Discarded packets.
+             Value 0x7fffffffffffffff means not supported."
+        ::= { zxAnQosIfQueueStatsEntry 3 }
+        
+    zxAnQosIfQueueDiscardGreenPkts   OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Discarded green packets.
+             Value 0x7fffffffffffffff means not supported."
+        ::= { zxAnQosIfQueueStatsEntry 4 }
+
+    zxAnQosIfQueueDiscardYellowPkts   OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Discarded yellow packets.
+             Value 0x7fffffffffffffff means not supported."
+        ::= { zxAnQosIfQueueStatsEntry 5 }
+
+    zxAnQosIfQueueStatsReset   OBJECT-TYPE
+        SYNTAX         INTEGER
+            {
+                reset(1)
+            }
+        MAX-ACCESS     read-write
+        STATUS         current
+        DESCRIPTION
+            "Set the number of packets to zero.
+             When getting this variable, this object always returns 1."
+        ::= { zxAnQosIfQueueStatsEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.4.2 zxAnQosBrgIfQueueStatsTable
+--------------------------------------------------------------------------------
+
+    zxAnQosBrgIfQueueStatsTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosBrgIfQueueStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing queue statistics information."
+        ::= { zxAnQosIfStatsObjects 2 }
+
+    zxAnQosBrgIfQueueStatsEntry OBJECT-TYPE
+        SYNTAX      ZxAnQosBrgIfQueueStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnQosBrgIfQueueStatsTable.
+             This table contains queue statistics for bridge interfaces."
+        INDEX  { ifIndex, zxAnSubIfIndex, zxAnQosBrgIfQStatsQueueId}
+        ::= { zxAnQosBrgIfQueueStatsTable 1 }
+
+    ZxAnQosBrgIfQueueStatsEntry ::= SEQUENCE {
+        zxAnQosBrgIfQStatsQueueId      Integer32,
+        zxAnQosBrgIfQStatsForwardPkts  Counter64,
+        zxAnQosBrgIfQStatsDiscardPkts  Counter64,
+        zxAnQosBrgIfQDiscardGreenPkts  Counter64,
+        zxAnQosBrgIfQDiscardYellowPkts Counter64,
+        zxAnQosBrgIfQStatsReset        INTEGER,
+        zxAnQosBrgIfQStatsRowStatus    RowStatus
+    }
+
+    zxAnQosBrgIfQStatsQueueId   OBJECT-TYPE
+        SYNTAX      Integer32(0..7)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Queue ID."
+        ::= { zxAnQosBrgIfQueueStatsEntry 1 }
+
+    zxAnQosBrgIfQStatsForwardPkts   OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Forwarding packets.
+             Value 0x7fffffffffffffff means not supported."
+        ::= { zxAnQosBrgIfQueueStatsEntry 2 }
+
+    zxAnQosBrgIfQStatsDiscardPkts   OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Discarded packets.
+             Value 0x7fffffffffffffff means not supported."
+        ::= { zxAnQosBrgIfQueueStatsEntry 3 }
+
+    zxAnQosBrgIfQDiscardGreenPkts   OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Discarded green packets.
+             Value 0x7fffffffffffffff means not supported."
+        ::= { zxAnQosBrgIfQueueStatsEntry 4 }
+
+    zxAnQosBrgIfQDiscardYellowPkts   OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Discarded yellow packets.
+             Value 0x7fffffffffffffff means not supported."
+        ::= { zxAnQosBrgIfQueueStatsEntry 5 }
+
+    zxAnQosBrgIfQStatsReset   OBJECT-TYPE
+        SYNTAX         INTEGER
+            {
+                reset(1)
+            }
+        MAX-ACCESS     read-create
+        STATUS         current
+        DESCRIPTION
+            "Set the number of packets to zero.
+             When getting this variable, this object always returns 1."
+        ::= { zxAnQosBrgIfQueueStatsEntry 49 }
+
+    zxAnQosBrgIfQStatsRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to
+             createAndGo(4), and must comply with the multi-variables binding
+             rule described in zxAnQosBrgIfQueueStatsEntry.
+
+             To delete a row in this table, a manager must set this object to
+             destroy(6).
+
+             To get this object, the agent always returns active(1)."
+        ::= { zxAnQosBrgIfQueueStatsEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.4.3 zxAnQosIfQDiscardPktThreshTable
+--------------------------------------------------------------------------------
+
+    zxAnQosIfQDiscardPktThreshTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosIfQDiscardPktThreshEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing discarded packet threshold information."
+        ::= { zxAnQosIfStatsObjects 3 }
+
+    zxAnQosIfQDiscardPktThreshEntry OBJECT-TYPE
+        SYNTAX      ZxAnQosIfQDiscardPktThreshEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnQosIfQDiscardPktThreshTable.
+             This table contains discarded packet threshold for queue statistics."
+        INDEX  { ifIndex, zxAnSubIfIndex, zxAnQosIfQDiscardPktThrQueueId}
+        ::= { zxAnQosIfQDiscardPktThreshTable 1 }
+
+    ZxAnQosIfQDiscardPktThreshEntry ::= SEQUENCE {
+        zxAnQosIfQDiscardPktThrQueueId   Integer32,
+        zxAnQosIfQShortDiscardPktThresh  Integer32,
+        zxAnQosIfQLongDiscardPktThresh   Integer32,
+        zxAnQosIfQDiscardPktThrRowStatus RowStatus
+    }
+
+    zxAnQosIfQDiscardPktThrQueueId   OBJECT-TYPE
+        SYNTAX      Integer32(0..7)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Queue ID."
+        ::= { zxAnQosIfQDiscardPktThreshEntry 1 }
+
+    zxAnQosIfQShortDiscardPktThresh   OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Short interval discarded packet threshold."
+        ::= { zxAnQosIfQDiscardPktThreshEntry 2 }
+
+    zxAnQosIfQLongDiscardPktThresh   OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Long interval discarded packet threshold."
+        ::= { zxAnQosIfQDiscardPktThreshEntry 3 }
+
+    zxAnQosIfQDiscardPktThrRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to
+             createAndGo(4), and must comply with the multi-variables binding
+             rule described in zxAnQosIfQDiscardPktThreshEntry.
+
+             To delete a row in this table, a manager must set this object to
+             destroy(6).
+
+             To get this object, the agent always returns active(1)."
+        ::= { zxAnQosIfQDiscardPktThreshEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.5 zxAnQosVlanObjects
+--------------------------------------------------------------------------------
+   zxAnQosVlanObjects   OBJECT IDENTIFIER ::= { zxAnQosObjects 5 }
+--------------------------------------------------------------------------------
+-- 2.5.2 zxAnQosVlanCosToDeiPrfConfTable
+--------------------------------------------------------------------------------
+
+    zxAnQosVlanCosToDeiPrfConfTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosVlanCosToDeiPrfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing VLAN CoS to DEI (Drop Eligible Indicator)
+             profile information."
+        ::= { zxAnQosVlanObjects 2 }
+
+    zxAnQosVlanCosToDeiPrfConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnQosVlanCosToDeiPrfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Entry for zxAnQosVlanCosToDeiPrfConfTable."
+        INDEX   { zxAnQosVlanCosToDeiPrfConfVid }
+        ::= { zxAnQosVlanCosToDeiPrfConfTable 1 }
+
+    ZxAnQosVlanCosToDeiPrfConfEntry ::= SEQUENCE {
+        zxAnQosVlanCosToDeiPrfConfVid          VlanId,
+        zxAnQosVlanCosToDeiPrfConfName         DisplayString,
+        zxAnQosVlanCosToDeiPrfRowStatus        RowStatus
+        }
+
+    zxAnQosVlanCosToDeiPrfConfVid OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "VLAN ID."
+        ::= { zxAnQosVlanCosToDeiPrfConfEntry 1 }
+
+    zxAnQosVlanCosToDeiPrfConfName OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (1..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "CoS to DEI profile name."
+        ::={  zxAnQosVlanCosToDeiPrfConfEntry 2 }
+
+    zxAnQosVlanCosToDeiPrfRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to
+             createAndGo(4), and must comply with the multi-variables binding
+             rule described in ZxAnVlanCosToDeiPrfConfEntry.
+
+             To delete a row in this table, a manager must set this object to
+             destroy(6).
+
+             To get this object, the agent always returns 1."
+        ::={ zxAnQosVlanCosToDeiPrfConfEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.5.3 zxAnQosVlanEgressDeiTable
+--------------------------------------------------------------------------------
+
+    zxAnQosVlanEgressDeiTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosVlanEgressDeiEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing VLAN egress DEI information."
+        ::= { zxAnQosVlanObjects 3 }
+
+    zxAnQosVlanEgressDeiEntry OBJECT-TYPE
+        SYNTAX      ZxAnQosVlanEgressDeiEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Entry for zxAnQosVlanEgressDeiTable."
+        INDEX   { zxAnQosVlanEgressDeiVid }
+        ::= { zxAnQosVlanEgressDeiTable 1 }
+
+    ZxAnQosVlanEgressDeiEntry ::= SEQUENCE {
+        zxAnQosVlanEgressDeiVid       VlanId,
+        zxAnQosVlanEgressDeiRowStatus RowStatus
+        }
+
+    zxAnQosVlanEgressDeiVid OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "VLAN ID."
+        ::= { zxAnQosVlanEgressDeiEntry 1 }
+
+    zxAnQosVlanEgressDeiRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to
+             createAndGo(4), and must comply with the multi-variables binding
+             rule described in zxAnQosVlanEgressDeiEntry.
+
+             To delete a row in this table, a manager must set this object to
+             destroy(6).
+
+             To get this object, the agent always returns 1."
+        ::={ zxAnQosVlanEgressDeiEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.5.4 zxAnQosVlanCosToCosPrfConfTable
+--------------------------------------------------------------------------------
+
+    zxAnQosVlanCosToCosPrfConfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosVlanCosToCosPrfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing VLAN CoS remarking information."
+        ::= { zxAnQosVlanObjects 4 }
+
+    zxAnQosVlanCosToCosPrfConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnQosVlanCosToCosPrfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Entry for zxAnQosVlanCosToCosPrfConfTable."
+        INDEX   { zxAnQosVlanCosToCosPrfConfSVid, zxAnQosVlanCosToCosPrfConfCVid, zxAnQosVlanCosToCosPrfConfMode }
+        ::= { zxAnQosVlanCosToCosPrfConfTable 1 }
+
+    ZxAnQosVlanCosToCosPrfConfEntry ::= SEQUENCE {
+        zxAnQosVlanCosToCosPrfConfSVid       VlanId,
+        zxAnQosVlanCosToCosPrfConfCVid       Integer32,
+        zxAnQosVlanCosToCosPrfConfMode       INTEGER,
+        zxAnQosVlanCosToCosPrfConfName       DisplayString,
+        zxAnQosVlanCosToCosPrfRowStatus      RowStatus
+        }
+
+    zxAnQosVlanCosToCosPrfConfSVid OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "SVLAN ID."
+        ::= { zxAnQosVlanCosToCosPrfConfEntry 1 }
+
+    zxAnQosVlanCosToCosPrfConfCVid OBJECT-TYPE
+        SYNTAX      Integer32 (0..4094)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "CVLAN ID."
+        ::= { zxAnQosVlanCosToCosPrfConfEntry 2 }
+
+    zxAnQosVlanCosToCosPrfConfMode OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            networkSide(1),
+            userSide(2)
+        }
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "CoS remarking mode."
+        ::= { zxAnQosVlanCosToCosPrfConfEntry 3 }
+
+    zxAnQosVlanCosToCosPrfConfName OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (1..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "CoS to CoS profile name."
+        ::={  zxAnQosVlanCosToCosPrfConfEntry 4 }
+
+    zxAnQosVlanCosToCosPrfRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to
+             createAndGo(4), and must comply with the multi-variables binding
+             rule described in zxAnQosVlanCosToCosPrfConfEntry.
+
+             To delete a row in this table, a manager must set this object to
+             destroy(6).
+
+             To get this object, the agent always returns 1."
+        ::={ zxAnQosVlanCosToCosPrfConfEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 3. zxAnQosConformance
+--------------------------------------------------------------------------------
+    zxAnQosConformance        OBJECT IDENTIFIER ::= { zxAnQosMib 4 }
+--------------------------------------------------------------------------------
+-- 3.1 zxAnQosCompliances
+--------------------------------------------------------------------------------
+    zxAnQosCompliances        OBJECT IDENTIFIER ::= { zxAnQosConformance 1 }
+
+    zxAnQosCompliance  MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION
+            "The compliance statement for entities which implement the
+             ZTE-AN-QOS-MIB."
+        MODULE -- this module
+            MANDATORY-GROUPS {
+                zxAnQosCosToCosPrfGroup,
+                zxAnQosDscpToDscpPrfGroup,
+                zxAnQosDscpToCosPrfGroup,
+                zxAnQosDscpToDropPrecedePrfGroup,
+                zxAnQosMplsTcToCosPrfGroup,
+                zxAnQosCosToMplsTcPrfGroup,
+                zxAnQosEthCosToQueueGroup,
+                zxAnQosQueueBlockPrfGroup,
+                zxAnQosQueueMapPrfGroup,
+                zxAnQosIfTrafficShapeGroup,
+                zxAnQosIfTrustModeGroup,
+                zxAnQosIfDefaultCosGroup,
+                zxAnQosIfCosToCosPrfGroup,
+                zxAnQosIfDscpToDscpPrfGroup,
+                zxAnQosIfDscpToCosPrfGroup,
+                zxAnQosIfDscpToDropPrePrfGroup,
+                zxAnQosIfEgressCosToCosPrfGroup,
+                zxAnQosIfEgressDscpToCosPrfGroup,
+                zxAnQosIfQueueBlockPrfGroup,
+                zxAnQosIfQueueMapPrfGroup
+            }
+        ::= { zxAnQosCompliances 1 }
+
+--------------------------------------------------------------------------------
+-- 3.2 zxAnQosGroups
+--------------------------------------------------------------------------------
+    zxAnQosGroups             OBJECT IDENTIFIER ::= { zxAnQosConformance 2 }
+
+    zxAnQosCosToCosPrfGroup    OBJECT-GROUP
+        OBJECTS { zxAnQosCosToCos,
+                  zxAnQosCosToCosPrfRowStatus }
+        STATUS  current
+        DESCRIPTION
+            "A collection of objects creating, modifying or deleting
+             a CosToCosPrf."
+        ::= { zxAnQosGroups 1 }
+
+    zxAnQosDscpToDscpPrfGroup    OBJECT-GROUP
+        OBJECTS { zxAnQosDscpToDscp,
+                  zxAnQosDscpToDscpPrfRowStatus }
+        STATUS  current
+        DESCRIPTION
+            "A collection of objects creating, modifying or deleting
+             a DscpToDscpPrf."
+        ::= { zxAnQosGroups 2 }
+
+    zxAnQosDscpToCosPrfGroup    OBJECT-GROUP
+        OBJECTS { zxAnQosDscpToCos,
+                  zxAnQosDscpToCosPrfRowStatus }
+        STATUS  current
+        DESCRIPTION
+            "A collection of objects creating, modifying or deleting
+             a DscpToCosPrf."
+        ::= { zxAnQosGroups 3 }
+
+    zxAnQosDscpToDropPrecedePrfGroup    OBJECT-GROUP
+        OBJECTS { zxAnQosDscpToDropPrecedence,
+                  zxAnQosDscpToDropPrePrfRowStatus }
+        STATUS  current
+        DESCRIPTION
+            "A collection of objects creating, modifying or deleting
+             a DscpToDropPrf."
+        ::= { zxAnQosGroups 4 }
+
+    zxAnQosMplsTcToCosPrfGroup    OBJECT-GROUP
+        OBJECTS { zxAnQosMplsTcToCos,
+                  zxAnQosMplsTcToCosPrfRowStatus }
+        STATUS  current
+        DESCRIPTION
+            "A collection of objects creating, modifying or deleting
+             a MplsTcToCosPrf."
+        ::= { zxAnQosGroups 5 }
+
+    zxAnQosCosToMplsTcPrfGroup    OBJECT-GROUP
+        OBJECTS { zxAnQosCosToMplsTc,
+                  zxAnQosCosToMplsTcPrfRowStatus }
+        STATUS  current
+        DESCRIPTION
+            "A collection of objects creating, modifying or deleting
+             a CosToMplsTcPrf."
+        ::= { zxAnQosGroups 6 }
+
+    zxAnQosEthCosToQueueGroup    OBJECT-GROUP
+        OBJECTS { zxAnQosEthCosToQueue }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects configuring cos-to-queue mapping
+             for ethernet interface."
+        ::= { zxAnQosGroups 7 }
+
+    zxAnQosQueueBlockPrfGroup    OBJECT-GROUP
+        OBJECTS { zxAnQosQueueBlockQNumber,
+                  zxAnQosQueueWeight,
+                  zxAnQosQueueDepth,
+                  zxAnQosQueueBlockRowStatus }
+        STATUS  current
+        DESCRIPTION
+            "A collection of objects creating, modifying or deleting
+             a QueueBlockPrf."
+        ::= { zxAnQosGroups 8 }
+
+    zxAnQosQueueMapPrfGroup    OBJECT-GROUP
+        OBJECTS { zxAnQosQueueMapQNumber,
+                  zxAnQosQueueMapMode,
+                  zxAnQosCosToQueue,
+                  zxAnQosQueueMapRowStatus }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects creating, modifying or deleting
+             a QueueMapPrf."
+        ::= { zxAnQosGroups 9 }
+
+    zxAnQosIfTrafficShapeGroup    OBJECT-GROUP
+        OBJECTS { zxAnQosIfRateLimit,
+                  zxAnQosIfBucketSize }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects configuring traffic-shaping
+             for ethernet interface."
+        ::= { zxAnQosGroups 10 }
+
+    zxAnQosIfTrustModeGroup    OBJECT-GROUP
+        OBJECTS { zxAnQosIfTrustMode }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects configuring trust-mode for ethernet
+             interface or gpon onu interface. For ethernet interface,
+             when trust dscp, packets received will be modified
+             according to the configured dscp-to-dscp-profile,
+             dscp-to-cos-profile and dscp-to-drop-precedence-profile."
+        ::= { zxAnQosGroups 11 }
+
+    zxAnQosIfDefaultCosGroup    OBJECT-GROUP
+        OBJECTS { zxAnQosIfDefaultCos }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects configuring default-cos value
+            for ethernet interface. For ethernet interface, 
+            default-cos value is tagged for receiving untag packets."
+        ::= { zxAnQosGroups 13 }
+
+    zxAnQosIfCosToCosPrfGroup    OBJECT-GROUP
+        OBJECTS { zxAnQosIfCosToCosPrf,
+                  zxAnQosIfTrustMode }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects configuring cos-to-cos-profile for gpon
+            onu interface. When trust cos, cos-to-cos-profile configured is 
+            valid."
+        ::= { zxAnQosGroups 15 }
+
+    zxAnQosIfDscpToDscpPrfGroup    OBJECT-GROUP
+        OBJECTS { zxAnQosIfDscpToDscpPrf,
+                  zxAnQosIfTrustMode }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects configuring dscp-to-dscp-profile for
+            ethernet interface. When trust dscp, dscp-to-dscp-profile
+            configured is valid."
+        ::= { zxAnQosGroups 16 }
+
+    zxAnQosIfDscpToCosPrfGroup    OBJECT-GROUP
+        OBJECTS { zxAnQosIfDscpToCosPrf,
+                  zxAnQosIfTrustMode }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects configuring dscp-to-cos-profile for
+            ethernet interface and gpon onu interface. When trust dscp,
+            dscp-to-cos-profile configured is valid."
+        ::= { zxAnQosGroups 17 }
+
+    zxAnQosIfDscpToDropPrePrfGroup    OBJECT-GROUP
+        OBJECTS { zxAnQosIfDscpToDropPrecedencePrf,
+                  zxAnQosIfTrustMode }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects configuring dscp-to-drop-profile for
+            ethernet interface. When trust dscp, dscp-to-drop-profile
+            configured is valid."
+        ::= { zxAnQosGroups 18 }
+
+    zxAnQosIfEgressCosToCosPrfGroup    OBJECT-GROUP
+        OBJECTS { zxAnQosIfEgressCosToCosPrf,
+                  zxAnQosIfTrustMode }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects configuring cos-to-cos-profile for
+            gpon onu interface. When trust cos, cos-to-cos-profile configured
+            is valid."
+        ::= { zxAnQosGroups 23 }
+
+    zxAnQosIfEgressDscpToCosPrfGroup    OBJECT-GROUP
+        OBJECTS { zxAnQosIfEgressDscpToCosPrf,
+                  zxAnQosIfTrustMode }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects configuring dscp-to-cos-profile for
+            gpon onu interface. When trust dscp, dscp-to-cos-profile
+            configured is valid."
+        ::= { zxAnQosGroups 24 }
+
+    zxAnQosIfQueueBlockPrfGroup    OBJECT-GROUP
+        OBJECTS { zxAnQosIfQueueBlockPrf }
+        STATUS current
+        DESCRIPTION
+            "A queue-block profile configuring on ethernet interface, gpon
+            olt interface."
+        ::= { zxAnQosGroups 25 }
+
+    zxAnQosIfQueueMapPrfGroup    OBJECT-GROUP
+        OBJECTS { zxAnQosIfQueueMapPrf }
+        STATUS current
+        DESCRIPTION
+            "A queue-map profile configuring on gpon olt interface."
+        ::= { zxAnQosGroups 26 }
+
+END

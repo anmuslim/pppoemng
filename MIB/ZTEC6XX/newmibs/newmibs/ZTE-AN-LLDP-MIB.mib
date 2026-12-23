@@ -1,0 +1,108 @@
+ZTE-AN-LLDP-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE, Integer32         FROM SNMPv2-SMI
+        ifIndex                                         FROM IF-MIB
+        zxAnBridge                                      FROM ZTE-AN-SMI;
+
+    zxAnLldpMib MODULE-IDENTITY
+        LAST-UPDATED    "201608160000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Wang Yanan  ZTE Corporation
+                         Mail: wang.yanan@zte.com.cn
+                         Tel : +86-21-68897222"
+        DESCRIPTION     "The MIB module for the management of LLDP." 
+        ::= { zxAnBridge 100 }
+
+    zxAnLldpGlobalObjects    OBJECT IDENTIFIER ::= { zxAnLldpMib 1 }
+    zxAnLldpObjects          OBJECT IDENTIFIER ::= { zxAnLldpMib 2 }
+
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. LLDP Global Objects
+-- 2. LLDP Objects
+-- 2.1 LLDP Interface Objects
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 1. LLDP Global Objects
+--------------------------------------------------------------------------------
+
+    zxAnLldpWorkMode OBJECT-TYPE
+        SYNTAX      INTEGER {
+            txOnly(1), 
+            rxOnly(2),
+            txAndRx(3),
+            disabled(4)
+        }
+        MAX-ACCESS read-write 
+        STATUS     current
+        DESCRIPTION
+            "Working mode.
+
+            If the zxAnLldpWorkMode is 'txOnly(1)', all the actived ports
+            will be in the transmitting status and the LLDP agent will not store
+            any information about the remote systems connected.
+
+            If the zxAnLldpWorkMode is 'rxOnly(2)', all the actived ports 
+            will be in the receiving status, but the LLDP agent will not 
+            transmit LLDP frames on these ports.
+
+            If the zxAnLldpWorkMode is 'txAndRx(3)', all the actived 
+            ports will be in the transmitting and receiving status.
+
+            If the zxAnLldpWorkMode is 'disabled(4)', all the actived 
+            ports will be shut down and the LLDP agent will clear the remote 
+            system information." 
+        DEFVAL  { disabled } 
+        ::= { zxAnLldpGlobalObjects 1 }
+
+    zxAnLldpMaxNeighbors OBJECT-TYPE
+        SYNTAX      Integer32(1..128)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Maximum neighbors of the local LLDP agent."
+        DEFVAL  { 128 }    
+        ::= { zxAnLldpGlobalObjects 2 }
+
+--------------------------------------------------------------------------------
+-- 2. LLDP Objects
+--------------------------------------------------------------------------------
+
+    zxAnLldpIfObjects      OBJECT IDENTIFIER ::= { zxAnLldpObjects 2 }  
+
+--------------------------------------------------------------------------------
+-- 2.1 LLDP Interface Objects
+--------------------------------------------------------------------------------
+
+    zxAnLldpIfConfTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnLldpIfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "LLDP Interface configuration table."
+        ::= { zxAnLldpIfObjects 2 }
+
+    zxAnLldpIfConfEntry   OBJECT-TYPE
+        SYNTAX      ZxAnLldpIfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnLldpIfConfTable entry."
+        INDEX   { ifIndex }
+        ::= { zxAnLldpIfConfTable 1 }
+
+    ZxAnLldpIfConfEntry ::= SEQUENCE {
+        zxAnLldpIfConfMaxNeighbors           Integer32  
+        }
+
+    zxAnLldpIfConfMaxNeighbors   OBJECT-TYPE
+        SYNTAX      Integer32 (1..8)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Maximum neighbors of the interface."
+        ::= { zxAnLldpIfConfEntry 1 }
+
+END   

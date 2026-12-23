@@ -1,0 +1,150 @@
+ZTE-AN-ENV-DEV-SOFTWARE-MIB    DEFINITIONS ::= BEGIN
+    IMPORTS     
+        MODULE-IDENTITY                   FROM SNMPv2-SMI
+        OBJECT-TYPE                       FROM SNMPv2-SMI
+        DisplayString                     FROM SNMPv2-TC
+        Integer32                         FROM SNMPv2-SMI
+        zxAnEquipment                     FROM ZTE-AN-SMI
+        zxAnRack                          FROM ZTE-AN-CHASSIS-MIB
+        zxAnShelf                         FROM ZTE-AN-CHASSIS-MIB;
+        
+    zxAnEnvDevSoftwareMib  MODULE-IDENTITY
+        LAST-UPDATED    "201501270000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Zhen weimin ZTE Corporation
+                         Mail: zhen.weimin@zte.com.cn
+                         Tel : +86-21-68897359"
+        DESCRIPTION     "This MIB module is for the software management of 
+                        environment device."
+        REVISION        "201501270000Z"
+        DESCRIPTION     "Initial version of this MIB module."
+        ::=  {  zxAnEquipment  30  }  
+    
+-------------------------------------------------------------------------------
+-- Following management objects are defined.
+
+-- 20. Fan Tray Software Update Management Table
+-- 21. Fan Tray Software Update Status Table
+
+-------------------------------------------------------------------------------
+    zxAnEnvDevSwObjects              
+                        OBJECT IDENTIFIER ::= { zxAnEnvDevSoftwareMib 2 }
+    zxAnFanTraySwObjects
+                        OBJECT IDENTIFIER ::= { zxAnEnvDevSwObjects 2 }
+    zxAnFanTraySwUpdateObjects
+                        OBJECT IDENTIFIER ::= { zxAnFanTraySwObjects 2 }
+    zxAnFanTraySwUpdateGlobalObjects 
+                        OBJECT IDENTIFIER ::= { zxAnFanTraySwUpdateObjects 1 }
+-------------------------------------------------------------------------------
+-- 20. Fan Tray Software Update Management Table
+-------------------------------------------------------------------------------
+    zxAnFanTraySwUpdateRack      OBJECT-TYPE     
+        SYNTAX          Integer32 
+        MAX-ACCESS      read-write
+        STATUS          current
+        DESCRIPTION     "The rack number of the fan tray. It is used to update 
+                         software from the MP to fan trays."
+        ::=  {  zxAnFanTraySwUpdateGlobalObjects  1  }
+
+    zxAnFanTraySwUpdateShelfList          OBJECT-TYPE     
+        SYNTAX          DisplayString ( SIZE ( 0 .. 16 ) )  
+        MAX-ACCESS      read-write
+        STATUS          current
+        DESCRIPTION     "The shelf number list of the fan tray. It is used to 
+                         update software from the MP to fan trays. They can be 
+                         updated in batch, for example: 1,2,3. Setting this 
+                         object to empty means all the fan trays connected with 
+                         zxAnFanTraySwUpdateRack will be updated." 
+        ::=  {  zxAnFanTraySwUpdateGlobalObjects  2  }
+
+    zxAnFanTraySwUpdateAction     OBJECT-TYPE     
+        SYNTAX          INTEGER 
+                        {
+                           updateToFantray(1)
+                        }
+        MAX-ACCESS      read-write
+        STATUS          current
+        DESCRIPTION     "The software update action. Update the software from 
+                         the MP to fan trays. To query this object, always 
+                         return 1."
+        ::=  {  zxAnFanTraySwUpdateGlobalObjects  3  }
+
+-------------------------------------------------------------------------------
+-- 21. Fan Tray Software Update Status Table
+-------------------------------------------------------------------------------
+    zxAnFanTraySwUpdateStatusTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnFanTraySwUpdateStatusEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION "This table includes the software updating status 
+                    information of the fan trays."
+        ::=  { zxAnFanTraySwUpdateObjects  2 }
+
+    zxAnFanTraySwUpdateStatusEntry   OBJECT-TYPE
+        SYNTAX      ZxAnFanTraySwUpdateStatusEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION "An entry in zxAnFanTraySwUpdateStatusTable."
+        INDEX       {  zxAnFanTraySwRack, zxAnFanTraySwShelf  }
+        ::=  { zxAnFanTraySwUpdateStatusTable 1 }
+
+    ZxAnFanTraySwUpdateStatusEntry  ::=  SEQUENCE {
+        zxAnFanTraySwRack                Integer32,
+        zxAnFanTraySwShelf               Integer32,
+        zxAnFanTraySwUpdateSw            DisplayString,
+        zxAnFanTraySwUpdateStatus        INTEGER,
+        zxAnFanTraySwUpdateFailedReason  INTEGER
+        }
+
+    zxAnFanTraySwRack      OBJECT-TYPE
+        SYNTAX          Integer32 
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION     "The rack number of the fan tray."
+        ::=  {  zxAnFanTraySwUpdateStatusEntry  1  }
+
+    zxAnFanTraySwShelf      OBJECT-TYPE
+        SYNTAX          Integer32 
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION     "The shelf number of the fan tray."
+        ::=  {  zxAnFanTraySwUpdateStatusEntry  2  }
+
+    zxAnFanTraySwUpdateSw       OBJECT-TYPE 
+        SYNTAX          DisplayString (SIZE (1..32))
+        MAX-ACCESS      read-only
+        STATUS          current
+        DESCRIPTION     "The updating software."
+        ::=  {  zxAnFanTraySwUpdateStatusEntry  3  }
+
+    zxAnFanTraySwUpdateStatus       OBJECT-TYPE 
+        SYNTAX          INTEGER {
+                            notStarted(1),
+                            inProgress(2),
+                            success(3),
+                            failed(4)
+                        }
+        MAX-ACCESS      read-only
+        STATUS          current
+        DESCRIPTION     "The status of updating software."
+        ::=  {  zxAnFanTraySwUpdateStatusEntry  4  }
+
+    zxAnFanTraySwUpdateFailedReason       OBJECT-TYPE 
+        SYNTAX          INTEGER
+                  {
+                    noError(1),
+                    fanTrayUpdateInProgress(2),
+                    fanTrayOffline(3),
+                    fanTrayFirmwareNotExist(4),
+                    fanTrayHardwareNotSupportUpdate(5),
+                    fanTraySoftwareNotSupportUpdate(6),
+                    fileUnzipFailed(7),
+                    sameVersion(8),
+                    systemError(9),
+                    otherErrors(255)
+                  }
+        MAX-ACCESS      read-only
+        STATUS          current
+        DESCRIPTION     "The failed reason of updating software."
+        ::=  {  zxAnFanTraySwUpdateStatusEntry  5  }
+END

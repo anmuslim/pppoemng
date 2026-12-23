@@ -1,0 +1,697 @@
+ZTE-AN-EFM-PERF-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY,
+        Gauge32, Counter64, Integer32                         FROM SNMPv2-SMI
+        TruthValue, DateAndTime                               FROM SNMPv2-TC
+        zxAnOam                                               FROM ZTE-AN-SMI
+        ifIndex                                               FROM IF-MIB
+        OBJECT-GROUP, MODULE-COMPLIANCE                       FROM SNMPv2-CONF;
+
+    zxAnEfmPerfMib MODULE-IDENTITY
+        LAST-UPDATED  "201408191000Z"
+        ORGANIZATION  "ZTE Corporation"
+        CONTACT-INFO  "Zhang Zhengyi   ZTE Corporation
+                       Mail: zhang.zhengyi@zte.com.cn
+                       Tel: +86-021-68895679"
+        DESCRIPTION   "The MIB module for the management of EFM performance."
+        REVISION      "201408191000Z"
+        DESCRIPTION
+            "Support EFM current performance table."
+        REVISION      "201309061400Z"
+        DESCRIPTION
+            "Initial version of this MIB module."
+        ::= { zxAnOam 53 }
+
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. EFM Performance Objects
+-- 1.1 EFM Current Performance Table
+-- 1.2 EFM Current 15 Minutes Performance Table
+-- 1.3 EFM Current 1 Day Performance Table
+-- 1.4 EFM History 15 Minutes Performance Table
+-- 1.5 EFM History 1 Day Performance Table
+
+-- Following conformance information is defined.
+-- 4. zxAnEfmConformances
+--------------------------------------------------------------------------------
+
+    zxAnEfmPerfObjects                OBJECT IDENTIFIER ::= { zxAnEfmPerfMib 2 }
+    zxAnEfmPerfConformances           OBJECT IDENTIFIER ::= { zxAnEfmPerfMib 4 }
+
+--------------------------------------------------------------------------------
+-- 1. EFM Performance Objects
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 1.1 EFM Current Performance Table
+--------------------------------------------------------------------------------
+
+    zxAnEfmCurrPerfTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEfmCurrPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "EFM current performance table."
+        ::= { zxAnEfmPerfObjects 2 }
+
+    zxAnEfmCurrPerfEntry    OBJECT-TYPE
+        SYNTAX      ZxAnEfmCurrPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry of zxAnEfmCurrPerfTable."
+        INDEX   { ifIndex}
+        ::= { zxAnEfmCurrPerfTable 1 }
+
+    ZxAnEfmCurrPerfEntry ::= SEQUENCE {
+        zxAnEfmErrSymbol                Counter64,
+        zxAnEfmErrSymbolPeriodEvent     Counter64,
+        zxAnEfmErrFrm                   Counter64,
+        zxAnEfmErrFrmEvent              Counter64,
+        zxAnEfmErrFrmPeriodEvent        Counter64,
+        zxAnEfmErrFrmSecsSummary        Counter64,
+        zxAnEfmErrFrmSecsSummaryEv      Counter64,
+        zxAnEfmPerfReset                INTEGER
+        }
+
+    zxAnEfmErrSymbol  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored symbols."
+        ::= { zxAnEfmCurrPerfEntry 1 }
+
+    zxAnEfmErrSymbolPeriodEvent  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored symbol period events"
+        ::= { zxAnEfmCurrPerfEntry 2 }
+
+    zxAnEfmErrFrm  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frames."
+        ::= { zxAnEfmCurrPerfEntry 3 }
+
+    zxAnEfmErrFrmEvent  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frame events."
+        ::= { zxAnEfmCurrPerfEntry 4 }
+
+    zxAnEfmErrFrmPeriodEvent  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frame period events."
+        ::= { zxAnEfmCurrPerfEntry 5 }
+
+    zxAnEfmErrFrmSecsSummary  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frame seconds summaries."
+        ::= { zxAnEfmCurrPerfEntry 6 }
+
+    zxAnEfmErrFrmSecsSummaryEv  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frame seconds summary events."
+        ::= { zxAnEfmCurrPerfEntry 7 }
+
+    zxAnEfmPerfReset OBJECT-TYPE
+        SYNTAX      INTEGER {
+            perfReset(1)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Clear all the current performance variables.
+             When get this variable, always return 1."
+        ::= { zxAnEfmCurrPerfEntry 100 }
+
+--------------------------------------------------------------------------------
+-- 1.2 EFM Current 15 Minutes Performance Table
+--------------------------------------------------------------------------------
+
+    zxAnEfmCurr15MinPerfTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEfmCurr15MinPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "EFM current 15 minutes performance table."
+        ::= { zxAnEfmPerfObjects 3 }
+
+    zxAnEfmCurr15MinPerfEntry    OBJECT-TYPE
+        SYNTAX      ZxAnEfmCurr15MinPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry of zxAnEfmCurr15MinPerfTable."
+        INDEX  { ifIndex }
+        ::= { zxAnEfmCurr15MinPerfTable 1 }
+
+    ZxAnEfmCurr15MinPerfEntry ::= SEQUENCE {
+        zxAnEfmC15MTimeElapsed                     Gauge32,
+        zxAnEfmC15MErrSymbol                       Counter64,
+        zxAnEfmC15MErrSymbolPeriodEvent            Counter64,
+        zxAnEfmC15MErrFrm                          Counter64,
+        zxAnEfmC15MErrFrmEvent                     Counter64,
+        zxAnEfmC15MErrFrmPeriodEvent               Counter64,
+        zxAnEfmC15MErrFrmSecsSummary               Counter64,
+        zxAnEfmC15MErrFrmSecsSummaryEv             Counter64,
+        zxAnEfmC15MPerfReset                       INTEGER
+        }
+
+    zxAnEfmC15MTimeElapsed  OBJECT-TYPE
+        SYNTAX      Gauge32
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Number of seconds that have elapsed since the beginning of the
+             current 15 minutes interval."
+        ::= { zxAnEfmCurr15MinPerfEntry 1 }
+
+    zxAnEfmC15MErrSymbol  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored symbols during this interval."
+        ::= { zxAnEfmCurr15MinPerfEntry 2 }
+
+    zxAnEfmC15MErrSymbolPeriodEvent  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored symbol period events during this interval."
+        ::= { zxAnEfmCurr15MinPerfEntry 3 }
+
+    zxAnEfmC15MErrFrm  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frames during this interval."
+        ::= { zxAnEfmCurr15MinPerfEntry 4 }
+
+    zxAnEfmC15MErrFrmEvent  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frame events during this interval."
+        ::= { zxAnEfmCurr15MinPerfEntry 5 }
+
+    zxAnEfmC15MErrFrmPeriodEvent  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frame period events during this interval."
+        ::= { zxAnEfmCurr15MinPerfEntry 6 }
+
+    zxAnEfmC15MErrFrmSecsSummary  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frame seconds summaries during this interval."
+        ::= { zxAnEfmCurr15MinPerfEntry 7 }
+
+    zxAnEfmC15MErrFrmSecsSummaryEv  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frame seconds summary events during this
+             interval."
+        ::= { zxAnEfmCurr15MinPerfEntry 8 }
+
+    zxAnEfmC15MPerfReset OBJECT-TYPE
+        SYNTAX      INTEGER {
+            perfReset(1)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Clear all the current 15 minutes performance variables.
+             When get this variable, always return 1."
+        ::= { zxAnEfmCurr15MinPerfEntry 100 }
+
+--------------------------------------------------------------------------------
+-- 1.3 EFM Current 1 Day Performance Table
+--------------------------------------------------------------------------------
+
+    zxAnEfmCurr1DayPerfTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEfmCurr1DayPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "EFM current 1 day performance table."
+        ::= { zxAnEfmPerfObjects 4 }
+
+    zxAnEfmCurr1DayPerfEntry    OBJECT-TYPE
+        SYNTAX      ZxAnEfmCurr1DayPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry of zxAnEfmCurr1DayPerfTable."
+        INDEX  { ifIndex }
+        ::= { zxAnEfmCurr1DayPerfTable 1 }
+
+    ZxAnEfmCurr1DayPerfEntry ::= SEQUENCE {
+        zxAnEfmC1DTimeElapsed                     Gauge32,
+        zxAnEfmC1DErrSymbol                       Counter64,
+        zxAnEfmC1DErrSymbolPeriodEvent            Counter64,
+        zxAnEfmC1DErrFrm                          Counter64,
+        zxAnEfmC1DErrFrmEvent                     Counter64,
+        zxAnEfmC1DErrFrmPeriodEvent               Counter64,
+        zxAnEfmC1DErrFrmSecsSummary               Counter64,
+        zxAnEfmC1DErrFrmSecsSummaryEv             Counter64,
+        zxAnEfmC1DPerfReset                       INTEGER
+        }
+
+    zxAnEfmC1DTimeElapsed  OBJECT-TYPE
+        SYNTAX      Gauge32
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Number of seconds that have elapsed since the beginning of the
+             current 1 day interval."
+        ::= { zxAnEfmCurr1DayPerfEntry 1 }
+
+    zxAnEfmC1DErrSymbol  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored symbols during this interval."
+        ::= { zxAnEfmCurr1DayPerfEntry 2 }
+
+    zxAnEfmC1DErrSymbolPeriodEvent  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored symbol period events during this interval."
+        ::= { zxAnEfmCurr1DayPerfEntry 3 }
+
+    zxAnEfmC1DErrFrm  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frames during this interval."
+        ::= { zxAnEfmCurr1DayPerfEntry 4 }
+
+    zxAnEfmC1DErrFrmEvent  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frame events during this interval."
+        ::= { zxAnEfmCurr1DayPerfEntry 5 }
+
+    zxAnEfmC1DErrFrmPeriodEvent  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frame period events during this interval."
+        ::= { zxAnEfmCurr1DayPerfEntry 6 }
+
+    zxAnEfmC1DErrFrmSecsSummary  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frame seconds summaries during this interval."
+        ::= { zxAnEfmCurr1DayPerfEntry 7 }
+
+    zxAnEfmC1DErrFrmSecsSummaryEv  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frame seconds summary events during this
+             interval."
+        ::= { zxAnEfmCurr1DayPerfEntry 8 }
+
+    zxAnEfmC1DPerfReset OBJECT-TYPE
+        SYNTAX      INTEGER {
+            perfReset(1)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Clear all the current 1 day performance variables.
+             When get this variable, always return 1."
+        ::= { zxAnEfmCurr1DayPerfEntry 100 }
+
+--------------------------------------------------------------------------------
+-- 1.4 EFM History 15 Minutes Performance Table
+--------------------------------------------------------------------------------
+
+    zxAnEfmHis15MinPerfTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEfmHis15MinPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "EFM history 15 minutes performance table."
+        ::= { zxAnEfmPerfObjects 5 }
+
+    zxAnEfmHis15MinPerfEntry    OBJECT-TYPE
+        SYNTAX      ZxAnEfmHis15MinPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry of zxAnEfmHis15MinPerfTable."
+        INDEX  { ifIndex, zxAnEfmH15MIntervalNo }
+        ::= { zxAnEfmHis15MinPerfTable 1 }
+
+    ZxAnEfmHis15MinPerfEntry ::= SEQUENCE {
+        zxAnEfmH15MIntervalNo                      Integer32,
+        zxAnEfmH15MIntervalValidData               TruthValue,
+        zxAnEfmH15MDateTime                        DateAndTime,
+        zxAnEfmH15MErrSymbol                       Counter64,
+        zxAnEfmH15MErrSymbolPeriodEvent            Counter64,
+        zxAnEfmH15MErrFrm                          Counter64,
+        zxAnEfmH15MErrFrmEvent                     Counter64,
+        zxAnEfmH15MErrFrmPeriodEvent               Counter64,
+        zxAnEfmH15MErrFrmSecsSummary               Counter64,
+        zxAnEfmH15MErrFrmSecsSummaryEv             Counter64
+        }
+
+    zxAnEfmH15MIntervalNo  OBJECT-TYPE
+        SYNTAX      Integer32(1..96)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Performance data interval number 1 is the the most recent previous
+             interval; interval 96 is 24 hours ago.
+             Intervals 2..96 are optional."
+        ::= { zxAnEfmHis15MinPerfEntry 1 }
+
+    zxAnEfmH15MIntervalValidData  OBJECT-TYPE
+        SYNTAX      TruthValue
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Performance data valid flag.
+             true(1) means valid.
+             false(2) means invalid and the performace data is useless."
+        ::= { zxAnEfmHis15MinPerfEntry 2 }
+
+    zxAnEfmH15MDateTime  OBJECT-TYPE
+        SYNTAX      DateAndTime
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The 15 minutes interval performance data generation time."
+        ::= { zxAnEfmHis15MinPerfEntry 3 }
+
+    zxAnEfmH15MErrSymbol  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored symbols during this interval."
+        ::= { zxAnEfmHis15MinPerfEntry 4 }
+
+    zxAnEfmH15MErrSymbolPeriodEvent  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored symbol period events during this interval."
+        ::= { zxAnEfmHis15MinPerfEntry 5 }
+
+    zxAnEfmH15MErrFrm  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frames during this interval."
+        ::= { zxAnEfmHis15MinPerfEntry 6 }
+
+    zxAnEfmH15MErrFrmEvent  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frame events during this interval."
+        ::= { zxAnEfmHis15MinPerfEntry 7 }
+
+    zxAnEfmH15MErrFrmPeriodEvent  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frame period events during this interval."
+        ::= { zxAnEfmHis15MinPerfEntry 8 }
+
+    zxAnEfmH15MErrFrmSecsSummary  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frame seconds summaries during this interval."
+        ::= { zxAnEfmHis15MinPerfEntry 9 }
+
+    zxAnEfmH15MErrFrmSecsSummaryEv  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frame seconds summary events during this
+             interval."
+        ::= { zxAnEfmHis15MinPerfEntry 10 }
+
+--------------------------------------------------------------------------------
+-- 1.5 EFM History 1 Day Performance Table
+--------------------------------------------------------------------------------
+
+    zxAnEfmHis1DayPerfTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEfmHis1DayPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "EFM history 1 day performance table."
+        ::= { zxAnEfmPerfObjects 6 }
+
+    zxAnEfmHis1DayPerfEntry    OBJECT-TYPE
+        SYNTAX      ZxAnEfmHis1DayPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry of zxAnEfmHis1DayPerfTable."
+        INDEX  { ifIndex, zxAnEfmH1DIntervalNo }
+        ::= { zxAnEfmHis1DayPerfTable 1 }
+
+    ZxAnEfmHis1DayPerfEntry ::= SEQUENCE {
+        zxAnEfmH1DIntervalNo                      Integer32,
+        zxAnEfmH1DIntervalValidData               TruthValue,
+        zxAnEfmH1DDateTime                        DateAndTime,
+        zxAnEfmH1DErrSymbol                       Counter64,
+        zxAnEfmH1DErrSymbolPeriodEvent            Counter64,
+        zxAnEfmH1DErrFrm                          Counter64,
+        zxAnEfmH1DErrFrmEvent                     Counter64,
+        zxAnEfmH1DErrFrmPeriodEvent               Counter64,
+        zxAnEfmH1DErrFrmSecsSummary               Counter64,
+        zxAnEfmH1DErrFrmSecsSummaryEv             Counter64
+        }
+
+    zxAnEfmH1DIntervalNo  OBJECT-TYPE
+        SYNTAX      Integer32(1..7)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Performance data interval number 1 is the the most recent previous
+             interval; interval 7 is 1 week ago.
+             Intervals 2..7 are optional."
+        ::= { zxAnEfmHis1DayPerfEntry 1 }
+
+    zxAnEfmH1DIntervalValidData  OBJECT-TYPE
+        SYNTAX      TruthValue
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Performance data valid flag.
+             true(1) means valid.
+             false(2) means invalid and the performace data is useless."
+        ::= { zxAnEfmHis1DayPerfEntry 2 }
+
+    zxAnEfmH1DDateTime  OBJECT-TYPE
+        SYNTAX      DateAndTime
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The 1 day interval performance data generation time."
+        ::= { zxAnEfmHis1DayPerfEntry 3 }
+
+    zxAnEfmH1DErrSymbol  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored symbols during this interval."
+        ::= { zxAnEfmHis1DayPerfEntry 4 }
+
+    zxAnEfmH1DErrSymbolPeriodEvent  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored symbol period events during this interval."
+        ::= { zxAnEfmHis1DayPerfEntry 5 }
+
+    zxAnEfmH1DErrFrm  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frames during this interval."
+        ::= { zxAnEfmHis1DayPerfEntry 6 }
+
+    zxAnEfmH1DErrFrmEvent  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frame events during this interval."
+        ::= { zxAnEfmHis1DayPerfEntry 7 }
+
+    zxAnEfmH1DErrFrmPeriodEvent  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frame period events during this interval."
+        ::= { zxAnEfmHis1DayPerfEntry 8 }
+
+    zxAnEfmH1DErrFrmSecsSummary  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frame seconds summaries during this interval."
+        ::= { zxAnEfmHis1DayPerfEntry 9 }
+
+    zxAnEfmH1DErrFrmSecsSummaryEv  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of errored frame seconds summary events during this
+             interval."
+        ::= { zxAnEfmHis1DayPerfEntry 10 }
+
+--------------------------------------------------------------------------------
+-- 4. zxAnEfmConformances
+--------------------------------------------------------------------------------
+
+    zxAnEfmPerfCompliances   OBJECT IDENTIFIER ::= { zxAnEfmPerfConformances 1 }
+    zxAnEfmPerfGroups        OBJECT IDENTIFIER ::= { zxAnEfmPerfConformances 2 }
+
+    zxAnEfmPerfCompliance MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION
+            "The compliance statement for support of the EFM performance MIB
+             module."
+        MODULE -- this module
+        MANDATORY-GROUPS {
+            zxAnEfmPerfCurr15MinGroup,
+            zxAnEfmPerfCurr1DayGroup,
+            zxAnEfmPerfHis15MinGroup,
+            zxAnEfmPerfHis1DayGroup
+        }
+        ::= { zxAnEfmPerfCompliances 1 }
+
+    zxAnEfmPerfCurr15MinGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnEfmC15MTimeElapsed,
+            zxAnEfmC15MErrSymbol,
+            zxAnEfmC15MErrSymbolPeriodEvent,
+            zxAnEfmC15MErrFrm,
+            zxAnEfmC15MErrFrmEvent,
+            zxAnEfmC15MErrFrmPeriodEvent,
+            zxAnEfmC15MErrFrmSecsSummary,
+            zxAnEfmC15MErrFrmSecsSummaryEv,
+            zxAnEfmC15MPerfReset
+        }
+        STATUS  current
+        DESCRIPTION
+            "A collection of objects providing for current 15 minutes interval
+             performance data of link monitor."
+        ::= { zxAnEfmPerfGroups 1 }
+
+    zxAnEfmPerfCurr1DayGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnEfmC1DTimeElapsed,
+            zxAnEfmC1DErrSymbol,
+            zxAnEfmC1DErrSymbolPeriodEvent,
+            zxAnEfmC1DErrFrm,
+            zxAnEfmC1DErrFrmEvent,
+            zxAnEfmC1DErrFrmPeriodEvent,
+            zxAnEfmC1DErrFrmSecsSummary,
+            zxAnEfmC1DErrFrmSecsSummaryEv,
+            zxAnEfmC1DPerfReset
+        }
+        STATUS  current
+        DESCRIPTION
+            "A collection of objects providing for current 1 day interval
+             performance data of link monitor."
+        ::= { zxAnEfmPerfGroups 2 }
+
+    zxAnEfmPerfHis15MinGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnEfmH15MIntervalValidData,
+            zxAnEfmH15MDateTime,
+            zxAnEfmH15MErrSymbol,
+            zxAnEfmH15MErrSymbolPeriodEvent,
+            zxAnEfmH15MErrFrm,
+            zxAnEfmH15MErrFrmEvent,
+            zxAnEfmH15MErrFrmPeriodEvent,
+            zxAnEfmH15MErrFrmSecsSummary,
+            zxAnEfmH15MErrFrmSecsSummaryEv
+         }
+        STATUS  current
+        DESCRIPTION
+            "A collection of objects providing for history 15 minutes interval
+             performance data of link monitor."
+        ::= { zxAnEfmPerfGroups 3 }
+
+    zxAnEfmPerfHis1DayGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnEfmH1DIntervalValidData,
+            zxAnEfmH1DDateTime,
+            zxAnEfmH1DErrSymbol,
+            zxAnEfmH1DErrSymbolPeriodEvent,
+            zxAnEfmH1DErrFrm,
+            zxAnEfmH1DErrFrmEvent,
+            zxAnEfmH1DErrFrmPeriodEvent,
+            zxAnEfmH1DErrFrmSecsSummary,
+            zxAnEfmH1DErrFrmSecsSummaryEv
+        }
+        STATUS  current
+        DESCRIPTION
+            "A collection of objects providing for history 1 day interval
+             performance data of link monitor."
+        ::= { zxAnEfmPerfGroups 4 }
+END

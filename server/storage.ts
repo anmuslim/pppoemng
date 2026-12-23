@@ -45,11 +45,42 @@ export const ALL_MENU_KEYS = [
   'users',
   'olt',
   'olt_settings',
+  'olt_monitor',
 ] as const;
 
 export type MenuKey = (typeof ALL_MENU_KEYS)[number];
 export type UserRole = 'superadmin' | 'operator' | 'technician';
 export const USER_ROLES: UserRole[] = ['superadmin', 'operator', 'technician'];
+
+/** Level akses per OLT di Monitoring OLT: lihat saja, atau lihat + aksi (tulis ke OLT). */
+export type OltAccessLevel = 'read' | 'write';
+/**
+ * Pembatasan Monitoring OLT per user (hanya berlaku untuk user tanpa "Pengaturan OLT").
+ *  - mode 'all'      : semua OLT (termasuk yang ditambahkan nanti) dengan satu level.
+ *  - mode 'selected' : hanya OLT di `devices`, level per OLT.
+ * null/undefined = perilaku lama: semua OLT, hanya lihat.
+ */
+export interface OltAccess {
+  mode: 'all' | 'selected';
+  level: OltAccessLevel;
+  devices: Record<string, OltAccessLevel>;
+}
+
+export function parseOltAccessJson(raw: unknown): OltAccess | null {
+  if (raw === null || raw === undefined || raw === '') return null;
+  try {
+    const v = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!v || typeof v !== 'object') return null;
+    const lvl = (x: unknown): OltAccessLevel => (x === 'write' ? 'write' : 'read');
+    const devices: Record<string, OltAccessLevel> = {};
+    if (v.devices && typeof v.devices === 'object') {
+      for (const [k, l] of Object.entries(v.devices)) if (typeof k === 'string' && k.length <= 64) devices[k] = lvl(l);
+    }
+    return { mode: v.mode === 'selected' ? 'selected' : 'all', level: lvl(v.level), devices };
+  } catch {
+    return null;
+  }
+}
 
 export interface AdminUser {
   id: string;
@@ -62,6 +93,7 @@ export interface AdminUser {
   allowedMenus: string[];
   status?: 'active' | 'suspended';
   lastLogin?: string;
+  oltAccess?: OltAccess | null;
 }
 
 interface RecentEvent {
@@ -280,6 +312,7 @@ class StorageManager {
       status: r.status || 'active',
       createdAt: r.createdAt,
       lastLogin: r.lastLogin || undefined,
+      oltAccess: parseOltAccessJson(r.oltAccess),
     }));
 
     const [routerRows] = await pool.query('SELECT * FROM routers');
@@ -740,6 +773,7 @@ class StorageManager {
     passwordHash: string;
     allowedMenus: string[];
     status?: 'active' | 'suspended';
+    oltAccess?: OltAccess | null;
   }): Promise<AdminUser> {
     if (this.getUser(userData.username)) {
       throw conflict(`Username '${userData.username}' sudah digunakan.`);
@@ -754,12 +788,13 @@ class StorageManager {
       allowedMenus: userData.allowedMenus?.length ? userData.allowedMenus : ['dashboard'],
       status: userData.status || 'active',
       createdAt: new Date().toISOString(),
+      oltAccess: userData.oltAccess ?? null,
     };
 
     try {
       await this.sql((pool) =>
         pool.query(
-          'INSERT INTO users (id, username, name, role, passwordHash, allowedMenus, status, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          'INSERT INTO users (id, username, name, role, passwordHash, allowedMenus, status, createdAt, oltAccess) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
           [
             newUser.id,
             newUser.username,
@@ -769,6 +804,7 @@ class StorageManager {
             JSON.stringify(newUser.allowedMenus),
             newUser.status,
             newUser.createdAt,
+            newUser.oltAccess ? JSON.stringify(newUser.oltAccess) : null,
           ]
         )
       );
@@ -789,6 +825,7 @@ class StorageManager {
       allowedMenus?: string[];
       status?: 'active' | 'suspended';
       lastLogin?: string;
+      oltAccess?: OltAccess | null;
     }
   ): Promise<AdminUser> {
     const idx = this.db.users.findIndex((u) => u.id === id);
@@ -812,6 +849,8 @@ class StorageManager {
     if (patch.allowedMenus !== undefined) (fields.push('allowedMenus = ?'), values.push(JSON.stringify(patch.allowedMenus)));
     if (patch.status !== undefined) (fields.push('status = ?'), values.push(patch.status));
     if (patch.lastLogin !== undefined) (fields.push('lastLogin = ?'), values.push(patch.lastLogin));
+    if (patch.oltAccess !== undefined)
+      (fields.push('oltAccess = ?'), values.push(patch.oltAccess ? JSON.stringify(patch.oltAccess) : null));
     if (fields.length > 0) {
       values.push(id);
       await this.sql((pool) => pool.query(`UPDATE users SET ${fields.join(', ')} WHERE id = ?`, values));

@@ -1,0 +1,337 @@
+
+ZTE-AN-ZESR-MIB  DEFINITIONS ::= BEGIN
+IMPORTS
+    MODULE-IDENTITY     FROM SNMPv2-SMI
+    OBJECT-TYPE         FROM SNMPv2-SMI
+    Integer32           FROM SNMPv2-SMI
+    RowStatus           FROM SNMPv2-TC
+    NOTIFICATION-TYPE   FROM SNMPv2-SMI
+    VlanId              FROM ZTE-AN-TC-MIB
+    zxAnBridge          FROM ZTE-AN-SMI;
+
+    zxAnZesrMib  MODULE-IDENTITY
+        LAST-UPDATED  "201206261530Z"
+        ORGANIZATION  "ZTE Corporation"
+        CONTACT-INFO  "liuxing
+                      Mail: liu.xing10@zte.com.cn
+                      Tel : 021-68895679"
+        DESCRIPTION   "This MIB defines ZESR(ZTE Ethernet Switch Ring) function
+                      modules' management objects."
+        ::=  {  zxAnBridge 60  }
+
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1.ZESR Domain Table
+-- 2.ZESR Major Table
+
+-------------------------------------------------------------------------------
+    
+    zxAnZesrObjects            OBJECT IDENTIFIER ::= { zxAnZesrMib 2 }
+    
+-------------------------------------------------------------------------------
+-- 1.ZESR Domain Table
+-------------------------------------------------------------------------------
+
+    zxAnZesrDomainTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnZesrDomainEntry 
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table contains ZESR domain information."
+        ::= { zxAnZesrObjects 2 }  
+         
+    zxAnZesrDomainEntry   OBJECT-TYPE
+        SYNTAX      ZxAnZesrDomainEntry 
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnZesrDomainTable."
+        INDEX       { zxAnZesrCtrlVid }
+        ::= { zxAnZesrDomainTable 1 }
+
+    ZxAnZesrDomainEntry ::= SEQUENCE {
+        zxAnZesrCtrlVid                    VlanId,
+        zxAnZesrProtectMstpInstance        Integer32,
+        zxAnZesrDomainRowStatus            RowStatus
+        }
+     
+    zxAnZesrCtrlVid   OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The control VLAN ID of a ZESR domain."
+        ::= { zxAnZesrDomainEntry 1} 
+    
+    zxAnZesrProtectMstpInstance   OBJECT-TYPE
+        SYNTAX      Integer32(1..16)       
+        MAX-ACCESS  read-create        
+        STATUS      current
+        DESCRIPTION
+            "This object indicates the protected MSTP instance ID."
+        ::= { zxAnZesrDomainEntry 2}
+    
+    zxAnZesrDomainRowStatus   OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnZesrDomainEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnZesrDomainEntry 50 }    
+    
+-------------------------------------------------------------------------------
+-- 2.ZESR Major Table     
+------------------------------------------------------------------------------- 
+
+    zxAnZesrMajorTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnZesrMajorEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table includes the ZESR major ring information. "
+        ::= { zxAnZesrObjects 3 }
+ 
+    zxAnZesrMajorEntry      OBJECT-TYPE
+        SYNTAX      ZxAnZesrMajorEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnZesrMajorTable."
+        INDEX  { zxAnZesrCtrlVid }
+        ::= { zxAnZesrMajorTable 1 }
+
+    ZxAnZesrMajorEntry      ::= SEQUENCE { 
+        zxAnZesrMajorNodeType                    INTEGER,
+        zxAnZesrMajorPrimaryPort                 Integer32,
+        zxAnZesrMajorScndryPort                  Integer32,  
+        zxAnZesrMajorPreforwardTime              Integer32,
+        zxAnZesrMajorPreupTime                   Integer32,
+        zxAnZesrMajorStatus                      INTEGER,
+        zxAnZesrMajorPrimaryPortStatus           INTEGER,
+        zxAnZesrMajorScndryPortStatus            INTEGER,
+        zxAnZesrMajorSwitchTimes                 Integer32,        
+        zxAnZesrMajorPrimaryLinkHelloEn          INTEGER,
+        zxAnZesrMajorScndryLinkHelloEn           INTEGER,
+        zxAnZesrMajorPrimaryLinkStatus           INTEGER,
+        zxAnZesrMajorScndryLinkStatus            INTEGER,
+        zxAnZesrMajorPrimaryTcnSendingEn         INTEGER,
+        zxAnZesrMajorScndryTcnSendingEn          INTEGER,
+        zxAnZesrMajorRowStatus                   RowStatus
+        } 
+         
+    zxAnZesrMajorNodeType  OBJECT-TYPE
+        SYNTAX      INTEGER{
+            master(1),
+            transit(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Each EAPS domain has a single designated 'master node'. All other
+             nodes on that ring are referred to as 'transit nodes'."
+        ::= { zxAnZesrMajorEntry 1 }
+    
+    zxAnZesrMajorPrimaryPort  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Each node on the ring will have 2 ports connected to the ring.
+             One port of the node is designated as the 'Primary port' to the 
+             ring, while the other port is designated as the 'secondary port'."
+        ::= { zxAnZesrMajorEntry 2 }
+        
+    zxAnZesrMajorScndryPort  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This object indicates the 'secondary port' of this node."
+        ::= { zxAnZesrMajorEntry 3 }
+                    
+    zxAnZesrMajorPreforwardTime  OBJECT-TYPE
+        SYNTAX      Integer32(20..600)
+        UNITS       "seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "During the time between the transit node detecting that its link 
+             is restored and the master node detecting that the ring is 
+             restored, the slave port of the master node is still open 
+             -- creating the possibility of a temporary loop in the topology.  
+             To prevent this, the transit node will place all the protected 
+             VLANs transiting the newly restored port into a temporary blocked 
+             state, remember which port has been temporarily blocked, and 
+             transition into the 'pre-forwarding' state.  
+             When the transit node in the 'pre-forwarding' state receives a 
+             control frame instructing it to flush its bridging table, it will 
+             flush the bridging table, unblock the previously blocked 
+             protected VLANs on the newly restored port, and transition to 
+             the 'normal' state."
+        DEFVAL  { 20 }
+        ::= { zxAnZesrMajorEntry 4 }
+
+    zxAnZesrMajorPreupTime  OBJECT-TYPE
+        SYNTAX      Integer32(0..500)
+        UNITS       "seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The pre-up time of a major.           
+             Value 0 means the pre-up time has not been configured."
+        DEFVAL  { 2 }
+        ::= { zxAnZesrMajorEntry 5 }         
+  
+    zxAnZesrMajorStatus  OBJECT-TYPE
+        SYNTAX      INTEGER{
+            unknown(1),
+            init(2),
+            up(3),
+            down(4),
+            preup(5)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The status of a major domain."
+        ::= { zxAnZesrMajorEntry 6 }         
+    
+    zxAnZesrMajorPrimaryPortStatus  OBJECT-TYPE
+        SYNTAX      INTEGER{
+            unknown(1),
+            block(2),
+            preforward(3),
+            forward(4)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The status of primary port in the major domain."
+        ::= { zxAnZesrMajorEntry 7 }
+     
+    zxAnZesrMajorScndryPortStatus  OBJECT-TYPE
+       SYNTAX       INTEGER{
+            unknown(1),
+            block(2),
+            preforward(3),
+            forward(4)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The status of secondary port in the major domain."
+        ::= { zxAnZesrMajorEntry 8 }   
+    
+    zxAnZesrMajorSwitchTimes  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The switch times of a major domain."
+        ::= { zxAnZesrMajorEntry 9 }
+    
+    zxAnZesrMajorPrimaryLinkHelloEn  OBJECT-TYPE
+        SYNTAX      INTEGER{                                        
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable to detect the link-hello message of a primary
+             port."
+        DEFVAL  { disabled }
+        ::= { zxAnZesrMajorEntry 10 } 
+    
+    zxAnZesrMajorScndryLinkHelloEn  OBJECT-TYPE
+        SYNTAX      INTEGER{
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable to detect the link-hello message of a secondary
+             port."
+        DEFVAL  { disabled }
+        ::= { zxAnZesrMajorEntry 11 }
+     
+    zxAnZesrMajorPrimaryLinkStatus  OBJECT-TYPE
+        SYNTAX      INTEGER{                                        
+            up(1),
+            down(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The status of primary port link in the major domain."
+        ::= { zxAnZesrMajorEntry 12 } 
+    
+    zxAnZesrMajorScndryLinkStatus  OBJECT-TYPE
+        SYNTAX      INTEGER{                                        
+            up(1),
+            down(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The status of secondary port link in the major domain."
+        ::= { zxAnZesrMajorEntry 13 } 
+    
+    zxAnZesrMajorPrimaryTcnSendingEn  OBJECT-TYPE
+        SYNTAX      INTEGER{                                        
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable to send the TCN message on the primary port."
+        DEFVAL  { disabled }
+        ::= { zxAnZesrMajorEntry 14 } 
+    
+    zxAnZesrMajorScndryTcnSendingEn  OBJECT-TYPE
+        SYNTAX      INTEGER{                                        
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable to send the TCN message on the secondary port."
+        DEFVAL  { disabled }
+        ::= { zxAnZesrMajorEntry 15 } 
+        
+    zxAnZesrMajorRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnZesrMajorEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+    ::= { zxAnZesrMajorEntry 50 }
+
+END

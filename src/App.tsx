@@ -14,12 +14,16 @@ const QueuesView = lazy(() => import('./views/QueuesView.tsx').then((m) => ({ de
 const PoolsView = lazy(() => import('./views/PoolsView.tsx').then((m) => ({ default: m.PoolsView })));
 const AuditLogView = lazy(() => import('./views/AuditLogView.tsx').then((m) => ({ default: m.AuditLogView })));
 const OltView = lazy(() => import('./views/olt/OltView.tsx').then((m) => ({ default: m.OltView })));
+const OltMonitorView = lazy(() =>
+  import('./views/olt/OltMonitorView.tsx').then((m) => ({ default: m.OltMonitorView }))
+);
 const DatabaseView = lazy(() => import('./views/DatabaseView.tsx').then((m) => ({ default: m.DatabaseView })));
 const UsersView = lazy(() => import('./views/UsersView.tsx').then((m) => ({ default: m.UsersView })));
 import { LoginView } from './views/LoginView.tsx';
 import { ErrorBoundary } from './components/common/ErrorBoundary.tsx';
 import { PasswordWarningBanner } from './components/layout/PasswordWarningBanner.tsx';
 import { DbStatusBanner } from './components/layout/DbStatusBanner.tsx';
+import { OltMonitorSection, isOltMonitorSection } from './views/olt/monitorTypes.ts';
 import { Loader2 } from 'lucide-react';
 
 const MainLayout: React.FC = () => {
@@ -34,6 +38,23 @@ const MainLayout: React.FC = () => {
     if (!user) setOltKeptAlive(false);
     else if (currentTab === 'olt') setOltKeptAlive(true);
   }, [user, currentTab]);
+
+  // Sub-menu Monitoring OLT (Daftar OLT / ONU / Belum Teregister / Port / Info / Kejadian).
+  const [oltMonSection, setOltMonSection] = useState<OltMonitorSection>(() => {
+    try {
+      const v = localStorage.getItem('pppoe_olt_monitor_section');
+      return isOltMonitorSection(v) ? v : 'home';
+    } catch {
+      return 'home';
+    }
+  });
+  React.useEffect(() => {
+    try {
+      localStorage.setItem('pppoe_olt_monitor_section', oltMonSection);
+    } catch {
+      /* abaikan */
+    }
+  }, [oltMonSection]);
 
   const handleSelectTab = (tab: NavTab) => {
     if (tab !== currentTab) {
@@ -104,6 +125,11 @@ const MainLayout: React.FC = () => {
           <Sidebar
             currentTab={currentTab}
             onSelectTab={handleSelectTab}
+            subTab={{ olt_monitor: oltMonSection }}
+            onSelectSub={(tab, sub) => {
+              if (tab === 'olt_monitor' && isOltMonitorSection(sub)) setOltMonSection(sub);
+              handleSelectTab(tab);
+            }}
             mobileOpen={mobileMenuOpen}
             onCloseMobile={() => setMobileMenuOpen(false)}
           />
@@ -130,6 +156,11 @@ const MainLayout: React.FC = () => {
               {currentTab === 'pools' && canView('pools') && <PoolsView />}
               {currentTab === 'audit' && canView('audit') && <AuditLogView />}
               {currentTab === 'users' && canView('users') && <UsersView />}
+              {currentTab === 'olt_monitor' && canView('olt_monitor') && <OltMonitorView
+                  section={oltMonSection}
+                  onSectionChange={setOltMonSection}
+                  onOpenActivation={canView('olt') ? () => handleSelectTab('olt') : undefined}
+                />}
               {currentTab === 'database' && user.role === 'superadmin' && <DatabaseView />}
               </Suspense>
             </ErrorBoundary>

@@ -1,0 +1,464 @@
+
+ZTE-AN-ERPS-MIB  DEFINITIONS ::= BEGIN
+
+IMPORTS
+    MODULE-IDENTITY     FROM SNMPv2-SMI
+    OBJECT-TYPE         FROM SNMPv2-SMI
+    Integer32           FROM SNMPv2-SMI
+    RowStatus           FROM SNMPv2-TC
+    NOTIFICATION-TYPE   FROM SNMPv2-SMI
+    VlanId              FROM ZTE-AN-TC-MIB
+    zxAnBridge          FROM ZTE-AN-SMI;
+
+    zxAnErpsMib  MODULE-IDENTITY
+        LAST-UPDATED  "201206261530Z"
+        ORGANIZATION  "ZTE Corporation"
+        CONTACT-INFO  "liuxing
+                      Mail: liu.xing10@zte.com.cn
+                      Tel : 021-68895679"
+        DESCRIPTION   "This MIB defines ERPS(Ethernet Ring Protection Switching)
+                      function modules' management objects."
+        REVISION      "201206261530Z"
+        DESCRIPTION
+            "Initial version of this MIB module."
+        ::= { zxAnBridge 90 }
+
+    zxAnErpsGlobalObjects       OBJECT IDENTIFIER ::= { zxAnErpsMib 1 }
+    zxAnErpsObjects             OBJECT IDENTIFIER ::= { zxAnErpsMib 2 }
+    zxAnErpsNotifications       OBJECT IDENTIFIER ::= { zxAnErpsMib 3 }
+
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1.ERPS Global Objects
+-- 2.ERPS Objects
+-- 2.1 ERPS Instance Objects
+-- 2.2 ERPS Port Objects
+---3.ERPS Notification Objects
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 1.ERPS Global Objects
+--------------------------------------------------------------------------------
+
+    zxAnErpsGlobalEnable   OBJECT-TYPE
+        SYNTAX     INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS read-write
+        STATUS     current
+        DESCRIPTION
+            "Enable/disable ERPS."
+        DEFVAL { disabled }
+        ::=  { zxAnErpsGlobalObjects  1 }
+
+--------------------------------------------------------------------------------
+-- 2.ERPS Objects
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 2.1 ERPS Instance Objects
+--------------------------------------------------------------------------------
+
+    zxAnErpsInstanceObjects  OBJECT IDENTIFIER ::= { zxAnErpsObjects 1 }
+
+    zxAnErpsInstanceTable   OBJECT-TYPE
+        SYNTAX     SEQUENCE OF ZxAnErpsInstanceEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "This table contains ERPS instance information."
+        ::= { zxAnErpsInstanceObjects 2 }
+
+    zxAnErpsInstanceEntry   OBJECT-TYPE
+        SYNTAX      ZxAnErpsInstanceEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnErpsInstanceTable."
+        INDEX  { zxAnErpsInstanceId }
+        ::= { zxAnErpsInstanceTable 1 }
+
+    ZxAnErpsInstanceEntry ::= SEQUENCE {
+        zxAnErpsInstanceId                    Integer32,
+        zxAnErpsInstanceProtocolStatus        INTEGER,
+        zxAnErpsInstanceRingId                Integer32,
+        zxAnErpsInstanceMel                   Integer32,
+        zxAnErpsInstancePri                   Integer32,
+        zxAnErpsInstanceTrafficChannel        Integer32,
+        zxAnErpsInstanceRapsChannel           Integer32,
+        zxAnErpsInstanceWtrTime               Integer32,
+        zxAnErpsInstanceGuardTime             Integer32,
+        zxAnErpsInstanceSwitchMode            INTEGER,
+        zxAnErpsInstanceSwitchTimes           Integer32,
+        zxAnErpsInstanceWtbTime               Integer32,
+        zxAnErpsInstanceClear                 INTEGER,
+        zxAnErpsInstanceRowStatus             RowStatus
+        }
+
+    zxAnErpsInstanceId   OBJECT-TYPE
+        SYNTAX      Integer32(1..8)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The instance ID of an ERPS domain."
+        ::= { zxAnErpsInstanceEntry 1 }
+
+    zxAnErpsInstanceProtocolStatus  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            init(1),
+            idle(2),
+            protection(3),
+            manualSwitch(4),
+            forcedSwitch(5),
+            pending(6)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The protocol state of an ERPS instance."
+        ::= { zxAnErpsInstanceEntry 2 }
+
+    zxAnErpsInstanceRingId   OBJECT-TYPE
+        SYNTAX      Integer32(0..239)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The ring ID of an ERPS instance.
+             Value 0 means ring ID is not configured."
+        DEFVAL  { 0 }
+        ::= { zxAnErpsInstanceEntry 3 }
+
+    zxAnErpsInstanceMel   OBJECT-TYPE
+        SYNTAX      Integer32(0..7)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The maintenance entity group level(MEL) of an ERPS instance."
+        DEFVAL  { 7 }
+        ::= { zxAnErpsInstanceEntry 4 }
+
+    zxAnErpsInstancePri   OBJECT-TYPE
+        SYNTAX      Integer32(0..7)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The priority of an ERPS packet."
+        DEFVAL  { 7 }
+        ::= { zxAnErpsInstanceEntry 5 }
+
+    zxAnErpsInstanceTrafficChannel   OBJECT-TYPE
+        SYNTAX      Integer32(0..32|255)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The protected MSTP instance ID of an ERPS instance.
+             Value 255 means protected MSTP instance ID is not configured.
+             The maximum protected MSTP instance ID is 31 for C600 series."
+        DEFVAL  { 255 }
+        ::= { zxAnErpsInstanceEntry 6 }
+
+    zxAnErpsInstanceRapsChannel   OBJECT-TYPE
+        SYNTAX      Integer32(0..4094)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The ring automatic protection switching(R-APS) VLAN ID of an ERPS
+             instance.
+             Value 0 means R-APS VLAN ID is not configured."
+        DEFVAL  { 0 }
+        ::= { zxAnErpsInstanceEntry 7 }
+
+    zxAnErpsInstanceWtrTime   OBJECT-TYPE
+        SYNTAX      Integer32(1..12)
+        UNITS       "Minutes"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The wait to restore(WTR) time of an ERPS instance."
+        DEFVAL  { 5 }
+        ::= { zxAnErpsInstanceEntry 8 }
+
+    zxAnErpsInstanceGuardTime   OBJECT-TYPE
+        SYNTAX      Integer32(10..2000)
+        UNITS       "Milliseconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The guard time of an ERPS instance."
+        DEFVAL  { 500 }
+        ::= { zxAnErpsInstanceEntry 9 }
+
+    zxAnErpsInstanceSwitchMode  OBJECT-TYPE
+        SYNTAX       INTEGER {
+            revertive(1),
+            nonRevertive(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The switching mode of an ERPS instance."
+        DEFVAL  { revertive }
+        ::= { zxAnErpsInstanceEntry 10 }
+
+    zxAnErpsInstanceSwitchTimes   OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The switching times of an ERPS instance."
+        ::= { zxAnErpsInstanceEntry 11}
+    zxAnErpsInstanceWtbTime   OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The wait to block(WTB) time of an ERPS instance."
+        ::= { zxAnErpsInstanceEntry 12 }
+    zxAnErpsInstanceClear   OBJECT-TYPE
+        SYNTAX      INTEGER {
+            clear(1)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Clear the ERPS instance manually.
+             clear(1) - start the ERPS instance clear process.
+             When get this variable, always return 1."
+        ::= { zxAnErpsInstanceEntry 13 }
+
+    zxAnErpsInstanceRowStatus   OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to
+            createAndGo(4), and must comply with the multi-variables binding
+            rule described in zxAnErpsInstanceEntry.
+
+            To delete a row in this table, a manager must set this object to
+            destroy(6).
+
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnErpsInstanceEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.2 ERPS Port Objects
+--------------------------------------------------------------------------------
+
+    zxAnErpsPortObjects  OBJECT IDENTIFIER ::= { zxAnErpsObjects 2 }
+
+    zxAnErpsPortTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnErpsPortEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table contains ERPS port information."
+        ::= { zxAnErpsPortObjects 2 }
+
+    zxAnErpsPortEntry   OBJECT-TYPE
+        SYNTAX      ZxAnErpsPortEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnErpsInstanceTable."
+        INDEX  {
+            zxAnErpsInstanceId,
+            zxAnErpsPortRingPort
+        }
+        ::= { zxAnErpsPortTable 1 }
+
+    ZxAnErpsPortEntry ::= SEQUENCE {
+        zxAnErpsPortRingPort                  INTEGER,
+        zxAnErpsPortIfIndex                   Integer32,
+        zxAnErpsPortRole                      INTEGER,
+        zxAnErpsPortStpStatus                 INTEGER,
+        zxAnErpsPortSwitchAction              INTEGER,
+        zxAnErpsPortMonitorMd                 Integer32,
+        zxAnErpsPortMonitorMa                 Integer32,
+        zxAnErpsPortMonitorLmep               Integer32,
+        zxAnErpsPortMonitorRmep               Integer32,
+        zxAnErpsPortTcnSendingEnable          INTEGER,
+        zxAnErpsPortRowStatus                 RowStatus
+        }
+
+    zxAnErpsPortRingPort  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            port0(1),
+            port1(2)
+        }
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The ring port of an ERPS instance."
+        ::= { zxAnErpsPortEntry 1 }
+
+    zxAnErpsPortIfIndex   OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The port index of an ERPS port."
+        ::= { zxAnErpsPortEntry 2 }
+
+    zxAnErpsPortRole  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            common(1),
+            owner(2),
+            neighbor(3),
+            nextNeighbor(4)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The role of an ERPS port. C600 series does not support the
+             nextNeighbor."
+        DEFVAL { common }
+        ::= { zxAnErpsPortEntry 3 }
+
+    zxAnErpsPortStpStatus  OBJECT-TYPE
+        SYNTAX       INTEGER {
+            blocked(1),
+            forwarding(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The STP status of an ERPS port."
+        ::= { zxAnErpsPortEntry 4 }
+
+    zxAnErpsPortSwitchAction  OBJECT-TYPE
+        SYNTAX       INTEGER {
+            manualSwitch(1),
+            forcedSwitch(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The switching action of a ERPS instance.
+             When get this variable, always return 1."
+        ::= { zxAnErpsPortEntry 5 }
+
+    zxAnErpsPortMonitorMd   OBJECT-TYPE
+        SYNTAX      Integer32(0..32)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The MD of a CFM session.
+             Value 0 means MD is not configured.
+
+             The maximum MD ID is 32 for C600 series.
+             The maximum MD ID is 16 for others."
+        DEFVAL { 0 }
+        ::= { zxAnErpsPortEntry 6 }
+
+    zxAnErpsPortMonitorMa   OBJECT-TYPE
+        SYNTAX      Integer32(0..512)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The MA of a CFM session.
+             Value 0 means MA is not configured.
+
+             The maximum MA ID is 512 for C600 series.
+             The maximum MA ID is 32 for others."
+        DEFVAL { 0 }
+        ::= { zxAnErpsPortEntry 7 }
+
+    zxAnErpsPortMonitorLmep   OBJECT-TYPE
+        SYNTAX      Integer32(0..8191)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The local MEP ID of a CFM session.
+             Value 0 means local MEP ID is not configured."
+        DEFVAL { 0 }
+        ::= { zxAnErpsPortEntry 8 }
+
+    zxAnErpsPortMonitorRmep   OBJECT-TYPE
+        SYNTAX      Integer32(0..8191)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The remote MEP ID of a CFM session.
+             Value 0 means remote MEP ID is not configured."
+        DEFVAL { 0 }
+        ::= { zxAnErpsPortEntry 9 }
+
+    zxAnErpsPortTcnSendingEnable   OBJECT-TYPE
+        SYNTAX       INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable to send TCN(Topology Change Notification)."
+        DEFVAL { disabled }
+         ::= { zxAnErpsPortEntry 10 }
+    zxAnErpsPortRowStatus   OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to
+            createAndGo(4), and must comply with the multi-variables binding
+            rule described in ZxAnErpsPortEntry.
+
+            To delete a row in this table, a manager must set this object to
+            destroy(6).
+
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnErpsPortEntry 50 }
+
+--------------------------------------------------------------------------------
+---3.ERPS Notification Objects
+--------------------------------------------------------------------------------
+
+    zxAnErpsInstanceTraps     OBJECT IDENTIFIER ::= { zxAnErpsNotifications 1 }
+
+    zxAnErpsInstanceStatusChanged   NOTIFICATION-TYPE
+        OBJECTS
+        {
+            zxAnErpsInstanceProtocolStatus
+        }
+        STATUS      current
+        DESCRIPTION
+            "This notification will be sent when the ERPS instance status has
+             been changed."
+       ::= { zxAnErpsInstanceTraps 1 }
+
+    zxAnErpsInstanceRapsLostAlm   NOTIFICATION-TYPE
+        OBJECTS
+        {
+            zxAnErpsInstanceProtocolStatus
+        }
+        STATUS      current
+        DESCRIPTION
+            "This notification will be sent when the ERPS instance cannot
+             receive R-APS packets."
+       ::= { zxAnErpsInstanceTraps 2 }
+
+    zxAnErpsInstanceRapsLostClr   NOTIFICATION-TYPE
+        OBJECTS
+        {
+            zxAnErpsInstanceProtocolStatus
+        }
+        STATUS      current
+        DESCRIPTION
+            "This notification will be sent when zxAnErpsInstanceRapsLostAlm has
+             been cleared"
+       ::= { zxAnErpsInstanceTraps 3 }
+
+END

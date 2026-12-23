@@ -1,0 +1,710 @@
+ZTE-AN-ACCESS-CTRL-RADIUS-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE, Integer32, IpAddress
+                                                    FROM SNMPv2-SMI
+        RowStatus,DisplayString,
+        TEXTUAL-CONVENTION                          FROM SNMPv2-TC
+        InetAddress,InetAddressType                 FROM INET-ADDRESS-MIB
+        zxAnSystem                                  FROM ZTE-AN-SMI;
+
+    zxAnAccessCtrlRadiusMib MODULE-IDENTITY
+        LAST-UPDATED    "201211071000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "ZTE shanghai software development dept.III 
+                         Zhang Jianjun  021-68897226 "
+        DESCRIPTION     "This MIB defines managed objects of zte RADIUS 
+                         management."
+        REVISION        "201211071000Z"    -- November 07, 2012 at 10:00 GMT
+        DESCRIPTION     "Initial version of this MIB module."
+        ::= { zxAnSystem 71 }
+     
+    zxAnRadiusGlobalObjects          
+                             OBJECT IDENTIFIER ::= { zxAnAccessCtrlRadiusMib 1 }
+    zxAnRadiusAuthenticationObjects  
+                             OBJECT IDENTIFIER ::= { zxAnAccessCtrlRadiusMib 2 }
+    zxAnRadiusAccountingObjects      
+                             OBJECT IDENTIFIER ::= { zxAnAccessCtrlRadiusMib 3 }
+  
+-----------------------------------------------------------------------------
+-- Following objects are defined.
+-- 1.  RADIUS Global Objects
+-- 2.  RADIUS Authentication Objects
+-- 2.1 RADIUS Authentication Global Objects
+-- 2.2 RADIUS Authentication Group
+-- 2.3 RADIUS Authentication Server Group
+-- 3.  RADIUS Accounting Objects
+-- 3.1 RADIUS Accounting Global Objects
+-- 3.2 RADIUS Accounting Group
+-- 3.3 RADIUS Accounting Server Group
+-----------------------------------------------------------------------------  
+
+-----------------------------------------------------------------------------
+-- 1.  RADIUS Global Objects 
+-----------------------------------------------------------------------------
+     
+    zxAnRadiusVendorId OBJECT-TYPE 
+        SYNTAX      Integer32(0..65535)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "RADIUS vendor ID. 
+             Value 3902 means to support ZTE extended attribute.
+             Value 311 means to support Microsoft extended attribute."
+        DEFVAL { 3902 }
+        ::= { zxAnRadiusGlobalObjects 1 }   
+       
+    zxAnRadiusServerPortCheckEnable OBJECT-TYPE 
+        SYNTAX      INTEGER  
+        { 
+            enabled(1), 
+            disabled(2) 
+        } 
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION      
+            "Enable or disable to check RADIUS server port."
+        DEFVAL { enabled }
+       ::= { zxAnRadiusGlobalObjects 2 }
+
+-----------------------------------------------------------------------------
+-- 2.  RADIUS Authentication Objects
+-----------------------------------------------------------------------------
+
+-----------------------------------------------------------------------------
+-- 2.1 RADIUS Authentication Global Objects
+-----------------------------------------------------------------------------
+
+-----------------------------------------------------------------------------
+-- 2.2 RADIUS Authentication Group
+-----------------------------------------------------------------------------
+
+    zxAnRadiusAuthenGroup  OBJECT IDENTIFIER 
+                           ::= { zxAnRadiusAuthenticationObjects 2 }
+
+    zxAnRadiusAuthenGroupTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnRadiusAuthenGroupEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "Radius authentication group table."
+        ::= { zxAnRadiusAuthenGroup 2 }
+
+    zxAnRadiusAuthenGroupEntry  OBJECT-TYPE
+        SYNTAX      ZxAnRadiusAuthenGroupEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Radius authentication group table entry."
+        INDEX  
+        { 
+            zxAnRadiusAuthenGrpId 
+        }
+        ::= { zxAnRadiusAuthenGroupTable 1 }
+        
+    ZxAnRadiusAuthenGroupEntry ::= SEQUENCE {
+        zxAnRadiusAuthenGrpId                  Integer32,
+        zxAnRadiusAuthenGrpAlgorithm           INTEGER,
+        zxAnRadiusAuthenGrpDeadTime            Integer32,
+        zxAnRadiusAuthenGrpRetries             Integer32,
+        zxAnRadiusAuthenGrpTimeout             Integer32,
+        zxAnRadiusAuthenGrpAlias               DisplayString,
+        zxAnRadiusAuthenGrpClassAsCarEn        INTEGER,
+        zxAnRadiusAuthenGrpVendorEn            INTEGER,
+        zxAnRadiusAuthenGrpUsrNameFormat       INTEGER,
+        zxAnRadiusAuthenGrpNasIpType           InetAddressType,
+        zxAnRadiusAuthenGrpNasIpAddr           InetAddress,
+        zxAnRadiusAuthenGrpRowStatus           RowStatus
+        }
+    
+    zxAnRadiusAuthenGrpId   OBJECT-TYPE
+        SYNTAX      Integer32(1..10)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The RADIUS authentication group ID."
+        ::= { zxAnRadiusAuthenGroupEntry 1 }
+        
+    zxAnRadiusAuthenGrpAlgorithm  OBJECT-TYPE
+        SYNTAX      INTEGER  
+        { 
+            masterBackup(1), 
+            roundRobin(2) 
+        } 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The RADIUS authentication server group algorithm.
+             masterBackup(1): Use the first RADIUS server as master server and 
+                              others as backup server.
+             roundRobin(2): Query RADIUS servers in the group with round-robin 
+                            scheduling."
+        DEFVAL { masterBackup }
+        ::= { zxAnRadiusAuthenGroupEntry 2 }
+        
+    zxAnRadiusAuthenGrpDeadTime  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        UNITS       "minutes" 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Indicates the length of time in minutes that the system will mark 
+             the server dead when a RADIUS server does not respond to an 
+             authentication request. During the interval of the dead time, any 
+             authentication request that comes up would not be sent to that 
+             RADIUS server that was marked as dead. 
+             Value 0 means that the RADIUS servers will not be marked dead if 
+             they do not respond."
+        DEFVAL { 5 }
+        ::= { zxAnRadiusAuthenGroupEntry 3 }
+        
+    zxAnRadiusAuthenGrpRetries  OBJECT-TYPE
+        SYNTAX      Integer32(1..255)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The additional number of times the RADIUS server should be tried 
+             by the RADIUS client before giving up on the server."
+        DEFVAL { 3 }
+        ::= { zxAnRadiusAuthenGroupEntry 4 }
+        
+    zxAnRadiusAuthenGrpTimeout  OBJECT-TYPE
+        SYNTAX      Integer32(1..255)
+        UNITS       "seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The RADIUS server time-out in seconds."
+        DEFVAL { 3 }
+        ::= { zxAnRadiusAuthenGroupEntry 5 }
+        
+    zxAnRadiusAuthenGrpAlias  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The alias of RADIUS authentication group."
+        ::= { zxAnRadiusAuthenGroupEntry 6 }
+        
+    zxAnRadiusAuthenGrpClassAsCarEn OBJECT-TYPE
+        SYNTAX      INTEGER  
+        { 
+            enabled(1), 
+            disabled(2) 
+        } 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable or disable class-as-car."
+        DEFVAL { disabled }
+        ::= { zxAnRadiusAuthenGroupEntry 7 }
+        
+        
+    zxAnRadiusAuthenGrpVendorEn OBJECT-TYPE
+        SYNTAX      INTEGER
+        { 
+            enabled(1), 
+            disabled(2) 
+        } 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable or disable vendor self-definition attribution for RADIUS 
+             group."
+        DEFVAL { enabled }
+        ::= { zxAnRadiusAuthenGroupEntry 8 }
+        
+    zxAnRadiusAuthenGrpUsrNameFormat OBJECT-TYPE
+        SYNTAX      INTEGER  
+        { 
+            withDomain(1), 
+            withoutDomain(2) 
+        } 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "RADIUS server user name format.
+             withDomain(1) - The format is username@domain.
+             withoutDomain(2) - The format is username."
+        DEFVAL { withoutDomain }
+        ::= { zxAnRadiusAuthenGroupEntry 9 }
+        
+    zxAnRadiusAuthenGroupNasIpType OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The RADIUS authentication group NAS IP address type."
+        ::= { zxAnRadiusAuthenGroupEntry 10 }
+        
+    zxAnRadiusAuthenGroupNasIpAddr OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The RADIUS authentication group NAS IP address."
+        ::= { zxAnRadiusAuthenGroupEntry 11 }
+
+    zxAnRadiusAuthenGroupRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnRadiusAuthenGroupEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnRadiusAuthenGroupEntry 50 }     
+            
+-----------------------------------------------------------------------------
+-- 2.3 RADIUS Authentication Server Group
+-----------------------------------------------------------------------------
+
+    zxAnRadiusAuthenSvrGroupTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnRadiusAuthenSvrGroupEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "RADIUS authentication server group table."
+        ::= { zxAnRadiusAuthenGroup 3 }
+
+    zxAnRadiusAuthenSvrGroupEntry  OBJECT-TYPE
+        SYNTAX      ZxAnRadiusAuthenSvrGroupEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "RADIUS authentication server group table entry."
+        INDEX  
+        { 
+            zxAnRadiusAuthenGrpId, 
+            zxAnRadiusAuthenSvrGrpSvrId
+        }
+        ::= { zxAnRadiusAuthenSvrGroupTable 1 }
+        
+    ZxAnRadiusAuthenSvrGroupEntry ::= SEQUENCE {
+        zxAnRadiusAuthenSvrGrpSvrId              Integer32,
+        zxAnRadiusAuthenSvrGrpSvrIpType          InetAddressType,
+        zxAnRadiusAuthenSvrGrpSvrIpAddr          InetAddress,        
+        zxAnRadiusAuthenSvrGrpSvrPort            Integer32,
+        zxAnRadiusAuthenSvrGrpSvrKey             DisplayString,
+        zxAnRadiusAuthenSvrGrpSvrMaster          INTEGER,
+        zxAnRadiusAuthenSvrGrpRowStatus          RowStatus
+        }
+        
+    zxAnRadiusAuthenSvrGrpSvrId  OBJECT-TYPE
+        SYNTAX      Integer32(1..16)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The RADIUS authentication server index."
+        ::= { zxAnRadiusAuthenSvrGroupEntry 1 }
+        
+    zxAnRadiusAuthenSvrGrpSvrIpType  OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The RADIUS authentication server IP address type."
+        ::= { zxAnRadiusAuthenSvrGroupEntry 2 }
+        
+    zxAnRadiusAuthenSvrGrpSvrIpAddr   OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The RADIUS authentication server IP address."
+        ::= { zxAnRadiusAuthenSvrGroupEntry 3 }
+
+    zxAnRadiusAuthenSvrGrpSvrPort  OBJECT-TYPE
+        SYNTAX      Integer32(1025..65535)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This is the destination port number to which RADIUS authentication 
+             messages should be sent."
+        DEFVAL { 1812 }
+        ::= { zxAnRadiusAuthenSvrGroupEntry 4 }
+        
+    zxAnRadiusAuthenSvrGrpSvrKey  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The key used in encrypting the packets passed between the RADIUS 
+             server and the client. This key must match the one configured on 
+             the server.
+ 
+             A zero-length string is always returned when this object is read."
+        ::= { zxAnRadiusAuthenSvrGroupEntry 5 }
+        
+    zxAnRadiusAuthenSvrGrpSvrMaster  OBJECT-TYPE
+        SYNTAX      INTEGER  
+        { 
+            enabled(1), 
+            disabled(2) 
+        } 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable or disable a server as the RADIUS authentication group's 
+             master server.Each radius group have one master server."
+        DEFVAL { disabled }
+        ::= { zxAnRadiusAuthenSvrGroupEntry 6 }
+        
+    zxAnRadiusAuthenSvrGrpRowStatus   OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnRadiusAuthenSvrGroupEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnRadiusAuthenSvrGroupEntry 50 }  
+
+-----------------------------------------------------------------------------
+-- 3.  RADIUS Accounting Objects
+-----------------------------------------------------------------------------
+
+-----------------------------------------------------------------------------
+-- 3.1 RADIUS Accounting Global Objects
+-----------------------------------------------------------------------------
+
+-----------------------------------------------------------------------------
+-- 3.2 RADIUS Accounting Group
+-----------------------------------------------------------------------------
+
+    zxAnRadiusAccountGroup  OBJECT IDENTIFIER 
+                            ::= { zxAnRadiusAccountingObjects 2 }
+
+    zxAnRadiusAccountGroupTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnRadiusAccountGroupEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "RADIUS accounting group table."
+        ::= { zxAnRadiusAccountGroup 2 }
+
+    zxAnRadiusAccountGroupEntry  OBJECT-TYPE
+        SYNTAX      ZxAnRadiusAccountGroupEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "RADIUS accounting group table entry."
+        INDEX  
+        { 
+            zxAnRadiusAcctGrpId 
+        }
+        ::= { zxAnRadiusAccountGroupTable 1 }
+        
+    ZxAnRadiusAccountGroupEntry ::= SEQUENCE {
+        zxAnRadiusAcctGrpId                    Integer32,
+        zxAnRadiusAcctGrpAlgorithm             INTEGER,
+        zxAnRadiusAcctGrpDeadTime              Integer32,
+        zxAnRadiusAcctGrpBufferEn              INTEGER,
+        zxAnRadiusAcctGrpRetries               Integer32,
+        zxAnRadiusAcctGrpTimeout               Integer32,
+        zxAnRadiusAcctGrpAlias                 DisplayString,
+        zxAnRadiusAcctGrpVendorEn              INTEGER,
+        zxAnRadiusAcctGrpUsrNameFormat         INTEGER,
+        zxAnRadiusAcctGrpNasIpType             InetAddressType,
+        zxAnRadiusAcctGrpNasIpAddr             InetAddress,
+        zxAnRadiusAcctGrpLocalBufferEn         INTEGER,
+        zxAnRadiusAcctGrpRowStatus             RowStatus
+        }
+    
+    zxAnRadiusAcctGrpId  OBJECT-TYPE
+        SYNTAX      Integer32(1..10)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The RADIUS accounting group ID."
+        ::= { zxAnRadiusAccountGroupEntry 1 }
+        
+    zxAnRadiusAcctGrpAlgorithm  OBJECT-TYPE
+        SYNTAX      INTEGER  
+        { 
+            masterBackup(1), 
+            roundRobin(2) 
+        } 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The RADIUS authentication server group algorithm.
+             masterBackup(1): Use the first RADIUS server as master server and 
+                              others as backup server.
+             roundRobin(2): Query RADIUS servers in the group with round-robin 
+                            scheduling."
+        DEFVAL { masterBackup }
+        ::= { zxAnRadiusAccountGroupEntry 2 }
+        
+    zxAnRadiusAcctGrpDeadTime  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        UNITS       "minutes"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Indicates the length of time in minutes that the system will mark 
+             the server dead when a RADIUS server does not respond to an 
+             authentication request. During the interval of the dead time, any 
+             authentication request that comes up would not be sent to that 
+             RADIUS server that was marked as dead. 
+             Value 0 means that the RADIUS servers will not be marked dead if 
+             they do not respond."
+        DEFVAL { 5 }
+        ::= { zxAnRadiusAccountGroupEntry 3 }
+        
+    zxAnRadiusAcctGrpBufferEn  OBJECT-TYPE
+        SYNTAX      INTEGER  
+        { 
+            enabled(1), 
+            disabled(2) 
+        }  
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable or disable RADIUS accounting buffer."
+        DEFVAL { disabled }
+        ::= { zxAnRadiusAccountGroupEntry 4 }
+        
+    zxAnRadiusAcctGrpRetries  OBJECT-TYPE
+        SYNTAX      Integer32(1..255)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The additional number of times the RADIUS server should be tried by
+             the RADIUS client before giving up on the server."
+        DEFVAL { 3 }
+        ::= { zxAnRadiusAccountGroupEntry 5 }
+        
+    zxAnRadiusAcctGrpTimeout  OBJECT-TYPE
+        SYNTAX      Integer32(1..255)
+        UNITS       "seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The RADIUS server time-out in seconds."
+        DEFVAL { 3 }
+        ::= { zxAnRadiusAccountGroupEntry 6 }
+        
+    zxAnRadiusAcctGrpAlias      OBJECT-TYPE  
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The alias of RADIUS accounting group."
+        ::= { zxAnRadiusAccountGroupEntry 7 }
+         
+    zxAnRadiusAcctGrpVendorEnable  OBJECT-TYPE 
+        SYNTAX      INTEGER  
+        { 
+            enabled(1), 
+            disabled(2) 
+        } 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable or disable radius accounting group vendor 
+             self-definition function."
+        DEFVAL { enabled }
+        ::= { zxAnRadiusAccountGroupEntry 8 }
+         
+    zxAnRadiusAcctGrpUsrNameFormat    OBJECT-TYPE 
+        SYNTAX      INTEGER  
+        { 
+            withDomain(1), 
+            withoutDomain(2) 
+        } 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "RADIUS server user name format.
+             
+             withDomain(1) - The format is username@domain.
+             withoutDomain(2) - The format is username."
+        DEFVAL { withDomain }
+        ::= { zxAnRadiusAccountGroupEntry 9 }
+                  
+    zxAnRadiusAcctGrpNasIpType     OBJECT-TYPE 
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The RADIUS accounting Group NAS IP address type."
+        ::= { zxAnRadiusAccountGroupEntry 10 }
+        
+    zxAnRadiusAcctGrpNasIpAddr    OBJECT-TYPE 
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The RADUIS accounting group NAS IP address."
+        ::= { zxAnRadiusAccountGroupEntry 11 }
+
+    zxAnRadiusAcctGrpLocalBufferEn      OBJECT-TYPE  
+        SYNTAX      INTEGER  
+        { 
+            enabled(1), 
+            disabled(2) 
+        } 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable or disable radius accounting local buffer function."
+        DEFVAL { disabled }
+        ::= { zxAnRadiusAccountGroupEntry 12 }
+        
+    zxAnRadiusAccountGroupRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnRadiusAccountGroupEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnRadiusAccountGroupEntry 50 }     
+                
+-----------------------------------------------------------------------------
+-- 3.3 RADIUS Accounting Server Group
+-----------------------------------------------------------------------------
+
+    zxAnRadiusAccountSvrGroupTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnRadiusAccountSvrGroupEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "RADIUS accounting server group table."
+        ::= { zxAnRadiusAccountGroup 3 }
+
+    zxAnRadiusAccountSvrGroupEntry  OBJECT-TYPE
+        SYNTAX      ZxAnRadiusAccountSvrGroupEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "RADIUS accounting server group table entry."
+        INDEX  
+        { 
+            zxAnRadiusAcctGrpId,
+            zxAnRadiusAccountSvrGrpSvrId 
+        }
+        ::= { zxAnRadiusAccountSvrGroupTable 1 }
+        
+    ZxAnRadiusAccountSvrGroupEntry ::= SEQUENCE {
+        zxAnRadiusAccountSvrGrpSvrId              Integer32,
+        zxAnRadiusAccountSvrGrpSvrIpType          InetAddressType,
+        zxAnRadiusAccountSvrGrpSvrIpAddr          InetAddress,        
+        zxAnRadiusAccountSvrGrpSvrPort            Integer32,
+        zxAnRadiusAccountSvrGrpSvrKey             DisplayString,
+        zxAnRadiusAccountSvrGrpMasterEn           INTEGER,
+        zxAnRadiusAccountSvrGrpRowStatus          RowStatus
+        }
+    
+    zxAnRadiusAccountSvrGrpSvrId  OBJECT-TYPE
+        SYNTAX      Integer32(1..16)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The RADIUS accounting server index."
+        ::= { zxAnRadiusAccountSvrGroupEntry 1 }
+        
+    zxAnRadiusAccountSvrGrpSvrIpType  OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The RADIUS accounting server IP address type."
+        ::= { zxAnRadiusAccountSvrGroupEntry 2 }
+        
+    zxAnRadiusAccountSvrGrpSvrIpAddr  OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The RADIUS accounting server IP address."
+        ::= { zxAnRadiusAccountSvrGroupEntry 3 }
+        
+    zxAnRadiusAccountSvrGrpSvrPort  OBJECT-TYPE
+        SYNTAX      Integer32(1025..65535)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This is the destination port number to which RADIUS accounting
+             messages should be sent. "
+        DEFVAL { 1812 }
+        ::= { zxAnRadiusAccountSvrGroupEntry 4 }
+        
+    zxAnRadiusAccountSvrGrpSvrKey  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The key used in encrypting the packets passed between the RADIUS 
+             server and the client. This key must match the one configured on 
+             the server.
+ 
+             A zero-length string is always returned when this object is read."
+        ::= { zxAnRadiusAccountSvrGroupEntry 5 }
+        
+    zxAnRadiusAccountSvrGrpMasterEn  OBJECT-TYPE
+        SYNTAX      INTEGER
+        { 
+            enabled(1), 
+            disabled(2) 
+        } 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable or disable a server as the RADIUS accounting group master 
+            server.Each radius group have one master server."
+        DEFVAL { disabled }
+        ::= { zxAnRadiusAccountSvrGroupEntry 6 }
+        
+    zxAnRadiusAccountSvrGrpRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnRadiusAccountSvrGroupEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnRadiusAccountSvrGroupEntry 50 } 
+
+END

@@ -1,0 +1,451 @@
+ZTE-AN-VIRTUAL-GATEWAY-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+    MODULE-IDENTITY,
+    IpAddress            FROM SNMPv2-SMI
+    MODULE-COMPLIANCE    FROM SNMPv2-CONF
+    OBJECT-GROUP         FROM SNMPv2-CONF
+    OBJECT-TYPE          FROM SNMPv2-SMI
+    Integer32            FROM SNMPv2-SMI
+    RowStatus            FROM SNMPv2-TC
+    DisplayString        FROM SNMPv2-TC
+    MacAddress           FROM SNMPv2-TC
+    InetAddress,InetAddressType
+                         FROM INET-ADDRESS-MIB
+    VlanId               FROM ZTE-AN-TC-MIB
+    ifIndex              FROM IF-MIB
+    zxAnSubIfIndex       FROM ZTE-AN-IF-MIB
+    ZxAnSubIfIndex       FROM ZTE-AN-TC-MIB
+    zxAnVirtualGateway   FROM ZTE-AN-SMI;
+
+    zxAnVirtualGatewayMib MODULE-IDENTITY
+        LAST-UPDATED    "201901230000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Xu Lirong     ZTE Corporation
+                        Mail: xu.lirong@zte.com.cn
+                        Tel : +86-21-68897225"
+        DESCRIPTION     "Virtual gateway MIB definition."
+        REVISION        "201901230000Z"
+        DESCRIPTION     "Initial MIB creation."
+        ::= { zxAnVirtualGateway 1 }
+
+-------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. zxAnVgwGlobalObjects  
+-- 2. zxAnVgwObjects
+  -- 2.1 zxAnVgwVlanConfTable
+  -- 2.2 zxAnVgwGwConfTable
+  -- 2.3 zxAnVgwCdnSvrConfTable
+  -- 2.4 zxAnVgwUserInfoTable
+
+-------------------------------------------------------------------------------
+
+zxAnVgwGlobalObjects          OBJECT IDENTIFIER ::= { zxAnVirtualGatewayMib 1}
+zxAnVgwObjects                OBJECT IDENTIFIER ::= { zxAnVirtualGatewayMib 2 }
+------------------------------------------------------------------------------
+--  1. zxAnVgwGlobalObjects
+------------------------------------------------------------------------------
+    zxAnVgwBypassUserAgingTime OBJECT-TYPE
+        SYNTAX      Integer32 (10..1000000)
+        UNITS       "Seconds"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The bypass user aging time."
+        DEFVAL { 300 }
+        ::= { zxAnVgwGlobalObjects 2 }
+
+------------------------------------------------------------------------------
+--  2. zxAnVgwObjects
+------------------------------------------------------------------------------
+------------------------------------------------------------------------------
+--  2.1 zxAnVgwVlanConfTable
+------------------------------------------------------------------------------
+    zxAnVgwVlanConfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVgwVlanConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing virtual gateway VLAN information."
+        ::= { zxAnVgwObjects 1 }
+
+    zxAnVgwVlanConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnVgwVlanConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Entry for zxAnVgwVlanConfTable."
+        INDEX   { zxAnVgwConfVid }
+        ::= { zxAnVgwVlanConfTable 1 }
+
+    ZxAnVgwVlanConfEntry ::= SEQUENCE {
+        zxAnVgwConfVid             VlanId,
+        zxAnVgwConfVidRowStatus    RowStatus
+        }
+
+    zxAnVgwConfVid OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The VLAN of virtual gateway."
+        ::= { zxAnVgwVlanConfEntry 1 }
+
+    zxAnVgwConfVidRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+             The state of this conceptual row only support
+             'not exist' and  'active'.
+             The action of this conceptual row only support
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must
+             set this object to createAndGo(4), and must comply
+             with the multi-variables usage rules in ZxAnVgwVlanConfEntry
+             description.
+
+             To delete a row in this table, a manager must
+             set this object to destroy(6).
+
+             To query this object, always return 1."
+        ::={ zxAnVgwVlanConfEntry 50 }
+
+-------------------------------------------------------------------------------
+-- 2.2 zxAnVgwGwConfTable
+-------------------------------------------------------------------------------
+
+    zxAnVgwGwConfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVgwGwConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing gateway information."
+        ::= { zxAnVgwObjects 2 }
+
+    zxAnVgwGwConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnVgwGwConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Entry for zxAnVgwGwConfTable."
+        INDEX   { zxAnVgwGwConfVid }
+        ::= { zxAnVgwGwConfTable 1 }
+
+    ZxAnVgwGwConfEntry ::= SEQUENCE {
+        zxAnVgwGwConfVid                VlanId, 
+        zxAnVgwGwConfIpType             InetAddressType,
+        zxAnVgwGwConfIp                 InetAddress,
+        zxAnVgwGwConfRowStatus          RowStatus
+        }
+
+    zxAnVgwGwConfVid OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The VLAN of gateway."
+        ::= { zxAnVgwGwConfEntry 1 }  
+
+    zxAnVgwGwConfIpType OBJECT-TYPE
+        SYNTAX     InetAddressType
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "Gateway IP address type."
+        ::= { zxAnVgwGwConfEntry 2 }
+
+    zxAnVgwGwConfIp OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Gateway IP address."
+        ::= { zxAnVgwGwConfEntry 3 }
+
+   zxAnVgwGwConfRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+             The state of this conceptual row only support 
+             'not exist' and  'active'.
+             The action of this conceptual row only support
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must
+             set this object to createAndGo(4), and must comply
+             with the multi-variables usage rules in zxAnVgwGwConfEntry
+             description.
+
+             To delete a row in this table, a manager must
+             set this object to destroy(6). 
+
+             To query this object, always return 1."
+        ::={ zxAnVgwGwConfEntry 50}
+
+-------------------------------------------------------------------------------
+-- 2.3 zxAnVgwCdnSvrConfTable
+-------------------------------------------------------------------------------
+
+    zxAnVgwCdnSvrConfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVgwCdnSvrConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing CDN server information."
+        ::= { zxAnVgwObjects 3 }
+
+    zxAnVgwCdnSvrConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnVgwCdnSvrConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Entry for zxAnVgwCdnSvrConfTable."
+        INDEX   { zxAnVgwCdnSvrConfIpType,
+                  zxAnVgwCdnSvrConfIp }
+        ::= { zxAnVgwCdnSvrConfTable 1 }
+
+    ZxAnVgwCdnSvrConfEntry ::= SEQUENCE {
+        zxAnVgwCdnSvrConfIpType           InetAddressType,
+        zxAnVgwCdnSvrConfIp               InetAddress,
+        zxAnVgwCdnSvrConfVid              VlanId,
+        zxAnVgwCdnSvrConfMac              MacAddress,
+        zxAnVgwCdnSvrActualMac            MacAddress,
+        zxAnVgwCdnSvrGwIpType             InetAddressType,
+        zxAnVgwCdnSvrGwIp                 InetAddress,
+        zxAnVgwCdnSvrGwMac                MacAddress,
+        zxAnVgwCdnSvrConfRowStatus        RowStatus
+        }
+
+    zxAnVgwCdnSvrConfIpType OBJECT-TYPE
+        SYNTAX     InetAddressType
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "CDN server IP address type."
+        ::= { zxAnVgwCdnSvrConfEntry 1 }
+    
+    zxAnVgwCdnSvrConfIp OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "CDN server IP address."
+        ::= { zxAnVgwCdnSvrConfEntry 2 }
+
+    zxAnVgwCdnSvrConfVid OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The VLAN of CDN server."
+        ::= { zxAnVgwCdnSvrConfEntry 3  }
+
+    zxAnVgwCdnSvrConfMac  OBJECT-TYPE
+        SYNTAX      MacAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "CDN server MAC address."
+        ::= { zxAnVgwCdnSvrConfEntry 4 }
+
+    zxAnVgwCdnSvrActualMac  OBJECT-TYPE
+        SYNTAX      MacAddress
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "CDN server actual MAC address."
+        ::= { zxAnVgwCdnSvrConfEntry 5 }
+
+    zxAnVgwCdnSvrGwIpType OBJECT-TYPE
+        SYNTAX     InetAddressType
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "CDN server gateway IP address type."
+        ::= { zxAnVgwCdnSvrConfEntry 6 }
+
+    zxAnVgwCdnSvrGwIp OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "CDN server gateway IP address."
+        ::= { zxAnVgwCdnSvrConfEntry 7 }
+
+    zxAnVgwCdnSvrGwMac  OBJECT-TYPE
+        SYNTAX      MacAddress
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "CDN server gateway MAC address."
+        ::= { zxAnVgwCdnSvrConfEntry 8 }
+
+   zxAnVgwCdnSvrConfRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+             The state of this conceptual row only support
+             'not exist' and  'active'.
+             The action of this conceptual row only support
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must
+             set this object to createAndGo(4), and must comply
+             with the multi-variables usage rules in ZxAnVgwVlanConfEntry
+             description.
+
+             To delete a row in this table, a manager must
+             set this object to destroy(6).
+
+             To query this object, always return 1."
+        ::={ zxAnVgwCdnSvrConfEntry 50}
+
+-------------------------------------------------------------------------------
+-- 2.4 zxAnVgwUserInfoTable
+-------------------------------------------------------------------------------
+    zxAnVgwUserInfoTable OBJECT-TYPE 
+        SYNTAX      SEQUENCE OF ZxAnVgwUserInfoEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing user information."
+        ::= { zxAnVgwObjects 4 }
+
+    zxAnVgwUserInfoEntry OBJECT-TYPE
+        SYNTAX      ZxAnVgwUserInfoEntry
+        MAX-ACCESS  not-accessible 
+        STATUS      current 
+        DESCRIPTION
+            "Entry for zxAnVgwUserInfoTable."
+        INDEX { ifIndex,
+                zxAnSubIfIndex,
+                zxAnVgwUserIpType,
+                zxAnVgwUserIp } 
+        ::= { zxAnVgwUserInfoTable 1 }
+
+    ZxAnVgwUserInfoEntry ::= SEQUENCE {   
+        zxAnVgwUserIpType              InetAddressType,
+        zxAnVgwUserIp                  InetAddress,
+        zxAnVgwUserType                INTEGER,
+        zxAnVgwUserSVid                VlanId,
+        zxAnVgwUserMac                 MacAddress,
+        zxAnVgwUserGwMac               MacAddress,
+        zxAnVgwUserSessionId           Integer32
+        }
+
+    zxAnVgwUserIpType OBJECT-TYPE
+        SYNTAX     InetAddressType
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "User IP address type."
+        ::= { zxAnVgwUserInfoEntry 1 }
+
+    zxAnVgwUserIp OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "User IP address."
+        ::= { zxAnVgwUserInfoEntry 2 }
+
+    zxAnVgwUserType  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            ipoev4(1),
+            pppoev4(2),
+            ipoev6(3),
+            pppoev6(4)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "User type."
+        ::= { zxAnVgwUserInfoEntry 3 }
+
+    zxAnVgwUserSVid OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "User SVLAN."
+        ::= { zxAnVgwUserInfoEntry 4 }
+
+    zxAnVgwUserMac  OBJECT-TYPE
+        SYNTAX      MacAddress
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "User MAC address."
+        ::= { zxAnVgwUserInfoEntry 5 }
+
+    zxAnVgwUserGwMac  OBJECT-TYPE
+        SYNTAX      MacAddress
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "User gateway MAC address."
+        ::= { zxAnVgwUserInfoEntry 6 }
+
+    zxAnVgwUserSessionId  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "User session ID."
+        ::= { zxAnVgwUserInfoEntry 7}
+
+-------------------------------------------------------------------------------
+-- 2.5 zxAnVgwBypassIfConfTable
+-------------------------------------------------------------------------------
+    zxAnVgwBypassIfConfTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnVgwBypassIfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table containing virtual gateway bypass interface information."
+        ::=  { zxAnVgwObjects  5 }
+
+    zxAnVgwBypassIfConfEntry   OBJECT-TYPE
+        SYNTAX      ZxAnVgwBypassIfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Entry for zxAnVgwBypassIfConfTable."
+        INDEX   { ifIndex }
+        ::=  { zxAnVgwBypassIfConfTable 1 }
+
+    ZxAnVgwBypassIfConfEntry  ::=  SEQUENCE {
+        zxAnVgwBypassIfRowStatus    RowStatus
+        }
+
+    zxAnVgwBypassIfRowStatus   OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+             The state of this conceptual row only support
+             'not exist' and  'active'.
+             The action of this conceptual row only support
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must
+             set this object to createAndGo(4), and must comply
+             with the multi-variables usage rules in ZxAnVgwBypassIfConfEntry
+             description.
+
+             To delete a row in this table, a manager must
+             set this object to destroy(6).
+
+             To query this object, always return 1."
+        ::= { zxAnVgwBypassIfConfEntry 50 }
+
+END

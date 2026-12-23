@@ -1,0 +1,287 @@
+ZTE-AN-SYS-BROADBAND-MGMT-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE,
+        Integer32                                  FROM SNMPv2-SMI
+        MODULE-COMPLIANCE, OBJECT-GROUP            FROM SNMPv2-CONF
+        zxAnSystem                                 FROM ZTE-AN-SMI;
+
+
+    zxAnSysBroadbandMgmtMib MODULE-IDENTITY
+        LAST-UPDATED    "201508210000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "TongTao ZTE Corporation
+                         Mail: tong.tao@zte.com.cn
+                         Tel : +86-021-68897257"
+        DESCRIPTION     "This MIB defines management objects of system 
+                         forwarding configuration."
+                         
+        REVISION        "201508210000Z"
+        DESCRIPTION     "Add the object: zxAnSysSPortVPortRelationObjects."                 
+                         
+        REVISION        "201507210000Z"
+        DESCRIPTION     "Add the object: zxAnSysForwardLoadBalanceObjects."
+            
+        REVISION        "201402130000Z"
+        DESCRIPTION     "Initial version of this MIB module."
+        ::= {zxAnSystem 35}
+
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 2.1 System forwarding table configuration objects
+-- 2.1.1 System forwarding table configuration global objects
+-- 2.2 System forwarding FPGA configuration objects
+-- 2.2.1 System forwarding FPGA configuration global objects
+-- 2.3 System forwarding load balance configuration global objects
+-- 2.4 System service port and VPort relation global objects
+
+-- Following conformance information is defined.
+-- 4. zxAnSysBroadbandMgmtConformance
+--------------------------------------------------------------------------------
+
+    zxAnSysBroadbandMgmtObjects
+                        OBJECT IDENTIFIER ::= {zxAnSysBroadbandMgmtMib 2}
+
+    zxAnSysForwardTableObjects
+                        OBJECT IDENTIFIER ::= {zxAnSysBroadbandMgmtObjects 1}
+                        
+    zxAnSysForwardFpgaObjects
+                        OBJECT IDENTIFIER ::= {zxAnSysBroadbandMgmtObjects 2}
+                        
+    zxAnSysForwardLoadBalanceObjects
+                        OBJECT IDENTIFIER ::= {zxAnSysBroadbandMgmtObjects 3}  
+                        
+    zxAnSysSPortVPortRelationObjects
+                        OBJECT IDENTIFIER ::= {zxAnSysBroadbandMgmtObjects 51}                                               
+
+--------------------------------------------------------------------------------
+-- 2.1.1 System forwarding table configuration global objects
+--------------------------------------------------------------------------------
+
+    zxAnSysForwardTableGlobalObjects
+                        OBJECT IDENTIFIER ::= {zxAnSysForwardTableObjects 1}
+
+    zxAnSysForwardTableConfMode   OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            normal(1),
+            largeMacTable(2),
+            largeL3TableWithoutLearnMac(3),
+            largeL3TableWithLearnMac(4),
+            ipv6Extended(5)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+             "The configured mode of the system forwarding table.
+             - normal(1): normal mode.
+             - largeMacTable(2): large capacity MAC address table mode.
+             - largeL3TableWithoutLearnMac(3): large capacity L3 table mode,  
+                              and L3 VLAN MAC learning is disabled.
+             - largeL3TableWithLearnMac(4): large capacity L3 table mode,
+                              and L3 VLAN MAC learning is enabled.
+             - ipv6Extended(5): IPv6 extended mode.                            
+             For SCTMB control card, the valid value will be normal(1)/
+             largeMacTable(2)/largeL3TableWithoutLearnMac(3)/
+             largeL3TableWithLearnMac(4)/ipv6Extended(5).
+             For SCXN control card, the valid value will be 
+             normal(1)/largeL3TableWithLearnMac(4).
+             For other control cards, the value is normal(1)."
+        DEFVAL      { normal }  
+        ::= {zxAnSysForwardTableGlobalObjects 1 }
+        
+    zxAnSysForwardTableActualMode   OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            normal(1),
+            largeMacTable(2),
+            largeL3TableWithoutLearnMac(3),
+            largeL3TableWithLearnMac(4),
+            ipv6Extended(5)            
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The actual mode of the system forwarding table.
+             - normal(1): normal mode.
+             - largeMacTable(2): large capacity MAC address table mode.
+             - largeL3TableWithoutLearnMac(3): large capacity L3 table mode, 
+                              and L3 VLAN MAC learning is disabled.
+             - largeL3TableWithLearnMac(4): large capacity L3 table mode,
+                              and L3 VLAN MAC learning is enabled.
+             - ipv6Extended(5): IPv6 extended mode."                                  
+        ::= {zxAnSysForwardTableGlobalObjects 2 }
+        
+--------------------------------------------------------------------------------
+-- 2.2.1 System forwarding FPGA configuration global objects
+--------------------------------------------------------------------------------
+
+    zxAnSysForwardFpgaGlobalObjects
+                        OBJECT IDENTIFIER ::= {zxAnSysForwardFpgaObjects 1}
+        
+    zxAnSysForwardFpgaIpv6PfxLen1   OBJECT-TYPE
+        SYNTAX      Integer32(0..127)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "The first IPv6 address prefix length.
+            The packets with the first IPv6 address prefix length will be 
+            forwarded via FPGA. The value 0 means unconfigured.
+            The numerical relationship of IPv6 address prefix length related 
+            objects must be zxAnSysForwardFpgaIpv6PfxLen1 < 
+            zxAnSysForwardFpgaIpv6PfxLen2 < zxAnSysForwardFpgaIpv6PfxLen3."
+        DEFVAL      { 0 }
+        ::= { zxAnSysForwardFpgaGlobalObjects 1 }
+        
+    zxAnSysForwardFpgaIpv6PfxLen2   OBJECT-TYPE
+        SYNTAX      Integer32(0..127)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The second IPv6 address prefix length.
+            The packets with the second IPv6 address prefix length will be 
+            forwarded via FPGA. The value 0 means unconfigured.
+            The numerical relationship of IPv6 address prefix length related 
+            objects must be zxAnSysForwardFpgaIpv6PfxLen1 < 
+            zxAnSysForwardFpgaIpv6PfxLen2 < zxAnSysForwardFpgaIpv6PfxLen3."
+        DEFVAL      { 0 }
+        ::= { zxAnSysForwardFpgaGlobalObjects 2 }
+        
+    zxAnSysForwardFpgaIpv6PfxLen3   OBJECT-TYPE
+        SYNTAX      Integer32(0..127)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The third IPv6 address prefix length.
+            The packets with the third IPv6 address prefix length will be 
+            forwarded via FPGA. The value 0 means unconfigured.
+            The numerical relationship of IPv6 address prefix length related 
+            objects must be zxAnSysForwardFpgaIpv6PfxLen1 < 
+            zxAnSysForwardFpgaIpv6PfxLen2 < zxAnSysForwardFpgaIpv6PfxLen3."
+        DEFVAL      { 0 }
+        ::= { zxAnSysForwardFpgaGlobalObjects 3 }
+        
+--------------------------------------------------------------------------------
+-- 2.3 System forwarding load balance configuration global objects
+--------------------------------------------------------------------------------
+
+    zxAnSysForwardLoadBalanceGlbObjs
+                      OBJECT IDENTIFIER ::= {zxAnSysForwardLoadBalanceObjects 1}
+
+    zxAnSysForwardLoadBalanceEnable   OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+             "The configured enabling of the system forwarding load balance."
+        ::= {zxAnSysForwardLoadBalanceGlbObjs 1 }
+        
+    zxAnSysForwardLoadBalanceStatus   OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The actual enabling of the system forwarding load balance."
+        ::= {zxAnSysForwardLoadBalanceGlbObjs 2 }
+        
+--------------------------------------------------------------------------------
+-- 2.4 System service port and VPort relation global objects
+--------------------------------------------------------------------------------
+    zxAnSysSPortVPortRelationGlbObjs
+                      OBJECT IDENTIFIER ::= {zxAnSysSPortVPortRelationObjects 1}
+
+    zxAnSysDelVPortAsSPortDeletedEn   OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+             "The enabling of deleting VPort's configuration
+              when related service port's configuration has been deleted."
+        DEFVAL      { disabled }
+        ::= {zxAnSysSPortVPortRelationGlbObjs 1 }                       
+        
+--------------------------------------------------------------------------------
+-- 4. zxAnSysBroadbandMgmtConformance
+--------------------------------------------------------------------------------
+    zxAnSysBroadbandMgmtConformance 
+                              OBJECT IDENTIFIER ::= {zxAnSysBroadbandMgmtMib 4}
+
+    zxAnSysBroadbandMgmtCompliances   
+                       OBJECT IDENTIFIER ::= {zxAnSysBroadbandMgmtConformance 1}
+    zxAnSysBroadbandMgmtGroups        
+                       OBJECT IDENTIFIER ::= {zxAnSysBroadbandMgmtConformance 2}
+
+    zxAnSysBroadbandMgmtCompliance MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION
+            "The compliance statement for entities which implement the
+            ZTE-AN-SYS-BROADBAND-MGMT-MIB."
+             
+        MODULE  -- this module        
+            MANDATORY-GROUPS {
+                zxAnSysForwardTableGroup,
+                zxAnSysForwardFpgaGroup,
+                zxAnSysForwardLoadBalanceGroup,
+                zxAnSysSPortVPortRelationGroup
+                
+            }
+        ::= { zxAnSysBroadbandMgmtCompliances 1 }
+
+
+    zxAnSysForwardTableGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnSysForwardTableActualMode,
+            zxAnSysForwardTableConfMode
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects which provides system
+            forwarding table mode configuration function."
+        ::= { zxAnSysBroadbandMgmtGroups 1 }
+        
+    zxAnSysForwardFpgaGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnSysForwardFpgaIpv6PfxLen1,
+            zxAnSysForwardFpgaIpv6PfxLen2,
+            zxAnSysForwardFpgaIpv6PfxLen3
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects which provides system
+            forwarding FPGA configuration function."
+        ::= { zxAnSysBroadbandMgmtGroups 2 }
+        
+    zxAnSysForwardLoadBalanceGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnSysForwardLoadBalanceEnable,
+            zxAnSysForwardLoadBalanceStatus
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects which provides system
+            load balance mode configuration function."
+        ::= { zxAnSysBroadbandMgmtGroups 3 }
+        
+    zxAnSysSPortVPortRelationGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnSysDelVPortAsSPortDeletedEn
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects which provides system
+            service port and VPort relation configuration function."
+        ::= { zxAnSysBroadbandMgmtGroups 4 }        
+        
+END

@@ -1,0 +1,942 @@
+ZTE-AN-NTP-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-COMPLIANCE, OBJECT-GROUP,
+        NOTIFICATION-GROUP                             FROM SNMPv2-CONF
+        MODULE-IDENTITY, OBJECT-TYPE, Integer32, 
+        IpAddress,  NOTIFICATION-TYPE                  FROM SNMPv2-SMI
+        DisplayString,RowStatus,
+        TEXTUAL-CONVENTION, TruthValue                 FROM SNMPv2-TC        
+        InetAddressType, InetAddress                   FROM INET-ADDRESS-MIB
+        ifIndex                                        FROM IF-MIB
+        zxAnSystem                                     FROM ZTE-AN-SMI;
+        
+
+
+    zxAnNtpMib MODULE-IDENTITY
+        LAST-UPDATED  "201403110000Z"
+        ORGANIZATION  "ZTE Corporation"
+        CONTACT-INFO  "Chen Lin   ZTE Corporation
+                       Mail: chenlin24@zte.com.cn
+                       Tel : 021-68897221"
+        DESCRIPTION   "This MIB defines managed objects of zte system NTP."
+        REVISION      "201403110000Z"
+        DESCRIPTION   "Adding zxAnNtpClientEnable and zxAnNtpServiceEnable."        
+        REVISION      "201309050000Z"
+        DESCRIPTION   "Extending the range of the NTP server priority values."
+        REVISION      "201108050000Z"
+        DESCRIPTION   "Modifying all the NTP mibs's description."
+        REVISION      "200612060000Z"
+        DESCRIPTION   "Initial version of this MIB module."         
+        ::=  { zxAnSystem 16 }
+         
+    
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1.NTP Global Objects
+-- 2.NTP Server Global Objects
+-- 3.NTP Server Table
+-- 4.NTP Client Global Objects
+-- 5.NTP Auth function Global Objects
+-- 6.NTP Authentication Table
+-- 7.NTP IfConfig Table
+-- 8.NTP Service Global Objects
+-- 9.NTP Peer Table
+
+-- Following notification objects is defined.
+-- 19. zxAnSysNtpNotification
+
+-- Following conformance information is defined.
+-- 20. zxAnNtpConformance
+
+--------------------------------------------------------------------------------
+
+    zxAnNtpGlobalObjects         OBJECT IDENTIFIER  ::=  { zxAnNtpMib 1 }
+    zxAnNtpObjects               OBJECT IDENTIFIER  ::=  { zxAnNtpMib 2 }
+    
+    zxAnNtpServerObjects         OBJECT IDENTIFIER  ::=  { zxAnNtpObjects 1 }
+    zxAnNtpClientObjects         OBJECT IDENTIFIER  ::=  { zxAnNtpObjects 2 } 
+    zxAnNtpAuthObjects           OBJECT IDENTIFIER  ::=  { zxAnNtpObjects 3 }
+    zxAnNtpIfConfObjects         OBJECT IDENTIFIER  ::=  { zxAnNtpObjects 4 }
+    zxAnNtpServiceObjects        OBJECT IDENTIFIER  ::=  { zxAnNtpObjects 5 } 
+    zxAnNtpPeerObjects           OBJECT IDENTIFIER  ::=  { zxAnNtpObjects 6 }
+  
+--------------------------------------------------------------------------------
+-- 1.NTP Global Objects
+--------------------------------------------------------------------------------
+
+    zxAnNtpEnable    OBJECT-TYPE 
+        SYNTAX             INTEGER  
+           { 
+               enable ( 1 ) , 
+               disable ( 2 ) 
+           } 
+        MAX-ACCESS       read-write
+        STATUS           current
+        DESCRIPTION      "Enable/disable NTP in this system."
+        DEFVAL { disable }
+        ::=  {  zxAnNtpGlobalObjects  1  }
+    
+    zxAnNtpPollInterval OBJECT-TYPE 
+        SYNTAX       Integer32(4..17)
+        UNITS        "seconds"
+        MAX-ACCESS   read-write
+        STATUS       current
+        DESCRIPTION  
+                "The minimum interval between transmitted NTP
+                 messages, in seconds as a power of two.  For
+                 instance, a value of six indicates a minimum
+                 interval of 64 seconds."
+        DEFVAL { 6 }
+        ::=  {  zxAnNtpGlobalObjects  2  }
+    
+    zxAnNtpStratum OBJECT-TYPE 
+        SYNTAX            Integer32
+        MAX-ACCESS        read-only
+        STATUS            current
+        DESCRIPTION       
+                "Indicates the stratum of the clock.  The stratum
+                 defines the accuracy of a time server.  Higher the
+                 stratum, lower the accuracy."
+        DEFVAL { 16 }
+        ::=  {  zxAnNtpGlobalObjects  3  }
+    
+       
+    zxAnNtpMode    OBJECT-TYPE
+        SYNTAX  INTEGER {
+                symmetricActive(1),
+                symmetricPassive(2),
+                client(3),
+                server(4),
+                broadcast(5),
+                unspecified(255)
+         }
+        MAX-ACCESS  read-only
+        STATUS      deprecated
+        DESCRIPTION 
+                "The association mode of the NTP server, with values
+                 coded as follows,
+                 
+                 1, symmetric active - A host operating in this mode
+                         sends periodic messages regardless of the
+                         reachability state or stratum of its peer.By
+                         operating in this mode the host announces its
+                         willingness to synchronize and be synchronized
+                         by the peer
+                 2, symmetric passive - This type of association is
+                         ordinarily created upon arrival of a message
+                         from a peer operating in the symmetric active
+                         mode and persists only as long as the peer is
+                         reachable and operating at a stratum level
+                         less than or equal to the host; otherwise, the
+                         association is dissolved.  However, the
+                         association will always persist until at least
+                         one message has been sent in reply.  By
+                         operating in this mode the host announces its
+                         willingness to synchronize and be synchronized
+                         by the peer
+                 3, client -  A host operating in this mode sends
+                         periodic messages regardless of the
+                         reachability state or stratum of its peer.By
+                         operating in this mode the host, usually a LAN
+                         workstation, announces its willingness to be
+                         synchronized by, but not to synchronize the peer
+                 4, server - This type of association is ordinarily
+                         created upon arrival of a client request message
+                         and exists only in order to reply to that request,
+                         after which the association is dissolved.By operating 
+                         in this mode the host, usually a LAN time server, 
+                         announces its willingness to synchronize, but 
+                         not to be synchronized by the peer
+                 5, broadcast - A host operating in this mode sends
+                         periodic messages regardless of the
+                         reachability state or stratum of the peers.
+                         By operating in this mode the host, usually a
+                         LAN time server operating on a high-speed
+                         broadcast medium, announces its willingness to
+                         synchronize all of the peers, but not to be
+                         synchronized by any of them
+                 255, unspecified "
+         
+        ::= { zxAnNtpGlobalObjects 4 }
+    
+    
+    zxAnNtpCurrStatus OBJECT-TYPE
+        SYNTAX      INTEGER {
+                unknown(1),           
+                notRunning(2),         
+                notSynchronized(3),   
+                noneConfigured(4),    
+                syncToLocal(5),       
+                syncToRefclock(6),   
+                syncToRemoteServer(7) 
+            }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+                "The current state of the NTP.
+                 unknown(1),           - server status is unknown
+                 notRunning(2),        - server is not running 
+                 notSynchronized(3),   - server is not synchronized to 
+                                          any time source
+                 noneConfigured(4),    - no server configured
+                 syncToLocal(5),       - NTP is synchronized to own 
+                                          local clock
+                 syncToRefclock(6),    - NTP is synchronized to a local 
+                                          hardware refclock,(e.g. GPS)
+                 syncToRemoteServer(7) - server is synchronized to a 
+                                          remote NTP server "
+        DEFVAL { notSynchronized }
+        ::= { zxAnNtpGlobalObjects 5 }
+         
+    
+    
+    zxAnNtpCurrentOffset OBJECT-TYPE
+        SYNTAX      DisplayString
+        UNITS       "seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+                "The time offset to the current selected 
+                 reference time source."
+        ::= { zxAnNtpGlobalObjects 6 }
+        
+    zxAnNtpConfiguredStratum OBJECT-TYPE 
+        SYNTAX      Integer32(1..15)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION       
+                "NTP configured stratum."
+        DEFVAL { 8 }
+        ::=  {  zxAnNtpGlobalObjects  7  }
+
+    zxAnNtpAclNumberForIpv4  OBJECT-TYPE 
+        SYNTAX  Integer32(1..199 | 65535)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The number of an ACL for IPv4.
+             range 1-99       - standard ACL.
+             range 100-199    - extended ACL.
+             65535 means N/A."
+        ::=  { zxAnNtpGlobalObjects 8 }
+
+    zxAnNtpAclNameForIpv4  OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "The name of an ACL for IPv4.
+             The first element (excluding plus & minus) in an ACL name 
+             should not be a number.
+             Empty string means no ACL name for IPv4 is configured.
+             One of zxAnNtpAclNumberForIpv4 and zxAnNtpAclNameForIpv4 is 
+             mandatory.
+             zxAnNtpAclNumberForIpv4 and zxAnNtpAclNameForIpv4 must not be 
+             included in one SNMP set operation."
+        ::=  { zxAnNtpGlobalObjects 9 }
+
+    zxAnNtpAclNumberForIpv6  OBJECT-TYPE 
+        SYNTAX  Integer32 (600..699 | 65535)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The number of an ACL for IPv6.
+             range 600-699    - ipv6 hybrid ACL.
+             65535 means N/A."
+        ::=  { zxAnNtpGlobalObjects 10 }
+        
+    zxAnNtpAclNameForIpv6  OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The name of an ACL for IPv6.
+             The first element (excluding plus & minus) in an ACL name 
+             should not be a number.
+             Empty string means no ACL name for IPv6 is configured.
+             One of zxAnNtpAclNumberForIpv6 and zxAnNtpAclNameForIpv6 is 
+             mandatory.
+             zxAnNtpAclNumberForIpv6 and zxAnNtpAclNameForIpv6 must not be 
+             included in one SNMP set operation."
+        ::=  { zxAnNtpGlobalObjects 11 }
+
+    zxAnNtpSourcePort  OBJECT-TYPE 
+        SYNTAX      Integer32(1..65535)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "The source port number of the NTP protocol."
+        DEFVAL { 123 }
+        ::=  { zxAnNtpGlobalObjects 12 }
+
+    zxAnNtpSourceL3Interface  OBJECT-TYPE
+        SYNTAX      Integer32(0..2147483647)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The source L3 interface of the NTP protocol, it is an ifIndex 
+             value. 
+             
+             0 means this object is unconfigured.
+             
+             Using zxAnNtpClientIpAddress or zxAnNtpSourceL3Interface as the 
+             source IP address of the NTP protocol is determined by NEs.
+             
+             If zxAnNtpClientIpAddress is configured, zxAnNtpClientIpAddress 
+             will be taken as the source IP Address of the NTP protocol
+             whether zxAnNtpSourceL3Interface is configured or not.
+             
+             If zxAnNtpClientIpAddress is not configured and 
+             zxAnNtpSourceL3Interface is configured, the IP address mapped 
+             from zxAnNtpSourceL3Interface will be taken as the source IP 
+             address of the NTP protocol.
+             
+             If both zxAnNtpClientIpAddress and zxAnNtpSourceL3Interface are not
+             configured, the source IP address of the NTP protocol will be 
+             determined by NEs according to the destination IP address."
+        DEFVAL { 0 }
+        ::= { zxAnNtpGlobalObjects 13 }
+        
+    zxAnNtpCapabilities  OBJECT-TYPE
+        SYNTAX  BITS {
+              broadcastServerMulticastServer(0)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION   
+          "The management capabilities of NTP.
+           The bit value 1 means the function represented by this bit is 
+           supported by this equipment.           
+           broadcastServerMulticastServer(0): value 1 means supporting 
+           zxAnNtpIfBcastServerEnable, zxAnNtpIfMcastServerEnable, 
+           zxAnNtpIfMcastServerIpAddrType and zxAnNtpIfMcastServerIpAddress.
+                           
+           NOTE: No recommended to display it in NMS." 
+        ::=  {  zxAnNtpGlobalObjects 100  }
+                
+ -------------------------------------------------------------------------------
+-- 2.NTP Server Global Objects
+--------------------------------------------------------------------------------
+    zxAnNtpServerGlobalObjects   OBJECT IDENTIFIER ::= {zxAnNtpServerObjects 1} 
+    
+    zxAnNtpCurrServerIpAddressType    OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION      
+            "IP address type of the current synchronizing NTP server."
+        DEFVAL  { ipv4 }
+        ::= { zxAnNtpServerGlobalObjects 1 }
+        
+    zxAnNtpCurrServerIpAddress    OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "IP address of the current synchronizing NTP server."
+        ::= { zxAnNtpServerGlobalObjects 2 }
+        
+--------------------------------------------------------------------------------
+-- 3.NTP Server Table
+--------------------------------------------------------------------------------
+        
+    zxAnNtpServerTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnNtpServerEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+                "This table for configure ntp server.
+              
+                 Each entry is indexed by a zxAnNtpServerPriority.
+                 To assign a ntp server, follow these steps:
+                 1) Confirm the zxAnNtpServerPriority hasn`t be 
+                    used by other server.
+                 2) Assign the server ip address zxAnNtpServerIpAddress, 
+                    this is mandory and this address must be also unique.
+                 3) Configure ntp server version zxAnNtpServerVersion, 
+                    optional. Note that NE does not synchronize with 
+                    server which version is lower.
+                 4) Assign a key to authe the server, optional. 
+                    Make sure this key must be exist and trusted,
+                    otherwise NE will not authe the server.
+                 5) Assign a server to be locked, optional. 
+                    If a server has been locked, then NE will only synchronize
+                    with this server."
+        ::= { zxAnNtpServerObjects 2 }    
+    
+    zxAnNtpServerEntry    OBJECT-TYPE
+        SYNTAX      ZxAnNtpServerEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+                "NTP server configuration entry.
+             
+                 The multi-variables binding rule should be complied with 
+                 when a manager creates a ntp server. According to this 
+                 rule, all the related mib variables must be included in 
+                 one SNMP set operation.
+                 There are two types of variables: mandatory and optional.
+                 All of the mandatory variables must be included in one 
+                 SNMP set operation. Optional variables may be included in 
+                 one SNMP set operation with the mandatory variables, but 
+                 must not be used alone.
+                 
+                 The mandatory  variables are
+                 zxAnNtpServerIpAddressType,zxAnNtpServerIpAddress."
+        INDEX   { zxAnNtpServerPriority }
+        ::= { zxAnNtpServerTable 1 } 
+     
+    ZxAnNtpServerEntry  ::=  SEQUENCE {
+        zxAnNtpServerPriority        Integer32,
+        zxAnNtpServerIpAddressType   InetAddressType,  
+        zxAnNtpServerIpAddress       InetAddress,
+        zxAnNtpServerVersion         Integer32,
+        zxAnNtpServerAuthKeyId       Integer32,
+        zxAnNtpServerLock            INTEGER,
+        zxAnNtpServerRowStatus       RowStatus }
+     
+    zxAnNtpServerPriority    OBJECT-TYPE 
+        SYNTAX      Integer32( 1..8 )       
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+                "Priority of the NTP server.The min number with high priority."
+        ::= { zxAnNtpServerEntry 1 } 
+         
+    zxAnNtpServerIpAddressType    OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION      
+                "IP address type of the NTP server."
+        DEFVAL  { ipv4 }
+        ::= { zxAnNtpServerEntry 2 } 
+         
+    zxAnNtpServerIpAddress    OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+                "IP address of the NTP server."
+        ::= { zxAnNtpServerEntry 3 }  
+    
+    zxAnNtpServerVersion    OBJECT-TYPE
+        SYNTAX      Integer32 (1..4)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+                "Version number of the NTP server."
+        ::= { zxAnNtpServerEntry 4 } 
+         
+    zxAnNtpServerAuthKeyId    OBJECT-TYPE
+        SYNTAX      Integer32(0..255)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+                "Authentication key ID of the NTP server. 
+                Value 0 means unconfigured."
+        ::= { zxAnNtpServerEntry 5 }  
+         
+    zxAnNtpServerLock    OBJECT-TYPE
+        SYNTAX      INTEGER {
+            lock(1),
+            unlock(2) }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+               "Lock or unlock the NTP server. Only one server can be locked.
+                If one server is locked,the locked server can be used to 
+                synchronize time.
+                If no server is locked,the server which has the highest 
+                priority can be used to synchronize time."
+        ::= { zxAnNtpServerEntry 6 } 
+    
+    zxAnNtpServerRowStatus    OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+                "This object is used to manage the creation and deletion
+                 of rows in this table. It only supports 'active(1)',
+                 'createAndGo(4)'and 'destroy(6)' value.
+                 
+                 If this object is set to 'createAndGo(4)', the status of 
+                 this server is active(1).
+                 Setting this object value to destroy(6),the status will 
+                 be set to inactive."
+        ::= { zxAnNtpServerEntry 50 }    
+
+--------------------------------------------------------------------------------
+-- 4.NTP Client Global Objects
+--------------------------------------------------------------------------------
+    zxAnNtpClientGlobalObjects   OBJECT IDENTIFIER ::= {zxAnNtpClientObjects 1} 
+     
+    zxAnNtpClientIpAddressType    OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION      
+            "NTP client IP address type."
+        DEFVAL  { ipv4 }
+        ::= { zxAnNtpClientGlobalObjects 1 }
+         
+    zxAnNtpClientIpAddress    OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Configure the NE ntp client source ip address.
+                
+             Using zxAnNtpClientIpAddress or zxAnNtpSourceL3Interface as the 
+             source IP address of the NTP protocol is determined by NEs.
+             
+             If zxAnNtpClientIpAddress is configured, zxAnNtpClientIpAddress 
+             will be taken as the source IP Address of the NTP protocol
+             whether zxAnNtpSourceL3Interface is configured or not.
+             
+             If zxAnNtpClientIpAddress is not configured and 
+             zxAnNtpSourceL3Interface is configured, the IP address mapped 
+             from zxAnNtpSourceL3Interface will be taken as the source IP 
+             address of the NTP protocol.
+             
+             If both zxAnNtpClientIpAddress and zxAnNtpSourceL3Interface are not
+             configured, the source IP address of the NTP protocol will be 
+             determined by NEs according to the destination IP address."
+        ::= { zxAnNtpClientGlobalObjects 2 }
+
+    zxAnNtpClientEnable OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2) 
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enables or disables NTP client."
+        DEFVAL  { disabled }
+        ::= { zxAnNtpClientGlobalObjects 3 }
+        
+--------------------------------------------------------------------------------
+-- 5.NTP Authentication  Global Objects
+--------------------------------------------------------------------------------
+    zxAnNtpAuthGlobalObjects   OBJECT IDENTIFIER ::= {zxAnNtpAuthObjects 1}  
+     
+    zxAnNtpAuthEnable    OBJECT-TYPE
+        SYNTAX      INTEGER{
+            enable(1),
+            disable(2) }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+                "Enables or disables NTP authentication."
+        DEFVAL  { disable }
+        ::= { zxAnNtpAuthGlobalObjects 1 }
+      
+--------------------------------------------------------------------------------
+-- 6.NTP Authentication Table
+--------------------------------------------------------------------------------               
+    zxAnNtpAuthTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnNtpAuthEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+                "NTP authentication configuration table."
+        ::= { zxAnNtpAuthObjects 2 }     
+    
+    zxAnNtpAuthEntry    OBJECT-TYPE
+        SYNTAX      ZxAnNtpAuthEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+                "NTP authentication configuration entry."
+        INDEX   { zxAnNtpAuthKeyId }
+        ::= { zxAnNtpAuthTable 1 } 
+     
+    ZxAnNtpAuthEntry  ::=  SEQUENCE {
+        zxAnNtpAuthKeyId          Integer32,
+        zxAnNtpAuthKey            DisplayString,
+        zxAnNtpAuthTrust          TruthValue,
+        zxAnNtpAuthRowStatus      RowStatus }
+     
+    zxAnNtpAuthKeyId    OBJECT-TYPE 
+        SYNTAX      Integer32( 1..255 )       
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+                "NTP authentication key ID."
+        ::= { zxAnNtpAuthEntry 1 } 
+    
+    zxAnNtpAuthKey    OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(1..32))       
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+                "NTP authentication key, and the encrypt algorithms is md5"
+        ::= { zxAnNtpAuthEntry 2 }  
+    
+    zxAnNtpAuthTrust    OBJECT-TYPE 
+        SYNTAX      TruthValue       
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+                "If a key is not set to trusted, 
+                 then it will not be used in the server auth."
+        ::= { zxAnNtpAuthEntry 3 } 
+         
+    zxAnNtpAuthRowStatus    OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+                "This object is used to manage the creation and deletion
+                 of rows in this table. It only supports 'active(1)',
+                 'createAndGo(4)'and 'destroy(6)' value.
+                 
+                 If this object is set to 'createAndGo(4)', the status 
+                 of this key is active(1).
+                 
+                 Setting this object value to destroy(6), the status 
+                 of this key is is inactive."
+        ::= { zxAnNtpAuthEntry 50 }    
+
+--------------------------------------------------------------------------------
+-- 7.NTP IfConfig Table
+--------------------------------------------------------------------------------
+    zxAnNtpIfConfTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnNtpIfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+                "NTP layer 3 interface configuration table."
+        ::= { zxAnNtpIfConfObjects 2 }     
+    
+    zxAnNtpIfConfEntry    OBJECT-TYPE
+        SYNTAX      ZxAnNtpIfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+                "NTP layer 3 interface configuration entry."
+        INDEX   { ifIndex }
+        ::= { zxAnNtpIfConfTable 1 } 
+     
+    ZxAnNtpIfConfEntry  ::=  SEQUENCE {
+        zxAnNtpIfBcastClientEnable      INTEGER,
+        zxAnNtpIfMcastClientEnable      INTEGER,
+        zxAnNtpIfMcastIpAddrType        InetAddressType,
+        zxAnNtpIfMcastIpAddress         InetAddress,
+        zxAnNtpIfBcastServerEnable      INTEGER,
+        zxAnNtpIfMcastServerEnable      INTEGER,
+        zxAnNtpIfMcastServerIpAddrType  InetAddressType,
+        zxAnNtpIfMcastServerIpAddress   InetAddress,
+        zxAnNtpIfConfigRowStatus        RowStatus }
+         
+    zxAnNtpIfBcastClientEnable    OBJECT-TYPE
+        SYNTAX      INTEGER{
+            enable(1),
+            disable(2) }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+                "Enables or disables NTP broadcast client mode."
+        ::= { zxAnNtpIfConfEntry 1 } 
+         
+    zxAnNtpIfMcastClientEnable    OBJECT-TYPE
+        SYNTAX      INTEGER{
+            enable(1),
+            disable(2) }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+                "Enables or disables NTP multicast client mode."
+        ::= { zxAnNtpIfConfEntry 2 } 
+     
+    zxAnNtpIfMcastIpAddrType    OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+                "Multicast IP address type. 
+                 This variable is valid if zxAnSysNtpMulticastClientEnable is 
+                 enable."
+        DEFVAL  { ipv4 }
+        ::= { zxAnNtpIfConfEntry 3 }    
+         
+    zxAnNtpIfMcastIpAddress    OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+                "Multicast IP address. 
+                 This variable is valid if zxAnSysNtpMulticastClientEnable is 
+                 enable."         
+        ::= { zxAnNtpIfConfEntry 4 }   
+
+    zxAnNtpIfBcastServerEnable    OBJECT-TYPE
+        SYNTAX      INTEGER{
+            enabled(1),
+            disabled(2) }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+                "Enables or disables NTP broadcast server mode."
+        ::= { zxAnNtpIfConfEntry 5 } 
+
+    zxAnNtpIfMcastServerEnable    OBJECT-TYPE
+        SYNTAX      INTEGER{
+            enabled(1),
+            disabled(2) }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+                "Enables or disables NTP multicast server mode."
+        ::= { zxAnNtpIfConfEntry 6 } 
+     
+    zxAnNtpIfMcastServerIpAddrType    OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+                "Multicast server IP address type. 
+                 This variable is valid if zxAnNtpIfMcastServerEnable is 
+                 enabled."
+        DEFVAL  { ipv4 }
+        ::= { zxAnNtpIfConfEntry 7 }    
+         
+    zxAnNtpIfMcastServerIpAddress    OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+                "Multicast server IP address. 
+                 This variable is valid if zxAnNtpIfMcastServerEnable is 
+                 enabled."         
+        ::= { zxAnNtpIfConfEntry 8 }   
+        
+    zxAnNtpIfConfigRowStatus    OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+                "This object is used to manage the creation and deletion
+                 of rows in this table. It only supports 'active(1)',
+                 'createAndGo(4)'and 'destroy(6)' value.
+                 
+                 If this object is set to 'createAndGo(4)', the ntp status  
+                 number on on this interface is active(1).
+                 
+                 Setting this object value to destroy(6),the status 
+                 on this interface is inactive."
+        ::= { zxAnNtpIfConfEntry 50 } 
+        
+--------------------------------------------------------------------------------
+-- 8.NTP Service Global Objects
+--------------------------------------------------------------------------------
+    zxAnNtpServiceGlobalObjects  OBJECT IDENTIFIER ::= {zxAnNtpServiceObjects 1}
+
+    zxAnNtpServiceEnable OBJECT-TYPE
+        SYNTAX      INTEGER{
+            enabled(1),
+            disabled(2) 
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+                "Enables or disables NTP service."
+        DEFVAL  { disabled }
+        ::= { zxAnNtpServiceGlobalObjects 1 }
+
+--------------------------------------------------------------------------------
+-- 9.NTP Peer Table
+--------------------------------------------------------------------------------
+    zxAnNtpPeerTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnNtpPeerEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "NTP peer table."
+        ::= { zxAnNtpPeerObjects 2 }
+
+    zxAnNtpPeerEntry   OBJECT-TYPE
+        SYNTAX      ZxAnNtpPeerEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The entry of zxAnNtpPeerTable."
+        INDEX   { zxAnNtpPeerIpAddressType, zxAnNtpPeerIpAddress }
+        ::= { zxAnNtpPeerTable 1 }
+
+    ZxAnNtpPeerEntry ::= SEQUENCE {
+        zxAnNtpPeerIpAddressType   InetAddressType,
+        zxAnNtpPeerIpAddress       InetAddress,
+        zxAnNtpPeerVersion         Integer32,
+        zxAnNtpPeerAuthKeyId       Integer32,
+        zxAnNtpPeerRowStatus       RowStatus
+        }
+
+    zxAnNtpPeerIpAddressType  OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The IP address type of the NTP peer."
+        DEFVAL  { ipv4 }
+        ::= { zxAnNtpPeerEntry 1 }
+
+    zxAnNtpPeerIpAddress  OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The IP address of the NTP peer."
+        ::= { zxAnNtpPeerEntry 2 }
+
+    zxAnNtpPeerVersion  OBJECT-TYPE
+        SYNTAX      Integer32(1..4)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The NTP protocol version of the NTP peer."
+        ::= { zxAnNtpPeerEntry 3 }
+
+    zxAnNtpPeerAuthKeyId  OBJECT-TYPE
+        SYNTAX      Integer32(0..255)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The authentication key ID of the NTP peer. 
+             Value 0 means unconfigured."
+        ::= { zxAnNtpPeerEntry 4 }
+
+    zxAnNtpPeerRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "The status of this conceptual row.
+             
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAnNtpPeerEntry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns active(1)."
+        ::= { zxAnNtpPeerEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 19. zxAnSysNtpNotification
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 20. zxAnNtpConformance
+--------------------------------------------------------------------------------
+    zxAnNtpConformance      OBJECT IDENTIFIER ::= {zxAnNtpMib 4}
+    
+    zxAnNtpCompliances      OBJECT IDENTIFIER ::= {zxAnNtpConformance 1}
+    zxAnNtpGroups           OBJECT IDENTIFIER ::= {zxAnNtpConformance 2}
+
+-- Compliance statements
+
+    zxAnNtpCompliance MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION
+                "The compliance statement for entities which implement NTP. 
+                 The Network Time Protocol (NTP) is a protocol for 
+                 synchronizing the clocks of computer systems over 
+                 packet-switched, variable-latency data networks. "
+        MODULE
+        MANDATORY-GROUPS {
+            zxAnNtpSysGroup,
+            zxAnNtpServerGroup }
+             
+        GROUP  zxAnNtpAuthGroup
+        DESCRIPTION
+                "This group is optional for NTP entities which
+                 support ntp authentication ."
+    
+        GROUP  zxAnNtpIfConfGroup
+        DESCRIPTION
+                "This group is optional for NTP entities which
+                 support ntp Bcast/Mcast Client ." 
+                 
+        GROUP  zxAnNtpCurrStateGroup
+        DESCRIPTION
+                "This group is optional for NTP Current state."  
+                           
+        ::= { zxAnNtpCompliances 2 }
+    
+    zxAnNtpSysGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnNtpEnable,
+            zxAnNtpPollInterval,
+            zxAnNtpStratum,
+            zxAnNtpMode,
+            zxAnNtpClientIpAddressType,            
+            zxAnNtpClientIpAddress  }
+        STATUS current
+        DESCRIPTION
+                "The NTP system variables."
+        ::= { zxAnNtpGroups 1 }   
+       
+    zxAnNtpServerGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnNtpServerIpAddressType,
+            zxAnNtpServerIpAddress,
+            zxAnNtpServerVersion,
+            zxAnNtpServerAuthKeyId,
+            zxAnNtpServerLock,
+            zxAnNtpServerRowStatus }
+        STATUS current
+        DESCRIPTION
+                "A collection of objects providing instrumentation 
+                 of a snmp entity which support ntp unicast client mode."
+        ::= { zxAnNtpGroups 2 }  
+         
+    zxAnNtpAuthGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnNtpAuthKey,
+            zxAnNtpAuthTrust,
+            zxAnNtpAuthEnable,
+            zxAnNtpAuthRowStatus
+             }
+        STATUS current
+        DESCRIPTION
+                "A collection of objects providing NTP 
+                 server Authentication functions."
+        ::= { zxAnNtpGroups 3 }      
+         
+    
+    zxAnNtpIfConfGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnNtpIfBcastClientEnable,
+            zxAnNtpIfMcastClientEnable,
+            zxAnNtpIfMcastIpAddrType,
+            zxAnNtpIfMcastIpAddress,
+            zxAnNtpIfBcastServerEnable,
+            zxAnNtpIfMcastServerEnable,
+            zxAnNtpIfMcastServerIpAddrType,
+            zxAnNtpIfMcastServerIpAddress,
+            zxAnNtpIfConfigRowStatus
+             }
+        STATUS current
+        DESCRIPTION
+                "A collection of objects providing NTP Bcast/Mcast Client mode."
+        ::= { zxAnNtpGroups 4 }  
+         
+    zxAnNtpCurrStateGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnNtpCurrStatus,
+            zxAnNtpCurrentOffset,
+            zxAnNtpCurrServerIpAddressType,
+            zxAnNtpCurrServerIpAddress }
+        STATUS current
+        DESCRIPTION
+                "A collection of objects providing NTP Current state."
+        ::= { zxAnNtpGroups 5 }                          
+
+END

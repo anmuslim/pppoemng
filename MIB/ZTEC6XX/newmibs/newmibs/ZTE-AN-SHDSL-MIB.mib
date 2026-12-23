@@ -1,0 +1,171 @@
+ZTE-AN-SHDSL-MIB DEFINITIONS ::= BEGIN
+
+   IMPORTS
+       Integer32,MODULE-IDENTITY,OBJECT-TYPE,enterprises,
+       NOTIFICATION-TYPE                            FROM SNMPv2-SMI  
+       ifIndex                                      FROM IF-MIB
+       hdsl2ShdslSpanConfEntry,
+       hdsl2ShdslMIB                                FROM HDSL2-SHDSL-LINE-MIB 
+       zxAnDsl                                      FROM ZTE-AN-SMI;
+
+    zxAnShdslMib MODULE-IDENTITY
+        LAST-UPDATED    "201304121530Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO   
+            "Mao Jingjing ZTE Corporation
+             Mail: mao.jingjing1@zte.com.cn
+             Tel : +86-21-68897423"
+        DESCRIPTION  
+            "This MIB defines managed objects of ZTE SHDSL management."
+        REVISION        "201304121530Z"
+        DESCRIPTION
+            "Initial version of this MIB module."
+        ::= { zxAnDsl 3 }
+
+--    zxAnShdslGlobalObjects   OBJECT IDENTIFIER ::= { zxAnShdslMib 1 }
+    zxAnShdslObjects         OBJECT IDENTIFIER ::= { zxAnShdslMib 2 }
+    zxAnShdslNotifications   OBJECT IDENTIFIER ::= { zxAnShdslMib 3 }
+
+    zxAnShdslLineTraps       OBJECT IDENTIFIER ::= { zxAnShdslNotifications 1 }
+--------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 1.SHDSL Global Objects
+-- 2.SHDSL Configuration Objects
+-- 2.1 SHDSL Span Configuration Table
+-- 3. SHDSL Notification Objects
+-- 3.1 SHDSL Line Trap Objects
+--------------------------------------------------------------------------------                   
+--------------------------------------------------------------------------------
+-- 1.SHDSL Global Objects
+--------------------------------------------------------------------------------     
+
+--------------------------------------------------------------------------------
+-- 2.SHDSL Configuration Objects
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 2.1 SHDSL Span Configuration Table
+--------------------------------------------------------------------------------
+    
+    zxAnShdslSpanObjects   OBJECT IDENTIFIER ::= { zxAnShdslObjects 1 }
+    
+    zxAnShdslSpanConfTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnShdslSpanConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "This table includes the SHDSL span information."
+        ::=  { zxAnShdslSpanObjects  2 }
+
+    zxAnShdslSpanConfEntry   OBJECT-TYPE
+        SYNTAX      ZxAnShdslSpanConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "A zxAnShdslSpanConfTable entry."
+        INDEX { ifIndex }
+        ::= { zxAnShdslSpanConfTable 1 }
+
+    ZxAnShdslSpanConfEntry ::= SEQUENCE {
+        zxAnShdslSpanConfDataPathType          INTEGER,
+        zxAnShdslSpanActualDataPathType        INTEGER,        
+        zxAnShdslSpanConfPam                   INTEGER,
+        zxAnShdslSpanActualPam                 INTEGER,
+        zxAnShdslSpanActualTransmitPower       Integer32
+    }
+
+    zxAnShdslSpanConfDataPathType  OBJECT-TYPE
+        SYNTAX      INTEGER 
+        {
+            atm(1), 
+            efm(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Configured data path type."
+        DEFVAL  { atm }
+        ::= { zxAnShdslSpanConfEntry 1 }
+
+    zxAnShdslSpanActualDataPathType  OBJECT-TYPE
+        SYNTAX      INTEGER 
+        {
+            atm(1), 
+            efm(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Actual data path type."
+        ::= { zxAnShdslSpanConfEntry 2 }        
+        
+    zxAnShdslSpanConfPam  OBJECT-TYPE
+        SYNTAX      INTEGER 
+        {
+            pam16(1), 
+            pam32(2),
+            auto(4)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Configured PAM constellation type."
+        DEFVAL  { auto }
+        ::= { zxAnShdslSpanConfEntry 3 }
+        
+    zxAnShdslSpanActualPam  OBJECT-TYPE
+        SYNTAX      INTEGER 
+        {
+            pam16(1),
+            pam32(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Actual PAM Constellation type."
+        ::= { zxAnShdslSpanConfEntry 4 }
+        
+    zxAnShdslSpanActualTransmitPower  OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.1 dBm"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Actual transmitted power."
+        ::= { zxAnShdslSpanConfEntry 5 }
+
+--------------------------------------------------------------------------------
+-- 3.1 SHDSL Line Trap Objects
+--------------------------------------------------------------------------------
+
+    zxAnShdslDataPathMismatchAlm           NOTIFICATION-TYPE
+        OBJECTS
+        {
+            zxAnShdslSpanConfDataPathType,
+            zxAnShdslSpanActualDataPathType
+        }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnShdslDataPathMismatchAlm trap will be sent when 
+             zxAnShdslSpanConfDataPathType is different from 
+             zxAnShdslSpanActualDataPathType. 
+             This trap only applies to SHDSL ports."
+        ::= { zxAnShdslLineTraps 1 }
+
+    zxAnShdslDataPathMismatchClr           NOTIFICATION-TYPE
+        OBJECTS
+        {
+            zxAnShdslSpanConfDataPathType,
+            zxAnShdslSpanActualDataPathType
+        }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnShdslDataPathMismatchClr trap will be sent when 
+             zxAnShdslSpanConfDataPathType is same with 
+             zxAnShdslSpanActualDataPathType.
+             This trap only applies to SHDSL ports."
+        ::= { zxAnShdslLineTraps 2 }
+
+
+        
+END

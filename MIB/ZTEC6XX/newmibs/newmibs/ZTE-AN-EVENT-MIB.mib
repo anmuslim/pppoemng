@@ -1,0 +1,1736 @@
+
+ZTE-AN-EVENT-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE, Integer32, 
+        Unsigned32, IpAddress, NOTIFICATION-TYPE    FROM SNMPv2-SMI
+        Opaque,TimeTicks, Counter32, Counter64    FROM SNMPv2-SMI
+        enterprises                                 FROM SNMPv2-SMI
+        RowStatus,DisplayString,TEXTUAL-CONVENTION  FROM SNMPv2-TC
+        TruthValue,DateAndTime   FROM SNMPv2-TC
+        InetAddressType     FROM INET-ADDRESS-MIB
+        InetAddress         FROM INET-ADDRESS-MIB        
+        IANAItuEventType,IANAItuProbableCause    FROM IANA-ITU-ALARM-TC-MIB
+        ItuPerceivedSeverity         FROM ITU-ALARM-TC-MIB
+        IANAItuProbableCauseOrZero   FROM ARC-MIB
+        ResourceId                   FROM ALARM-MIB
+        InetAddressType,InetAddress FROM INET-ADDRESS-MIB
+        MODULE-COMPLIANCE      FROM SNMPv2-CONF
+        OBJECT-GROUP      FROM SNMPv2-CONF
+        zxAnSystem        FROM ZTE-AN-SMI;
+
+
+    zxAnEventMib MODULE-IDENTITY
+        LAST-UPDATED "201406231200Z"
+        ORGANIZATION "ZTE Corporation"
+        CONTACT-INFO "ZTE NMS dept. 
+                      Zhou Tianzuo  ZTE Corporation
+                      Mail: zhou.tianzuo@zte.com.cn
+                      Tel : +86-21-68897247 "
+        DESCRIPTION  "This MIB defines managed objects of zte event mgmt. "
+        REVISION     "201406231200Z"
+        DESCRIPTION  "Add alarm management features to comply with  ZTE alarm R&D 
+                                specification. "
+         ::= {zxAnSystem 20}         
+           
+    zxAnEventGlobalObjects          OBJECT IDENTIFIER  ::= {zxAnEventMib 1}
+    zxAnEventObjects                OBJECT IDENTIFIER  ::= {zxAnEventMib 2}
+    zxAnEventNotifications          OBJECT IDENTIFIER  ::= {zxAnEventMib 3}
+    
+    zxAnEventReceiverObjects        OBJECT IDENTIFIER  ::= {zxAnEventObjects 1}
+    zxAnEventDefinitionObjects      OBJECT IDENTIFIER  ::= {zxAnEventObjects 2}
+    zxAnEventReportingObjects       OBJECT IDENTIFIER  ::= {zxAnEventObjects 3}    
+    zxAnEventOperationObjects       OBJECT IDENTIFIER  ::= {zxAnEventObjects 4}
+    zxAnEventActiveObjects          OBJECT IDENTIFIER  ::= {zxAnEventObjects 5}
+     
+    zxAnEventReportCtrlObjects      OBJECT IDENTIFIER  ::= {zxAnEventReportingObjects 2}
+    zxAnEventConfirmObjects         OBJECT IDENTIFIER  ::= {zxAnEventReportingObjects 3}
+    zxAnEventSyncObjects            OBJECT IDENTIFIER  ::= {zxAnEventReportingObjects 4}
+    
+--------------------------------------------------------------------------------
+-- Following objects are defined.
+
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- TEXTUAL-CONVENTION
+--------------------------------------------------------------------------------
+        
+   ZxAnIANAItuEventTypeOrZero ::= TEXTUAL-CONVENTION
+        STATUS  current
+        DESCRIPTION
+            "This TC can take any value of IANAItuEventType or 0.
+             IANAItuEventType is defined in the IANA-ITU-ALARM-TC-MIB
+             module, which is maintained at the IANA web site and
+             published in the Alarm MIB document (see RFC 3877)."
+        REFERENCE
+            "IANA-ITU-ALARM-TC-MIB MIB module as maintained at the IANA web site.
+             The initial module was also published in RFC 3877."
+        SYNTAX  INTEGER (0..11)
+
+--------------------------------------------------------------------------------
+-- Event Global Objects
+--------------------------------------------------------------------------------
+
+    zxAnEventCapabilities OBJECT-TYPE 
+        SYNTAX BITS {
+           snmpOperType(0),
+           securityLevel(1),
+           trapRptCompatible(2),
+           receiverPort(3),
+           supportPccwTrap(4)
+        }
+        MAX-ACCESS      read-only
+        STATUS          current
+        DESCRIPTION     
+            "The event management capabilities of this equipment. 
+             The bit value 1 means the function represented by this bit is 
+             supported.
+             securityLevel(1): value 1 means zxAnEventReceiverSecurityLevel is 
+                 supported and the SYNTAX of zxAnEventReceiverIndex is 
+                 DisplayString(SIZE(1..32)).
+             trapRptCompatible(2): value 1 means zxAnEventRcvrTrapRptCompatible 
+                 is supported.
+             receiverPort(3): value 1 means zxAnEventReceiverPort is supported.
+             supportPccwTrap(4): value 1 means zxAnEventRcvrTrapRptCompatible pccw is supported."
+        ::=  {  zxAnEventGlobalObjects  1  }
+        
+--------------------------------------------------------------------------------
+-- Event Receiver
+--------------------------------------------------------------------------------
+
+    zxAnEventReceiverTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF ZxAnEventReceiverEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "A list of trap destination entries."
+        ::= { zxAnEventReceiverObjects 5 }
+
+    zxAnEventReceiverEntry OBJECT-TYPE
+        SYNTAX ZxAnEventReceiverEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "This entry includes a destination IP address to which traps are 
+            sent for this community(snmp v2) or username (snmp v3).
+            
+            This entry just support ipv4 type and address.
+            
+            When the zxAnEventReceiverSnmpVer is set as snmpV1 or snmpV2c,
+            the zxAnEventReceiverUserName and zxAnEventReceiverSecurityLevel 
+            should not be configured, and always return 0 length and none(4)
+            when doing a get operation for this entry.
+            
+            When the zxAnEventReceiverSnmpVer is set as snmpV3, the 
+            zxAnEventReceiverCommunity should not be configured, and always
+            return 0 length when doing a get operation.
+            
+            case 1: to create or modify a trap server with SNMP V2 attribution
+               
+               - mandatory
+               zxAnEventReceiverIpAddrType
+               zxAnEventReceiverIpAddr  
+               zxAnEventReceiverSnmpVer 
+               zxAnEventReceiverCommunity 
+               zxAnEventReceiverEventFormat  
+               zxAnEventReceiverMinEventLevel 
+               zxAnEventReceiverEnable 
+               -optional
+               zxAnEventReceiverIsZteNmsSever 
+               
+            case 2: to create or modify a trap server with SNMP V3 attribution
+               
+               - mandatory
+               zxAnEventReceiverIpAddrType
+               zxAnEventReceiverIpAddr  
+               zxAnEventReceiverSnmpVer 
+               zxAnEventReceiverUserName
+               zxAnEventReceiverSecurityLevel 
+               zxAnEventReceiverEventFormat  
+               zxAnEventReceiverMinEventLevel 
+               zxAnEventReceiverEnable 
+               -optional
+               zxAnEventReceiverIsZteNmsSever                
+            "
+            
+        INDEX { zxAnEventReceiverName }
+        ::= { zxAnEventReceiverTable 1 }
+
+    ZxAnEventReceiverEntry ::= SEQUENCE {
+        zxAnEventReceiverName           DisplayString,
+        zxAnEventReceiverIpAddrType     InetAddressType,
+        zxAnEventReceiverIpAddr         InetAddress,
+        zxAnEventReceiverSnmpVer        INTEGER,
+        zxAnEventReceiverCommunity      DisplayString,
+        zxAnEventReceiverUserName       DisplayString,
+        zxAnEventReceiverSecurityLevel  INTEGER,
+        zxAnEventReceiverEventFormat    INTEGER,
+        zxAnEventReceiverEventType      BITS,
+        zxAnEventReceiverMinEventLevel  INTEGER,
+        zxAnEventReceiverEnable         INTEGER,
+        zxAnEventReceiverIsZteNmsSever  TruthValue,
+        zxAnEventReceiverPort           Integer32,
+        zxAnEventRcvrTrapRptCompatible  INTEGER,
+        zxAnEventReceiverRowStatus      RowStatus
+    }
+
+    zxAnEventReceiverName  OBJECT-TYPE
+        SYNTAX DisplayString(SIZE(1..32))
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "The index of a receiver.
+            If the bit securityLevel(1) of zxAnEventCapability is 1, the real 
+            SYNTAX is DisplayString(SIZE(1..32)). Otherwise the real SYNTAX is
+            Integer32(1..8)."
+        ::= { zxAnEventReceiverEntry 1 }
+    
+    zxAnEventReceiverIpAddrType  OBJECT-TYPE
+        SYNTAX InetAddressType
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "The destination address type."
+        ::= { zxAnEventReceiverEntry 2 }
+        
+    zxAnEventReceiverIpAddr  OBJECT-TYPE
+        SYNTAX InetAddress
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "The destination address for traps on behalf of this entry.
+            Only the aggregatable global unicast addresses are supported 
+            if the address type is IPv6."
+        ::= { zxAnEventReceiverEntry 3 }
+
+    zxAnEventReceiverSnmpVer  OBJECT-TYPE
+        SYNTAX  INTEGER 
+            {
+                  snmpV1(1),
+                  snmpV2c(2),
+                  snmpV3(3)
+                }
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "It is the snmp version which a receiver expects."
+        DEFVAL { snmpV2c }
+        ::= { zxAnEventReceiverEntry 4 }
+
+    zxAnEventReceiverCommunity  OBJECT-TYPE
+        SYNTAX DisplayString(SIZE(0..32))
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "The community that a receiver expects."
+        ::= { zxAnEventReceiverEntry 5 }
+    
+    zxAnEventReceiverUserName  OBJECT-TYPE
+        SYNTAX DisplayString(SIZE(0..32))
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "The user name of the SNMP V3 protocol that a receiver expects."
+        ::= { zxAnEventReceiverEntry 6 }
+
+    zxAnEventReceiverSecurityLevel OBJECT-TYPE
+        SYNTAX  INTEGER { noAuthNoPriv(1),
+                          authNoPriv(2),
+                          authPriv(3),
+                          none(4)
+                         }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "A level of security at which SNMP messages can be
+             sent or with which operations are being processed;
+             in particular, one of:
+             noAuthNoPriv - without authentication and without privacy,
+             authNoPriv   - with authentication but without privacy,
+             authPriv     - with authentication and with privacy.
+             These three values are ordered such that
+             noAuthNoPriv is less than authNoPriv and
+             authNoPriv is less than authPriv.
+             "
+       ::= { zxAnEventReceiverEntry 7 }
+       
+    zxAnEventReceiverEventFormat  OBJECT-TYPE
+        SYNTAX  INTEGER
+            {
+                snmpTrap(1),
+                snmpInform(2)
+            }
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "It is the event format which a receiver expects.
+            Trap is a event sent to manager and no confirm is needed.
+            But inform need the confirm from a manager."
+        DEFVAL { snmpTrap }            
+        ::= { zxAnEventReceiverEntry 8 }
+
+    zxAnEventReceiverEventType  OBJECT-TYPE
+        SYNTAX BITS {
+                     equipmentEvent(0),
+                     qualityOfServiceEvent(1),
+                     communicationsEvent(2),
+                     environmentEvent(3),
+                     processingErrorEvent(4),
+                     integrityViolation (5),
+                     operationalViolation (6),
+                     physicalViolation (7),
+                     secServiceOrMechanismViolation (8),
+                     timeDomainViolation (9)
+                    }
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "The event type that a receiver expects.
+             
+            The event type are defined in ITU-T X.733.
+            
+            -  equipment event type: 
+                An event of this type is principally 
+            associated with an equipment fault;
+             
+            -  quality of service event type: 
+                An event of this type is
+             principally associated with a degradation in the quality of a service;
+             
+            -  communications event type: 
+                An event of this type is principally
+             associated with the procedures and/or processes required to convey 
+             information from one point to another;
+            
+            -  environmental event type:
+                An event of this type is principally 
+            associated with a condition relating to an enclosure in which the 
+            equipment resides.
+
+            -  processing error event type: 
+                An event of this type is 
+            principally associated with a software or processing fault;
+            "
+        DEFVAL { { equipmentEvent,qualityOfServiceEvent,communicationsEvent,
+                environmentEvent,processingErrorEvent  } }
+        ::= { zxAnEventReceiverEntry 9 }
+
+    zxAnEventReceiverMinEventLevel  OBJECT-TYPE
+        SYNTAX INTEGER {                     
+                    cleared(1),
+                    indeterminate(2),
+                    critical(3),
+                    major(4),
+                    minor(5),
+                    warning(6),
+                    notification(7)
+                 }
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "The min event level that a receiver expects.If the actual event 
+            level is more serious then this value,the event will be sent to 
+            Event Receiver. For example,if this value is cleared(5),all the 
+            events that the level in critical(3),major(4),minor(5),warning(6),
+            indeterminate(2) and cleared(1) will be sent,but notification will 
+            not be sent.
+            
+            The event levels are defined in ITU-T X.733.
+            
+           -  critical: The Critical severity level indicates that a service 
+             affecting condition has occurred and an immediate corrective action
+             is required.  Such a severity can be reported, for example, when 
+             a managed object becomes totally out of service and its capability 
+             must be restored. 
+             
+           -   major: The Major severity level indicates that a service 
+            affecting condition has developed and an urgent corrective action 
+            is required.  Such a severity can be reported, for example, when 
+            there is a severe degradation in the capability of the managed 
+            object and its full capability must be restored. 
+            
+           -   minor: The Minor severity level indicates the existence of 
+            a non-service affecting fault condition and that corrective action 
+            should be taken in order to prevent a more serious (for example, 
+            service affecting) fault. Such a severity can be reported, 
+            for example, when the detected alarm condition is not currently 
+            degrading the capacity of the managed object. 
+            
+           -   warning: The Warning severity level indicates the detection of 
+            a potential or impending service affecting fault, before any 
+            significant effects have been felt. Action should be taken to 
+            further diagnose (if necessary) and correct the problem in order 
+            to prevent it from becoming a more serious service affecting fault.
+            
+           -   cleared: The Cleared severity level indicates the clearing of 
+            one or more previously reported alarms. This alarm clears all 
+            alarms for this managed object that have the same Alarm type,
+            Probable cause and Specific problems (if given).  
+            Multiple associated notifications may be cleared by using 
+            the Correlated notifications parameter (defined below).
+            This Recommendation | International Standard does not require that
+            the clearing of previously reported alarms be reported.  
+            Therefore, a managing system cannot assume that the absence of
+            an alarm with the Cleared severity level means that the condition
+            that caused the generation of previous alarms is still present.  
+               Managed object definers shall state if, and under which 
+            conditions, the Cleared severity level is used.
+               
+            -  indeterminate: The Indeterminate severity level indicates that 
+            the severity level cannot be determined. 
+
+
+            -  notification: The notification severity level indicates that 
+            only a infomation to be report and it is either a fault or 
+            a potential fault. 
+
+            "
+        DEFVAL { notification }
+        ::= { zxAnEventReceiverEntry 10 }
+
+    zxAnEventReceiverEnable  OBJECT-TYPE
+        SYNTAX INTEGER
+            {
+                enable(1),
+                disable(2)
+            }                
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "Enable or disable a receiver to receive the event."
+        DEFVAL { enable }
+        ::= { zxAnEventReceiverEntry 11 }
+
+    zxAnEventReceiverIsZteNmsSever  OBJECT-TYPE
+        SYNTAX  TruthValue 
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "If or not it is a zte's nms.
+            true(1): it is a zte's nms;
+            false(2): it is not a zte's nms.
+            "
+        ::= { zxAnEventReceiverEntry 12 }
+        
+    zxAnEventReceiverPort  OBJECT-TYPE
+        SYNTAX      Integer32(1..65535) 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "The port number of the event receiver."
+        DEFVAL { 162 }
+        ::= { zxAnEventReceiverEntry 13 }
+        
+    zxAnEventRcvrTrapRptCompatible  OBJECT-TYPE
+        SYNTAX INTEGER
+            {
+                v20(1),
+                v12(2),
+                pccw(3)
+            }                
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "The trap reporting compatible identification that the event 
+             receiver can process."
+        DEFVAL { v20 }
+        ::= { zxAnEventReceiverEntry 14 }
+        
+        
+    zxAnEventReceiverRowStatus  OBJECT-TYPE
+        SYNTAX RowStatus 
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "This entry's row status.
+            
+            The state of this conceptual row only support 
+            'not exist' and  'active'.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+            
+            To create a row in this table, a manager must
+            set this object to createAndGo(4), and must comply 
+            with the multi-variables usage rules in zxAnSrvPortConfEntry
+            description.
+    
+            To delete a row in this table, a manager must
+            set this object to destroy(6). 
+             
+            To query this object, always return 1."  
+            
+        ::= { zxAnEventReceiverEntry 50 }
+
+
+--------------------------------------------------------------------------------
+-- Event Definition Objects
+--------------------------------------------------------------------------------
+    zxAnEventDefinitionTable    OBJECT-TYPE
+        SYNTAX SEQUENCE OF ZxAnEventDefinitionEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "Event definition table."
+        ::= { zxAnEventDefinitionObjects 5 }
+
+    zxAnEventDefinitionEntry OBJECT-TYPE
+        SYNTAX ZxAnEventDefinitionEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "Event definition table entry.
+             This entry contains all the events information: code,
+             severity, event type, propable cause, service affect,
+             resource type and the event description."
+        INDEX { zxAnEventDefCode }
+        ::= { zxAnEventDefinitionTable 1 }
+
+    ZxAnEventDefinitionEntry ::= SEQUENCE {
+        zxAnEventDefCode                    Integer32,        
+        zxAnEventDefSeverity                INTEGER,         
+        zxAnEventDefEventType               ZxAnIANAItuEventTypeOrZero,
+        zxAnEventDefProbableCause           IANAItuProbableCauseOrZero,
+        zxAnEventDefServiceAffect           INTEGER,
+        zxAnEventDefResourceType            INTEGER,
+        zxAnEventDefDescription             DisplayString        
+    }
+    
+    zxAnEventDefCode  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Event or alarm code."
+        ::= { zxAnEventDefinitionEntry 1 }    
+    
+    zxAnEventDefSeverity  OBJECT-TYPE
+        SYNTAX      INTEGER  {           
+            indeterminate (2),
+            critical (3),
+            major (4),
+            minor (5),
+            warning (6),
+            notification(7)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The default severity of a event."
+        ::= { zxAnEventDefinitionEntry 2 }          
+        
+    zxAnEventDefEventType  OBJECT-TYPE
+        SYNTAX      ZxAnIANAItuEventTypeOrZero
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The event type are defined in ITU-T X.733.            
+            "
+        ::= { zxAnEventDefinitionEntry 3 }        
+    
+    zxAnEventDefProbableCause  OBJECT-TYPE
+        SYNTAX      IANAItuProbableCauseOrZero
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The default propable cause of a event.
+            All the propable causes are defined in the ITU-T X.733 "
+        ::= { zxAnEventDefinitionEntry 4 }
+        
+    zxAnEventDefServiceAffect  OBJECT-TYPE
+        SYNTAX      INTEGER { 
+            serviceAaffecting(1),
+            nonServiceAffecting(2),
+            serviceIndependent(3)
+        } 
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The default service affect of a event."
+        ::= { zxAnEventDefinitionEntry 5 }
+        
+    zxAnEventDefResourceType  OBJECT-TYPE
+        SYNTAX      INTEGER{ 
+            ne(1),
+            card(4),
+            port(5),
+            onu(6),
+            onuUni(7)
+        } 
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The default resource type of a event."
+        ::= { zxAnEventDefinitionEntry 6 }     
+   
+    zxAnEventDefDescription  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..255))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Event description."
+        ::= { zxAnEventDefinitionEntry 7 } 
+         
+--------------------------------------------------------------------------------
+-- Event Reporting Control Objects
+--------------------------------------------------------------------------------
+
+    zxAnEventRptCtrlGlbObjects  OBJECT IDENTIFIER  ::= {zxAnEventReportCtrlObjects 1} 
+    
+    zxAnEventReportingRateLimit OBJECT-TYPE 
+        SYNTAX       Integer32(0..50)
+        MAX-ACCESS   read-write
+        STATUS       current
+        DESCRIPTION       
+            "Limit the number of sending event per minutes.             
+             Value 0 means no limit.
+             
+             This object is used to prevent sending too many events to NMS at 
+             the same time. 
+            "    
+        DEFVAL  { 50 }
+        ::=  {  zxAnEventRptCtrlGlbObjects 1 }  
+        
+    zxAnEventReportingDelay  OBJECT-TYPE
+        SYNTAX     Integer32(0..5)
+        UNITS      "seconds"
+        MAX-ACCESS read-write
+        STATUS     current
+        DESCRIPTION
+            "Event sending delay.
+             Value 0 means event is sent without delay.
+             
+             This object is used to prevent that event and restoring event occur 
+             frequently in a short time.
+            "
+        DEFVAL  { 0 }
+        ::= { zxAnEventRptCtrlGlbObjects 2 }
+    
+    zxAnEventTITimeInterval OBJECT-TYPE
+      SYNTAX  Integer32(1..3600)
+      UNITS       "seconds"
+      MAX-ACCESS  read-write
+      STATUS  current
+      DESCRIPTION
+        "This variable indicates the time interval used for the nalmTI
+         state, in units of second.  It is a pre-defined length of time
+         in which the resource will stay in the nalmTI state before
+         transition into the alm state.
+    
+         Instances of this object SHOULD persist across agent restarts." 
+      DEFVAL  { 10 }
+      ::= { zxAnEventRptCtrlGlbObjects 21 }
+    
+    zxAnEventCDTimeInterval OBJECT-TYPE
+      SYNTAX  Integer32(1..3600)
+      UNITS       "seconds"
+      MAX-ACCESS  read-write
+      STATUS  current
+      DESCRIPTION
+        "This variable indicates the time interval used for the nalmQICD
+         state, in units of second.  It is a pre-defined length of time
+         in which the resource will stay in the nalmQICD state before
+         transition into the alm state after it is problem-free.
+    
+         Instances of this object SHOULD persist across agent restarts." 
+      DEFVAL  { 10 }
+      ::= { zxAnEventRptCtrlGlbObjects 22 }
+      
+    zxAnEventNalmClearActiveAlm OBJECT-TYPE
+      SYNTAX  TruthValue      
+      MAX-ACCESS  read-write
+      STATUS  current
+      DESCRIPTION
+        "If or not set the alarms generated masked that should be masked.
+         true(1): mask the alarms;
+         false(2): not mask the alarms."    
+      DEFVAL  {true}
+      ::= { zxAnEventRptCtrlGlbObjects 23 }    
+      
+--------------------------------------------------------------------------------
+-- Event Reporting Control Profile Table
+--------------------------------------------------------------------------------
+    
+    zxAnEventRptCtrlProfileTable    OBJECT-TYPE
+        SYNTAX     SEQUENCE OF ZxAnEventRptCtrlProfileEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "Event control profile table. "
+        ::= { zxAnEventReportCtrlObjects 5 }
+
+    zxAnEventRptCtrlProfileEntry OBJECT-TYPE
+        SYNTAX     ZxAnEventRptCtrlProfileEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "Event reporting control profile table entry."
+        INDEX { zxAnEventRptCtrlPrfName }
+        ::= { zxAnEventRptCtrlProfileTable 1 }        
+    
+    ZxAnEventRptCtrlProfileEntry ::= SEQUENCE {
+        zxAnEventRptCtrlPrfName                 DisplayString,  
+        zxAnEventRptCtrlPrfAdminStatus          INTEGER,
+        zxAnEventRptCtrlPrfRowStatus            RowStatus
+    }
+
+    zxAnEventRptCtrlPrfName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Event control profile name."
+        ::= { zxAnEventRptCtrlProfileEntry 1 }
+    
+    zxAnEventRptCtrlPrfAdminStatus  OBJECT-TYPE
+        SYNTAX      INTEGER { 
+            active(1),
+            deactive(2)
+        } 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Activate the event control profile, or deactivate the 
+             event control profile.
+             active(1): activate the event control profile;
+             deactive(2): deactivate the event control profile."
+        DEFVAL  {active}
+        ::= { zxAnEventRptCtrlProfileEntry 2 }
+
+    zxAnEventRptCtrlPrfRowStatus  OBJECT-TYPE
+        SYNTAX     RowStatus        
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The row status of this entry.
+                        
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnExampleFunc1Xxx1Entry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To query this object, the agent always returns active(1)."
+        ::= { zxAnEventRptCtrlProfileEntry 50 }
+
+--------------------------------------------------------------------------------
+-- Event Reporting Control Profile Rule Table
+--------------------------------------------------------------------------------
+
+    zxAnEventRptCtrlProfileRuleTable    OBJECT-TYPE
+        SYNTAX     SEQUENCE OF ZxAnEventRptCtrlProfileRuleEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "Event control profile rule table. "
+        ::= { zxAnEventReportCtrlObjects 6 }
+
+    zxAnEventRptCtrlProfileRuleEntry OBJECT-TYPE
+        SYNTAX     ZxAnEventRptCtrlProfileRuleEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "Event reporting control profile rule table entry. 
+            
+             When a manager wants to create a control profile rule, it must 
+             comply with the multi-variables usage rule that all the mib 
+             variables related to same fuction must be in one snmp set 
+             operation, the variables have two type: mandatory and optional.
+       
+             Mandatory variables must be in the one snmp set operation.
+             Optional variables may be in the one snmp set operation with the 
+             mandatory variables, but must not be used alone.
+                    
+             To create a control profile rule,  there are several cases base 
+             on the variable combination, and the mandatory and 
+             optional variables for each case are different
+             
+             case 1: to create or modify a event code's severity rule 
+             
+                - mandatory:
+                zxAnEventRptCtrlEventCode,
+                zxAnEventRptCtrlRptSeverity
+                -optional
+                none  
+             
+                When do a query operation with this configuration, 
+                the manager should return 0 for the 
+                zxAnEventRptCtrlProbableCause, return none(255) for the 
+                zxAnEventRptCtrlServiceAffect and return alm(5) for the 
+                zxAnEventRptCtrlAdminStatus
+             
+             case 2: to create or modify a series of event codes' severity 
+                rule, the codes according to the zxAnEventRptCtrlProbableCause
+                and zxAnEventRptCtrlServiceAffect   
+                
+                - mandatory:
+                zxAnEventRptCtrlProbableCause,
+                zxAnEventRptCtrlServiceAffect,
+                zxAnEventRptCtrlRptSeverity
+                -optional
+                none  
+             
+                When do a query operation with this configuration, 
+                the manager should return 65535 for the 
+                zxAnEventRptCtrlEventCode, and return alm(5) for the 
+                zxAnEventRptCtrlAdminStatus
+             
+             case 3: to create or modify a event code's mask rule 
+             
+                - mandatory:
+                zxAnEventRptCtrlEventCode,
+                zxAnEventRptCtrlAdminStatus
+                -optional
+                none  
+             
+                When do a query operation with this configuration, 
+                the manager should return 0 for the 
+                zxAnEventRptCtrlProbableCause, return none(255) for the 
+                zxAnEventRptCtrlServiceAffect and return none(255) for the 
+                zxAnEventRptCtrlRptSeverity   
+             
+            case 4: to create or modify a series of event codes' mask rule,
+                the codes according to the zxAnEventRptCtrlProbableCause
+                and zxAnEventRptCtrlServiceAffect   
+                
+                - mandatory:
+                zxAnEventRptCtrlProbableCause,
+                zxAnEventRptCtrlServiceAffect,
+                zxAnEventRptCtrlAdminStatus
+                -optional
+                none  
+             
+                When do a query operation with this configuration, 
+                the manager should return 65535 for the 
+                zxAnEventRptCtrlEventCode, and return none(255) for the 
+                zxAnEventRptCtrlRptSeverity"       
+             
+        INDEX  { zxAnEventRptCtrlPrfName, zxAnEventRptCtrlPrfRuleIndex }
+        ::= { zxAnEventRptCtrlProfileRuleTable 1 }        
+    
+    ZxAnEventRptCtrlProfileRuleEntry ::= SEQUENCE {        
+        zxAnEventRptCtrlPrfRuleIndex            Integer32,
+        zxAnEventRptCtrlEventCode               Integer32,        
+        zxAnEventRptCtrlProbableCause           IANAItuProbableCauseOrZero,        
+        zxAnEventRptCtrlServiceAffect           INTEGER,
+        zxAnEventRptCtrlAdminStatus             INTEGER,
+        zxAnEventRptCtrlRptSeverity             INTEGER,
+        zxAnEventRptCtrlPrfRuleRowStatus        RowStatus
+    }
+
+    zxAnEventRptCtrlPrfRuleIndex  OBJECT-TYPE
+        SYNTAX      Integer32(1..32)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Event control profile rule index."
+        ::= { zxAnEventRptCtrlProfileRuleEntry 1 }
+        
+    zxAnEventRptCtrlEventCode  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Event code."
+        ::= { zxAnEventRptCtrlProfileRuleEntry 2 }
+        
+    zxAnEventRptCtrlProbableCause  OBJECT-TYPE
+        SYNTAX      IANAItuProbableCauseOrZero
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The propable cause is of the cause of the events"
+        ::= { zxAnEventRptCtrlProfileRuleEntry 3 }
+        
+    zxAnEventRptCtrlServiceAffect  OBJECT-TYPE
+        SYNTAX      INTEGER { 
+            serviceAffecting(1),
+            nonServiceAffecting(2),
+            serviceIndependent(3),
+            all(4),
+            none(255)
+        } 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The service affect indicates the events' affect."
+        ::= { zxAnEventRptCtrlProfileRuleEntry 4 }
+
+    zxAnEventRptCtrlAdminStatus  OBJECT-TYPE
+        SYNTAX      INTEGER { 
+            nalm(1),
+            nalmQI(2),
+            nalmTI(3),
+            nalmQICD(4),
+            alm(5)
+        } 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Defined in M.3100 Amendment 3 [M.3100 Amd3], there are five
+             ARC states: alm, nalm, nalmQI, nalmQICD, and nalmTI.
+        
+                alm:        Alarm reporting is turned on (i.e., is allowed).
+                nalm:       Alarm reporting is turned off (i.e., not allowed).
+                nalmQI:     nalm - Qualified Inhibit. Alarm reporting is
+                            turned off until the managed entity is qualified
+                            problem-free for an optional persistence interval.
+                            Problem-free means that the condition corresponding
+                            to the specified alarm type is cleared.
+                nalmQICD:   nalmQI - Count down.  This is a substate of nalmQI
+                            and performs the persistence timing countdown
+                            function after the managed entity is qualified
+                            problem-free.
+                nalmTI:     nalm - Timed Inhibit.  Alarm reporting is turned
+                            off for a specified time interval.
+        
+             alm may transition to nalm, nalmQI or nalmTI by management request.
+        
+             nalm may transition to alm, nalmQI or nalmTI by management request.
+        
+             nalmQI may transition to nalm or alm by management request.
+        
+             nalmQI may transition to alm automatically
+                     if qualified problem-free (if nalmQICD is not supported) or
+                     if the CD timer expired (if nalmQICD is supported)
+        
+             nalmTI may transition to alm or nalm by management request.
+        
+             nalmTI may transition to alm automatically if the TI timer expired.
+        
+             Further details of ARC state transitions are defined in Figure 3
+             of M.3100 Amd3 [M.3100 Amd3].
+        
+             According to the requirements in M.3100 Amd3, a resource
+             supporting the ARC feature shall support the alm state and at
+             least one of the nalm, nalmTI, and nalmQI states. The nalmQICD
+             state is an optional substate of nalmQI.
+        
+             The arcState object controls the alarm reporting state of a
+             resource. Note that the state alm (alarm reporting is allowed) is
+             not listed in the enumeration of the value of this object. However,
+             this state is implicitly supported by the mib.
+             Once a resource enters the normal reporting mode (i.e., in the alm
+             state) for the specified alarm type, the corresponding
+             row will be automatically deleted from the arc table.
+             Also the manual setting of arcState to alm can be achieved through
+             setting the RowStatus object to 'destroy'.
+        
+             The nalamQICD state is a transitional state from nalmQI to alm. It
+             is optional depending on the resource type and the implementation
+             of the resource.  If it is supported, before the state
+             transitions from nalmQI to alm, a count down period is activated
+             for a duration set by the object arcNalmCDTimeInterval.  When the
+             time is up, the arcState transitions to alm."
+        ::= { zxAnEventRptCtrlProfileRuleEntry 21 }
+
+    zxAnEventRptCtrlRptSeverity  OBJECT-TYPE
+        SYNTAX      INTEGER  {           
+            indeterminate(2),
+            critical(3),
+            major(4),
+            minor(5),
+            warning(6),
+            none(255)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "To create or modify a severity rule, the value of
+             zxAnEventRptCtrlRptSeverity should be set."
+        ::= { zxAnEventRptCtrlProfileRuleEntry 31 }
+
+    zxAnEventRptCtrlPrfRuleRowStatus  OBJECT-TYPE
+        SYNTAX     RowStatus        
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The row status of this entry.
+            
+            The state of this conceptual row only support 
+            'not exist' and  'active'.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+            
+            To create a row in this table, a manager must
+            set this object to createAndGo(4), and must comply 
+            with the multi-variables usage rules in zxAnSrvPortConfEntry
+            description.
+    
+            To delete a row in this table, a manager must
+            set this object to destroy(6). 
+             
+            To query this object, always return 1."
+        ::= { zxAnEventRptCtrlProfileRuleEntry 50 }
+                             
+--------------------------------------------------------------------------------
+-- Event Reporting Control Resource Table
+--------------------------------------------------------------------------------
+
+    zxAnEventRptCtrlResourceTable    OBJECT-TYPE
+        SYNTAX     SEQUENCE OF ZxAnEventRptCtrlResourceEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "Event control profile table. "
+        ::= { zxAnEventReportCtrlObjects 7 }
+
+    zxAnEventRptCtrlResourceEntry OBJECT-TYPE
+        SYNTAX     ZxAnEventRptCtrlResourceEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "Event reporting control profile table entry."
+        INDEX { zxAnEventRptCtrlResId }
+        ::= { zxAnEventRptCtrlResourceTable 1 }        
+    
+    ZxAnEventRptCtrlResourceEntry ::= SEQUENCE {
+        zxAnEventRptCtrlResId              ResourceId,
+        zxAnEventRptCtrlResPrfName         DisplayString, 
+        zxAnEventRptCtrlResAdminStatus     INTEGER,
+        zxAnEventRptCtrlResRowStatus       RowStatus
+    }
+
+    zxAnEventRptCtrlResId  OBJECT-TYPE
+        SYNTAX      ResourceId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The resource id is of ResourceId type, indicates the 
+             resource id of a event."
+        ::= { zxAnEventRptCtrlResourceEntry 1 }
+
+    zxAnEventRptCtrlResPrfName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Event control profile name.
+             When the event control profile is applied to a resource id, 
+             the profile name should not be 0 length."
+        ::= { zxAnEventRptCtrlResourceEntry 2 }
+        
+    zxAnEventRptCtrlResAdminStatus  OBJECT-TYPE
+        SYNTAX      INTEGER { 
+            nalm(1),            
+            alm(5)
+        } 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "   alm:        Alarm reporting is turned on (i.e., is allowed).
+                nalm:       Alarm reporting is turned off (i.e., not allowed).
+            "
+        DEFVAL { alm }
+        ::= { zxAnEventRptCtrlResourceEntry 3 }
+
+    zxAnEventRptCtrlResRowStatus  OBJECT-TYPE
+        SYNTAX     RowStatus        
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The row status of this entry.
+            
+            The state of this conceptual row only support 
+            'not exist' and  'active'.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+            
+            To create a row in this table, a manager must
+            set this object to createAndGo(4), and must comply 
+            with the multi-variables usage rules in zxAnSrvPortConfEntry
+            description.
+    
+            To delete a row in this table, a manager must
+            set this object to destroy(6). 
+             
+            To query this object, always return 1."
+        ::= { zxAnEventRptCtrlResourceEntry 50 }
+
+--------------------------------------------------------------------------------
+-- Event Confirm Objects
+--------------------------------------------------------------------------------
+    
+-- IMPORTANT!! 
+-- The mechanism of trap confirmation
+------------------------------------------------------------------------------
+-- The trap confirmation is often needed when the trap is a important 
+-- event.And this function will avoid the defect of a trap because SNMP trap is
+-- based on UDP and has no confirmation, that is,a agent broadcasts a tarp and 
+-- dosen't care if a target manager has received this trap.
+-- 
+-- This mib defines the mechanism of trap confirmation to enforce 
+-- the reliability of trap recieving.
+-- 
+--   1.The main skill in this mechanism is that the trap community is used to 
+--     bring information about confirmation.
+--   2.The information in a trap community includes the real community,
+--     eventId of this trap and the key word to indiacte if this trap need 
+--     confirmation 
+--   3.The syntax of information in a trap community is as following.
+--    real community + '@eventId='+ eventId + '@level=' + eventLevel + '@confirm' + '@timestamp'
+-- 
+--     The community is divided into some fields by symbol '@'.Thesefields are
+-- 
+--       real community    :the actual community in this trap
+--       eventId           :the event Id of this trap,it's a index of a event.
+--                          The value style is a name-value pair,such as 
+--                          "eventId=145"
+--       event level       :the event level of this trap,it's a  dispaly string 
+--                          and the available values are:
+--                             critical,
+--                             major,
+--                             minor,
+--                             warning,
+--                             indeterminate,
+--                             cleared,
+--                             notification
+--
+--                          The value style is a name-value pair,such as 
+--                          "level=cleared"
+--       confirm           :If this field exist,this trap should be  confirmed by
+--                          a manager.
+--                          The value style is a key word,such as "confirm"
+-- 
+--       timestamp          :the occurrence time of this trap,it's  format year(xxxx) + month(xx) + date(xx) 
+--                           + hour(xx) + minute(xx) + second(xx), the timestamp string's length is 14,the 
+--                            range of field is: year:[2000, 2130];month:[1,12];date:[1,31];hour:[0,23];
+--                            minute:[0,59];second:[0,59]
+--                          for  example: 20080111010159
+-- 
+--     Examples of a trap community,  
+--         1) a trap community with confirmation
+--           public@eventId=1022@level=critical@confirm@20081124151349
+-- 
+--         2) a trap community without confirmation
+--           public@eventId=1022@level=critical@20080124151309 
+-- 
+-- 
+-- 
+--    4.The procedures of trap sending and confirming
+-- 
+--         1) The agent sends a trap with community including key word "confirm".
+--            And begin to wait for the manager's confirmation.
+--         2) The manager receives this trap and anaylizes its community.If the 
+--            key word "confirm" is found,the manager get eventId and event 
+--            level from this community.
+--         3) The manager sets eventId to agent's zxAnEventConfirmEventId if 
+--            event level isn't "cleared".
+--         4) The manager sets eventId to agent's zxAnEventConfirmClearedEventId
+--            if  event level is "cleared".
+--         5) When zxAnEventConfirmEventId or zxAnEventConfirmClearedEventId is 
+--            set,the agent should take this event as confirmed event and finishes
+--            the waiting process for confirmation.
+--         6) If the agent dosen't received the confirmation after firt time out,
+--            then go to procedure 1) until retry times is reached.
+--         7) After above procedures,the process of trap sending and confirming 
+--            is over.
+--
+------------------------------------------------------------------------------
+
+    zxAnEventConfirmGlbObjects  OBJECT IDENTIFIER  ::= {zxAnEventConfirmObjects 1}
+    
+    zxAnEventConfirmEventId OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The non cleard Event Id to be confirmed by a snmp manager.
+            When a manager receive a trap with confirmation information,
+            then the manager should set this mib object to inform the agent
+            that this manager has got this event.And then the agent should 
+            remove this event from a unconfirmed event queue."
+        ::= { zxAnEventConfirmGlbObjects 1 }
+
+
+    zxAnEventConfirmClearedEventId OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The cleard Event Id to be confirmed by a snmp manager.
+            When a manager receive a trap with confirmation information,
+            then the manager should set this mib object to inform the agent
+            that this manager has got this event.And then the agent should 
+            remove this event from a unconfirmed event queue."
+        ::= { zxAnEventConfirmGlbObjects 2 }
+        
+    zxAnEventConfirmTimeout    OBJECT-TYPE 
+        SYNTAX       Integer32(1..60)
+        UNITS        "seconds"
+        MAX-ACCESS   read-write
+        STATUS       current
+        DESCRIPTION       
+            "Specifies the time-out value, in seconds, for an event to be
+             confirmed.
+             The multi-variables binding rule should be complied with 
+             when a manager configures time zone. According to this rule, 
+             all the related mib variables must be included in one SNMP 
+             set operation. 
+                    
+             There are two types of variables: mandatory and optional.
+             All of the mandatory variables must be included in one SNMP
+             set operation. Optional variables may be included in one 
+             SNMP set operation with the mandatory variables, but must 
+             not be used alone. 
+                    
+             To configure time zone, the mandatory and optional variables 
+             are as follows:
+             mandatoty: zxAnEventConfirmTimeout, 
+                        zxAnEventResendingTimes
+             optional : none "
+        DEFVAL { 30 }
+        ::= { zxAnEventConfirmGlbObjects 3 }
+    
+    zxAnEventResendingTimes OBJECT-TYPE 
+        SYNTAX       Integer32(1..3)
+        MAX-ACCESS   read-write
+        STATUS       current
+        DESCRIPTION       
+            "The resending event times when device does not receive the event 
+             confirm message from the snmp manager.
+             
+             This variable must comply with the multi-variables binding 
+             rule described in zxAnEventConfirmTimeout."
+        DEFVAL { 1 }
+        ::= { zxAnEventConfirmGlbObjects 4 }
+
+--------------------------------------------------------------------------------
+-- Event Synchronization Objects
+--------------------------------------------------------------------------------
+    zxAnEventSyncGlbObjects        OBJECT IDENTIFIER  ::= {zxAnEventSyncObjects 1}
+    
+    zxAnEventSyncStartEventId OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "It is used to tell an agent which EventId should be began with 
+            when a manager get zxAnEventNextEventIdList.
+            
+            If it is 0,zxAnEventNextEventIdList should begin with the first event.
+            "
+        ::= { zxAnEventSyncGlbObjects 1 }
+    
+    zxAnEventSyncNextEventIdList OBJECT-TYPE
+        SYNTAX      OBJECT IDENTIFIER
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The next EventIdList is used to synchronize events by a manager.
+            Before the synchronization,a manager will get all the eventId via 
+            this mib object,and then to judge which event has not been in 
+            manager's database so as to tell the agent to resend the missing 
+            events.
+            "
+        ::= { zxAnEventSyncGlbObjects 2 }
+        
+    zxAnEventSyncSpecificEvents OBJECT-TYPE
+        SYNTAX      OBJECT IDENTIFIER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "It is used to excute a process to report the specific events 
+            again.
+            This object is like a style of OID.And each number of OID is the 
+            eventId.
+            When this object is set,the agent should resend traps of these 
+            eventId.And these traps still need to be confirmed by a manager."
+        ::= { zxAnEventSyncGlbObjects 3 }
+        
+    zxAnEventSyncUnconfirmedEvents OBJECT-TYPE
+        SYNTAX      INTEGER
+            {
+                syncUnconfirmedEvents(1)
+            }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "It is used to excute a process to report the unconfirmed events 
+            again.
+            When this object is set,the agent should resend traps of these 
+            unconfirmed events.And these traps still need to be confirmed by 
+            a manager."
+        ::= { zxAnEventSyncGlbObjects 4 }        
+     
+        
+--------------------------------------------------------------------------------
+-- Event Operation Objects
+--------------------------------------------------------------------------------
+    zxAnEventOperGlbObjects        OBJECT IDENTIFIER  ::= {zxAnEventOperationObjects 1}
+    
+    zxAnEventClearEventId OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The non cleard Event Id to be deleted by a snmp manager.
+            The agent should remove this event from event queue.
+            The trap deleting is often needed when the trap is unable 
+            to be cleared in NE agent."
+        ::= { zxAnEventOperGlbObjects 1 }
+        
+--------------------------------------------------------------------------------
+-- Event Active Objects
+--------------------------------------------------------------------------------
+    zxAnEventActiveTable OBJECT-TYPE
+       SYNTAX      SEQUENCE OF ZxAnEventActiveEntry
+       MAX-ACCESS  not-accessible
+       STATUS      current
+       DESCRIPTION
+           "A table of Active Alarms entries."
+       ::= { zxAnEventActiveObjects 2 }
+    
+    zxAnEventActiveEntry OBJECT-TYPE
+       SYNTAX      ZxAnEventActiveEntry
+       MAX-ACCESS  not-accessible
+       STATUS      current
+       DESCRIPTION
+           "Entries appear in this table when alarms are raised.  They
+            are removed when the alarm is cleared.
+    
+            If under extreme resource constraint the system is unable to
+            add any more entries into this table, then the
+            zxAnEventActiveOverflow statistic will be increased by one."
+       INDEX       { zxAnEventActiveIndex }
+       ::= { zxAnEventActiveTable 1 }
+    
+    ZxAnEventActiveEntry ::= SEQUENCE {
+       zxAnEventActiveIndex                 Integer32,
+       zxAnEventActiveCode                  Integer32,
+       zxAnEventActiveSeverity              ItuPerceivedSeverity,
+       zxAnEventActiveNotificationId        OBJECT IDENTIFIER,
+       zxAnEventActiveVariables            Integer32,       
+       zxAnEventActiveResourceId            ResourceId,
+       zxAnEventActiveDescription           DisplayString,
+       zxAnEventActiveDateAndTime           DateAndTime
+    }
+    
+    zxAnEventActiveIndex OBJECT-TYPE
+       SYNTAX     Integer32 (1..2147483647)
+       MAX-ACCESS not-accessible
+       STATUS     current
+       DESCRIPTION
+           "A strictly monotonically increasing integer which
+           acts as the index of entries within the named alarm
+           list.  It wraps back to 1 after it reaches its
+           maximum value."
+       ::= { zxAnEventActiveEntry 1 }
+       
+    zxAnEventActiveCode OBJECT-TYPE
+       SYNTAX     Integer32
+       MAX-ACCESS read-only
+       STATUS     current
+       DESCRIPTION
+           "A strictly monotonically increasing integer which
+           acts as the index of entries within the named alarm
+           list.  It wraps back to 1 after it reaches its
+           maximum value."
+       ::= { zxAnEventActiveEntry 2 }    
+    
+     zxAnEventActiveSeverity OBJECT-TYPE
+       SYNTAX      ItuPerceivedSeverity
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+           "The number of variables in zxAnEventActiveVarTable for this
+           alarm."
+       ::= { zxAnEventActiveEntry 3 }
+       
+    zxAnEventActiveNotificationId OBJECT-TYPE
+       SYNTAX      OBJECT IDENTIFIER
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+           "The NOTIFICATION-TYPE object identifier of the alarm
+           state transition that is occurring."
+       ::= { zxAnEventActiveEntry 4 }
+       
+    zxAnEventActiveVariables OBJECT-TYPE
+       SYNTAX      Integer32
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+           "The number of variables in zxAnEventActiveVarTable for this
+           alarm."
+       ::= { zxAnEventActiveEntry 5 }
+    
+    zxAnEventActiveResourceId    OBJECT-TYPE
+       SYNTAX      ResourceId
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+          "This object identifies the resource under alarm.
+    
+          If there is no corresponding resource, then
+          the value of this object MUST be 0.0."
+       ::= { zxAnEventActiveEntry 6 }    
+    
+    zxAnEventActiveDescription    OBJECT-TYPE
+       SYNTAX      DisplayString
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+          "This object provides a textual description of the
+          active alarm.  This text is generated dynamically by the
+          notification generator to provide useful information
+          to the human operator.  This information SHOULD
+          provide information allowing the operator to locate
+          the resource for which this alarm is being generated.
+          This information is not intended for consumption by
+          automated tools."
+       ::= { zxAnEventActiveEntry 7 }
+       
+   zxAnEventActiveDateAndTime    OBJECT-TYPE
+       SYNTAX      DateAndTime
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+          "This object provides a textual description of the
+          active alarm.  This text is generated dynamically by the
+          notification generator to provide useful information
+          to the human operator.  This information SHOULD
+          provide information allowing the operator to locate
+          the resource for which this alarm is being generated.
+          This information is not intended for consumption by
+          automated tools."
+       ::= { zxAnEventActiveEntry 8 }
+   
+    zxAnEventActiveVariableTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnEventActiveVariableEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+           "A table of variables to go with active alarm entries."
+        ::= { zxAnEventActiveObjects 3 }
+
+    zxAnEventActiveVariableEntry OBJECT-TYPE
+       SYNTAX      ZxAnEventActiveVariableEntry
+       MAX-ACCESS  not-accessible
+       STATUS      current
+       DESCRIPTION
+           "Entries appear in this table when there are variables in
+           the varbind list of a corresponding alarm in
+           zxAnEventActiveTable.
+    
+           Entries appear in this table as though
+           the trap/notification had been transported using a
+           SNMPv2-Trap-PDU, as defined in [RFC3416] - i.e., the
+           zxAnEventActiveVarIndex 1 will always be sysUpTime
+           and zxAnEventActiveVarIndex 2 will always be
+           snmpTrapOID.
+    
+           If the incoming notification is instead an SNMPv1 Trap-PDU and
+           the value of alarmModelVarbindIndex is 1 or 2, an appropriate
+           value for sysUpTime.0 or snmpTrapOID.0 shall be determined
+           by using the rules in section 3.1 of [RFC3584]."
+       INDEX   {  zxAnEventActiveIndex,
+                  zxAnEventActiveVarIndex }
+       ::= { zxAnEventActiveVariableTable 1 }
+    
+    ZxAnEventActiveVariableEntry ::= SEQUENCE {
+       zxAnEventActiveVarIndex                 Unsigned32,
+       zxAnEventActiveVarOid                   OBJECT IDENTIFIER,
+       zxAnEventActiveVarValueType             INTEGER,
+       zxAnEventActiveVarCounter32Val          Counter32,
+       zxAnEventActiveVarUnsigned32Val         Unsigned32,
+       zxAnEventActiveVarTimeTicksVal          TimeTicks,
+       zxAnEventActiveVarInteger32Val          Integer32,
+       zxAnEventActiveVarOctetStringVal        OCTET STRING,
+       zxAnEventActiveVarIpAddressVal          IpAddress,
+       zxAnEventActiveVarOidVal                OBJECT IDENTIFIER,
+       zxAnEventActiveVarCounter64Val          Counter64,
+       zxAnEventActiveVarOpaqueVal             Opaque }
+    
+    zxAnEventActiveVarIndex OBJECT-TYPE
+       SYNTAX     Unsigned32 (1..4294967295)
+       MAX-ACCESS not-accessible
+       STATUS     current
+       DESCRIPTION
+           "A strictly monotonically increasing integer, starting at
+           1 for a given zxAnEventActiveIndex, for indexing variables
+           within the active alarm variable list. "
+       ::= { zxAnEventActiveVariableEntry 1 }
+    
+    zxAnEventActiveVarOid OBJECT-TYPE
+       SYNTAX     OBJECT IDENTIFIER
+       MAX-ACCESS read-only
+       STATUS     current
+       DESCRIPTION
+           "The alarm variable's object identifier."
+       ::= { zxAnEventActiveVariableEntry 2 }
+    
+    zxAnEventActiveVarValueType OBJECT-TYPE
+       SYNTAX      INTEGER {
+             counter32(1),
+             unsigned32(2),
+             timeTicks(3),
+             integer32(4),
+             ipAddress(5),
+             octetString(6),
+             objectId(7),
+             counter64(8),
+             opaque(9)
+             }
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+           "The type of the value.  One and only one of the value
+           objects that follow is used for a given row in this table,
+           based on this type."
+       ::= { zxAnEventActiveVariableEntry 3 }
+    
+    zxAnEventActiveVarCounter32Val OBJECT-TYPE
+       SYNTAX      Counter32
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+           "The value when zxAnEventActiveVarType is 'counter32'."
+       ::= { zxAnEventActiveVariableEntry 4 }
+    
+    zxAnEventActiveVarUnsigned32Val OBJECT-TYPE
+       SYNTAX      Unsigned32
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+           "The value when zxAnEventActiveVarType is 'unsigned32'."
+       ::= { zxAnEventActiveVariableEntry 5 }
+    
+    zxAnEventActiveVarTimeTicksVal OBJECT-TYPE
+       SYNTAX      TimeTicks
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+           "The value when zxAnEventActiveVarType is 'timeTicks'."
+       ::= { zxAnEventActiveVariableEntry 6 }
+    
+    zxAnEventActiveVarInteger32Val OBJECT-TYPE
+       SYNTAX      Integer32
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+           "The value when zxAnEventActiveVarType is 'integer32'."
+       ::= { zxAnEventActiveVariableEntry 7 }
+    
+    zxAnEventActiveVarOctetStringVal OBJECT-TYPE
+       SYNTAX      OCTET STRING (SIZE(0..65535))
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+           "The value when zxAnEventActiveVarType is 'octetString'."
+       ::= { zxAnEventActiveVariableEntry 8 }
+    
+    zxAnEventActiveVarIpAddressVal OBJECT-TYPE
+       SYNTAX      IpAddress
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+           "The value when zxAnEventActiveVarType is 'ipAddress'."
+       ::= { zxAnEventActiveVariableEntry 9 }
+    
+    zxAnEventActiveVarOidVal OBJECT-TYPE
+       SYNTAX      OBJECT IDENTIFIER
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+           "The value when zxAnEventActiveVarType is 'objectId'."
+       ::= { zxAnEventActiveVariableEntry 10 }
+    
+    zxAnEventActiveVarCounter64Val OBJECT-TYPE
+       SYNTAX      Counter64
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+           "The value when zxAnEventActiveVarType is 'counter64'."
+       ::= { zxAnEventActiveVariableEntry 11 }
+    
+    zxAnEventActiveVarOpaqueVal OBJECT-TYPE
+       SYNTAX      Opaque (SIZE(0..65535))
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+           "The value when zxAnEventActiveVarType is 'opaque'.
+    
+           Note that although RFC2578 [RFC2578] forbids the use
+           of Opaque in 'standard' MIB modules, this particular
+           usage is driven by the need to be able to accurately
+           represent any well-formed notification, and justified
+           by the need for backward compatibility."
+       ::= { zxAnEventActiveVariableEntry 12 }
+
+--------------------------------------------------------------------------------
+-- Event Notifications
+-------------------------------------------------------------------------------- 
+
+    zxAnEventReceiverDeleted NOTIFICATION-TYPE
+        OBJECTS { zxAnEventReceiverIpAddr  }
+        STATUS  current
+        DESCRIPTION
+            "The message will be sent to manager when an event receiver is deleted. "
+        ::= { zxAnEventNotifications 1 } 
+  
+--------------------------------------------------------------------------------
+-- Event Notifications
+--------------------------------------------------------------------------------  
+      
+    zxAnEventConformance            OBJECT IDENTIFIER  ::= {zxAnEventMib 4}   
+    
+    zxAnEventCompliances      OBJECT IDENTIFIER ::= { zxAnEventConformance 1 }
+    zxAnEventGroups           OBJECT IDENTIFIER ::= { zxAnEventConformance 2 }  
+    
+    zxAnEventCompliance MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION
+            "The compliance statement for entities which implement the
+             ZTE-AN-EVENT-MIB."
+        MODULE      
+            MANDATORY-GROUPS {  
+               zxAnEventReceiverGroup,
+               zxAnEventDefinitionGroup,
+               zxAnEventReportCtrlGroup,
+               zxAnEventActiveGroup               
+            }    
+            
+            GROUP       zxAnEventConfirmGroup
+            DESCRIPTION
+            "This group is optional. "   
+            
+            GROUP       zxAnEventSyncGroup
+            DESCRIPTION
+            "This group is optional. "     
+            
+            GROUP       zxAnEventOprGlbGroup
+            DESCRIPTION
+            "This group is optional. "   
+            
+            ::= { zxAnEventCompliances 1 }  
+        
+    zxAnEventReceiverGroup OBJECT-GROUP
+        OBJECTS {                      
+           zxAnEventReceiverIpAddrType,
+           zxAnEventReceiverIpAddr,  
+           zxAnEventReceiverSnmpVer, 
+           zxAnEventReceiverCommunity,
+           zxAnEventReceiverUserName,
+           zxAnEventReceiverSecurityLevel,  
+           zxAnEventReceiverEventFormat,  
+           zxAnEventReceiverMinEventLevel, 
+           zxAnEventReceiverEnable,
+           zxAnEventReceiverIsZteNmsSever,
+           zxAnEventReceiverRowStatus 
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing the Event Receiver(Trap server) 
+             information of the system."
+        ::= { zxAnEventGroups 1 }   
+        
+    zxAnEventDefinitionGroup OBJECT-GROUP
+        OBJECTS {                      
+           zxAnEventDefSeverity ,  
+           zxAnEventDefEventType , 
+           zxAnEventDefProbableCause ,
+           zxAnEventDefServiceAffect ,
+           zxAnEventDefResourceType ,  
+           zxAnEventDefDescription  
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing the Event information   
+             registered of the system."
+        ::= { zxAnEventGroups 2 }   
+        
+    zxAnEventReportCtrlGroup OBJECT-GROUP
+        OBJECTS {                      
+           zxAnEventReportingRateLimit ,
+           zxAnEventReportingDelay ,  
+           zxAnEventTITimeInterval , 
+           zxAnEventCDTimeInterval ,
+           zxAnEventNalmClearActiveAlm ,
+           zxAnEventRptCtrlPrfAdminStatus  ,  
+           zxAnEventRptCtrlPrfRowStatus ,
+           zxAnEventRptCtrlEventCode ,
+           zxAnEventRptCtrlProbableCause ,
+           zxAnEventRptCtrlServiceAffect ,
+           zxAnEventRptCtrlAdminStatus ,
+           zxAnEventRptCtrlRptSeverity ,
+           zxAnEventRptCtrlPrfRuleRowStatus ,  
+           zxAnEventRptCtrlResPrfName ,
+           zxAnEventRptCtrlResAdminStatus ,
+           zxAnEventRptCtrlResRowStatus          
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing the Event control    
+             information of the system."
+        ::= { zxAnEventGroups 3 }  
+
+   zxAnEventActiveGroup OBJECT-GROUP
+        OBJECTS {                      
+           zxAnEventActiveCode  ,  
+           zxAnEventActiveSeverity  , 
+           zxAnEventActiveNotificationId  ,
+           zxAnEventActiveVariables  ,
+           zxAnEventActiveResourceId  ,  
+           zxAnEventActiveDescription ,
+           zxAnEventActiveDateAndTime ,
+           zxAnEventActiveVarOid , 
+           zxAnEventActiveVarValueType ,
+           zxAnEventActiveVarCounter32Val ,
+           zxAnEventActiveVarUnsigned32Val ,
+           zxAnEventActiveVarTimeTicksVal ,
+           zxAnEventActiveVarInteger32Val ,
+           zxAnEventActiveVarOctetStringVal ,
+           zxAnEventActiveVarIpAddressVal ,
+           zxAnEventActiveVarOidVal ,
+           zxAnEventActiveVarCounter64Val , 
+           zxAnEventActiveVarOpaqueVal 
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing the current Event 
+            information of the system."
+        ::= { zxAnEventGroups 4 }   
+
+   zxAnEventConfirmGroup OBJECT-GROUP
+        OBJECTS {                      
+           zxAnEventConfirmEventId ,
+           zxAnEventConfirmClearedEventId ,  
+           zxAnEventConfirmTimeout , 
+           zxAnEventResendingTimes 
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing the Event confirm 
+            information of the system."
+        ::= { zxAnEventGroups 5 } 
+        
+   zxAnEventSyncGroup OBJECT-GROUP
+        OBJECTS {                      
+           zxAnEventSyncStartEventId ,
+           zxAnEventSyncNextEventIdList ,  
+           zxAnEventSyncSpecificEvents , 
+           zxAnEventSyncUnconfirmedEvents 
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing the operation to 
+            synchronise the Event record with the manager server.
+            "
+        ::= { zxAnEventGroups 6 }   
+        
+   zxAnEventOprGlbGroup OBJECT-GROUP
+        OBJECTS {                      
+           zxAnEventClearEventId 
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing the operation to delete a 
+            Event record information of the system."
+        ::= { zxAnEventGroups 7 }    
+END
+    

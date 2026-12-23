@@ -1,0 +1,136 @@
+ZTE-AN-WATCHDOG-MIB    DEFINITIONS ::= BEGIN
+    IMPORTS     
+        MODULE-IDENTITY                   FROM SNMPv2-SMI
+        OBJECT-TYPE                       FROM SNMPv2-SMI 
+        Integer32                         FROM SNMPv2-SMI
+        zxAnEquipment                     FROM ZTE-AN-SMI
+        zxAnRack                          FROM ZTE-AN-CHASSIS-MIB
+        zxAnShelf                         FROM ZTE-AN-CHASSIS-MIB
+        zxAnSlot                          FROM ZTE-AN-CHASSIS-MIB;
+        
+    zxAnWatchdogMib    MODULE-IDENTITY
+        LAST-UPDATED    "201306090000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Zhen weimin ZTE Corporation
+                         Mail: zhen.weimin@zte.com.cn
+                         Tel : +86-21-68897359"
+        DESCRIPTION     "This MIB defines zte watchdog managed objects."
+        
+        REVISION        "201306090000Z"
+        DESCRIPTION
+        "Initial version of this MIB module."
+        ::=  {  zxAnEquipment  20  }  
+    
+-------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. Watchdog Table
+
+-- Following notification objects are defined.
+-- 21. Watchdog Notifications Definations
+
+-- Following conformance information is defined.
+-- 31. Watchdog Conformance
+
+-------------------------------------------------------------------------------
+
+    zxAnWatchdogGlobalObjects OBJECT IDENTIFIER   ::=  {zxAnWatchdogMib     1}
+    zxAnWatchdogObjects       OBJECT IDENTIFIER   ::=  {zxAnWatchdogMib     2}
+    zxAnWatchdogNotifications OBJECT IDENTIFIER   ::=  {zxAnWatchdogMib     3}
+    zxAnWatchdogConformance   OBJECT IDENTIFIER   ::=  {zxAnWatchdogMib     4} 
+
+    zxAnCardWatchdogObjects   OBJECT IDENTIFIER   ::=  {zxAnWatchdogObjects 1}
+
+-------------------------------------------------------------------------------
+-- 1. Watchdog Table
+-------------------------------------------------------------------------------
+    zxAnCardWatchdogTable OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnCardWatchdogEntry 
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The table of watchdog function."
+        ::= { zxAnCardWatchdogObjects 2 }
+
+    zxAnCardWatchdogEntry OBJECT-TYPE
+        SYNTAX      ZxAnCardWatchdogEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry of the zxAnCardWatchdogTable."
+        INDEX      { zxAnRack, zxAnShelf, zxAnSlot }
+        ::= { zxAnCardWatchdogTable 1 }
+
+    ZxAnCardWatchdogEntry ::= SEQUENCE {
+        zxAnCardHardwareWatchdogEnable    INTEGER,
+        zxAnCardTaskSuspendCardResetMode  INTEGER,
+        zxAnCardSoftwareWatchdogEnable    INTEGER,
+        zxAnCardTaskDurationThreshold     Integer32,
+        zxAnCardTaskCpuUsageThreshold     Integer32
+    }
+    
+    zxAnCardHardwareWatchdogEnable  OBJECT-TYPE
+        SYNTAX      INTEGER {
+             enabled(1),
+             disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+            "Enables or disables the card reset when cpu is hanged."
+        DEFVAL  { disabled }
+        ::=  {  zxAnCardWatchdogEntry  1  }
+        
+    zxAnCardTaskSuspendCardResetMode    OBJECT-TYPE
+        SYNTAX      INTEGER {
+             notReset(1),
+             allTask(2),
+             criticalTask(3)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+            "Card reset mode when task suspended.
+                notReset(1)       -- not reset card when task suspended.
+                allTask(2)        -- reset card when all the task suspended.
+                criticalTask(3)   -- reset card only when critical task 
+                                     suspended.
+            "
+        DEFVAL  { notReset }
+        ::=  {  zxAnCardWatchdogEntry  2  }
+        
+    zxAnCardSoftwareWatchdogEnable  OBJECT-TYPE
+        SYNTAX      INTEGER {
+             enabled(1),
+             disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+            "Enables or disables the card reset when the task duration exceed 
+            zxAnCardTaskDurationThreshold and the task CPU usage exceed 
+            zxAnCardTaskCpuUsageThreshold.
+            When this value is enabled,zxAnCardTaskDurationThreshold and
+            zxAnCardTaskCpuUsageThreshold are valid."
+        DEFVAL  { disabled }
+        ::=  {  zxAnCardWatchdogEntry  3  }
+    
+    zxAnCardTaskDurationThreshold   OBJECT-TYPE
+        SYNTAX      Integer32(1..60)
+        UNITS       "minutes"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+            "The duration threshold of the task."
+        DEFVAL  { 5 }
+        ::=  {  zxAnCardWatchdogEntry  4  }
+
+    zxAnCardTaskCpuUsageThreshold   OBJECT-TYPE
+        SYNTAX      Integer32(1..100)
+        UNITS       "percent"   
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+            "The CPU usage threshold of the task."
+        DEFVAL  { 75 }
+        ::=  {  zxAnCardWatchdogEntry  5  }
+END

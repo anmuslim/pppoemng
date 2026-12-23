@@ -1,0 +1,189 @@
+ZTE-AN-HARDWAREDETECT-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE,
+        Integer32, NOTIFICATION-TYPE                FROM SNMPv2-SMI
+        MODULE-COMPLIANCE, OBJECT-GROUP            FROM SNMPv2-CONF
+        zxAnSystem                                 FROM ZTE-AN-SMI;
+
+    zxAnHardwareDetectMib MODULE-IDENTITY
+        LAST-UPDATED  "201512251700Z"
+        ORGANIZATION  "ZTE Corporation"
+        CONTACT-INFO  "Tong Tao ZTE Corporation
+                       Mail: tong.tao@zte.com.cn
+                       Tel: +86-021-68896470"
+        DESCRIPTION   "The MIB module for the management of the hardware 
+                       detection."
+        REVISION      "201512251700Z"
+        DESCRIPTION
+            "Initial version of this MIB module."
+        ::= { zxAnSystem 33 }
+
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. Hardware Detection Global Objects
+-- 2. Hardware Detection Objects
+-- 2.2 Hardware Detection Status Table
+
+-- Following notification objects are defined.
+-- 3. Hardware Detection Notification
+-- 32. zxAnHardwareDetectCardTraps
+--------------------------------------------------------------------------------
+
+    zxAnHardwareDetectGlobalObjects 
+                    OBJECT IDENTIFIER ::= { zxAnHardwareDetectMib 1 }
+    zxAnHardwareDetectObjects
+                    OBJECT IDENTIFIER ::= { zxAnHardwareDetectMib 2 }
+    zxAnHardwareDetectNotifications 
+                    OBJECT IDENTIFIER ::= { zxAnHardwareDetectMib 3 }
+
+    zxAnHardwareDetectCardTraps 
+                    OBJECT IDENTIFIER ::= { zxAnHardwareDetectNotifications 2 }
+
+--------------------------------------------------------------------------------
+-- 1. Hardware Detection Global Objects
+--------------------------------------------------------------------------------
+    zxAnHardwareDetectEnable OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enables and disables the hardware detection function."
+        DEFVAL { disabled }
+        ::= { zxAnHardwareDetectGlobalObjects 1 }
+
+--------------------------------------------------------------------------------
+-- 2. Hardware Detection Objects
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 2.2 Hardware Detection Status Table
+--------------------------------------------------------------------------------
+    zxAnHwDetectCardStatusTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnHwDetectCardStatusEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The hardware status table of the card."
+        ::= { zxAnHardwareDetectObjects 2 }
+
+    zxAnHwDetectCardStatusEntry OBJECT-TYPE
+        SYNTAX      ZxAnHwDetectCardStatusEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnHwDetectCardStatusTable."
+        INDEX { zxAnHwDetectRack,
+                zxAnHwDetectShelf,
+                zxAnHwDetectSlot
+              } 
+        ::= { zxAnHwDetectCardStatusTable 1 }
+    
+    ZxAnHwDetectCardStatusEntry ::= SEQUENCE {
+            zxAnHwDetectRack         Integer32,
+            zxAnHwDetectShelf        Integer32,
+            zxAnHwDetectSlot         Integer32,
+            zxAnHwDetectCardStatus   INTEGER
+         }
+
+    zxAnHwDetectRack  OBJECT-TYPE 
+        SYNTAX          Integer32
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION     "The rack number."
+        ::=  { zxAnHwDetectCardStatusEntry  1 }
+
+    zxAnHwDetectShelf  OBJECT-TYPE 
+        SYNTAX          Integer32
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION     "The shelf number."
+        ::=  { zxAnHwDetectCardStatusEntry  2 }
+
+    zxAnHwDetectSlot  OBJECT-TYPE 
+        SYNTAX          Integer32
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION     "The slot number."
+        ::=  { zxAnHwDetectCardStatusEntry  3 }
+
+    zxAnHwDetectCardStatus  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            normal(1),
+            leftInnerPortDown(2),
+            rightInnerPortDown(3),
+            bothInnerPortsDown(4),
+            fpgaPortDown(5),
+            higigPortDown(6),
+            dmaL2MacSyncAbnormal(11),
+            dmaCountingAbnormal(12),
+            dmaPacketAbnormal(13),
+            gppConnPortDown(21),
+            gppFpgaConnPortDown(22),
+            pcieAccessAbnormal(23),
+            macBcdrPllUnlocked(24),
+            otherErrors(255)
+        }
+        MAX-ACCESS  accessible-for-notify
+        STATUS      current
+        DESCRIPTION
+            "The hardware status of the card.
+             normal(1):               normal.
+             leftInnerPortDown(2):    the inner port connected with the 
+                                      left/upside control card is down.
+             rightInnerPortDown(3):   the inner port connected with the
+                                      right/downside control card is down.
+             bothInnerPortsDown(4):   both the inner port connected with the
+                                      left/upside control card and the inner 
+                                      port connected with the right/downside
+                                      control card are down.
+             fpgaPortDown(5):         the FPGA port of the control card is down.
+             higigPortDown(6):        the HIGIG port of the control card is 
+                                      down.
+             dmaL2MacSyncAbnormal(11):the DMA Layer2 MAC synchronization task of
+                                      the control card is abnormal.
+             dmaCountingAbnormal(12): the DMA counting task of the control card
+                                      is abnormal.
+             dmaPacketAbnormal(13):   the DMA packet task of the control card
+                                      is abnormal.
+             gppConnPortDown(21):     the connection port between the GPP chips
+                                      is down.
+             gppFpgaConnPortDown(22): the connection port between the GPP and 
+                                      FPGA is down.
+             pcieAccessAbnormal(23):  the PCIE access of the card is abnormal.
+             macBcdrPllUnlocked(24):  the status of the MAC BCDR PLL is 
+                                      unlocked.
+             otherErrors(255):        other errors."
+        ::= { zxAnHwDetectCardStatusEntry  4 }
+
+--------------------------------------------------------------------------------
+-- 3. Hardware Detection Notification
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 32. zxAnHardwareDetectCardTraps
+--------------------------------------------------------------------------------
+    zxAnHardwareCardAbnormalAlm  NOTIFICATION-TYPE
+        OBJECTS {
+            zxAnHwDetectCardStatus
+        }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnHardwareCardAbnormalAlm trap is sent when the agent has 
+             detected that the hardware of the card was abnormal."
+        ::= { zxAnHardwareDetectCardTraps 1 }  
+    
+    zxAnHardwareCardAbnormalClr NOTIFICATION-TYPE
+        OBJECTS  {
+            zxAnHwDetectCardStatus
+        }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnHardwareCardAbnormalClr trap is sent when the 
+            zxAnHardwareCardAbnormalAlm is cleared."
+        ::= { zxAnHardwareDetectCardTraps 2 }
+
+END

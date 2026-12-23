@@ -1,0 +1,108 @@
+ZTE-AN-SSH-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE, Integer32       FROM SNMPv2-SMI
+        zxAnSystem                                    FROM ZTE-AN-SMI;
+
+    zxAnSshMib MODULE-IDENTITY
+        LAST-UPDATED  "201401240840Z"
+        ORGANIZATION  "ZTE Corporation"
+        CONTACT-INFO  "Liu Hongyu     ZTE Corporation
+                       Mail: ZTE Corporation
+                       Tel: +86-21-68897477"
+        DESCRIPTION
+            "This MIB defines ZTE Access Node managed objects for SSH(Security 
+             Shell) management."
+        REVISION      "201401240840Z"
+        DESCRIPTION   "The initial revision of this MIB module."
+        ::= { zxAnSystem 12 }
+
+    zxAnSshGlobalObjects                  OBJECT IDENTIFIER ::= { zxAnSshMib 1 }
+    
+--------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 1. SSH Global Objects
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 1. SSH Global Objects
+--------------------------------------------------------------------------------
+
+    zxAnSshEnable OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1), 
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable the SSH."
+        DEFVAL  { disabled }
+        ::= { zxAnSshGlobalObjects 1 }
+
+    zxAnSshVersion OBJECT-TYPE
+        SYNTAX      INTEGER {
+            v1(1),
+            v2(2)
+        } 
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "SSH version."
+        DEFVAL  { v2 }
+        ::= { zxAnSshGlobalObjects 2 }
+
+    zxAnSshOnlyEnable OBJECT-TYPE
+        SYNTAX  INTEGER {
+            enabled(1), 
+            disabled(2)
+        } 
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable to use SSH server only .
+             enabled(1)  - The device is only accessible via SSH. 
+             disabled(2) - There is no limitation with accessible type, the 
+                           device is not only accessible via SSH but also other 
+                           protocols e.g. TELNET etc."
+        DEFVAL  { disabled }
+        ::= { zxAnSshGlobalObjects 3 }
+
+    zxAnSshGenerateKeyEnable OBJECT-TYPE
+        SYNTAX     INTEGER {
+            enabled(1), 
+            disabled(2)
+        } 
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable to generate SSH key when zxAnSshVersion is v1(1)."
+        DEFVAL  { disabled }
+        ::= { zxAnSshGlobalObjects 4 }
+
+    zxAnSshAuthMode OBJECT-TYPE
+        SYNTAX      INTEGER {
+            local(1),
+            aaa(2)
+        } 
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "SSH authentication mode."
+        DEFVAL  { local }
+        ::= { zxAnSshGlobalObjects 5 }
+
+    zxAnSshAuthType OBJECT-TYPE
+        SYNTAX      INTEGER {
+            pap(1), 
+            chap(2),
+            zteAscii(3)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "SSH authentication type."
+        DEFVAL  { chap }
+        ::= { zxAnSshGlobalObjects 6 }
+END
+    

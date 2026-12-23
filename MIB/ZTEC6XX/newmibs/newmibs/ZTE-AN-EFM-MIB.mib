@@ -1,0 +1,108 @@
+ZTE-AN-EFM-MIB DEFINITIONS ::= BEGIN
+
+        IMPORTS
+            dot3OamLoopbackStatus                   FROM DOT3-OAM-MIB
+            NOTIFICATION-TYPE, MODULE-IDENTITY      FROM SNMPv2-SMI
+            zxAnOam                                 FROM ZTE-AN-SMI
+            OBJECT-GROUP, NOTIFICATION-GROUP,MODULE-COMPLIANCE
+                                                       FROM SNMPv2-CONF;
+
+        zxAnEfmMib MODULE-IDENTITY
+            LAST-UPDATED   "201108121100Z"
+            ORGANIZATION   "ZTE Corporation"
+            CONTACT-INFO
+                           "Wang HaiPeng   ZTE Corporation
+                            Mail:Wang.haipeng3@zte.com.cn
+                            Tel:+86-021-68895679"
+            DESCRIPTION    "The MIB module for the management of EFM."
+            REVISION       "201108121100Z"
+            DESCRIPTION
+                "Initial version of this MIB module."
+            ::= { zxAnOam 51 }
+
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. zxAnEfmGlobalObjects
+-- 2. zxAnEfmObjects
+-- 3. zxAnEfmNotifications
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- Following conformance information is defined.
+-- 4. zxAnEfmConformances
+-- 5. zxAnEfmCompliances
+-- 6. zxAnEfmGroup
+--------------------------------------------------------------------------------
+
+    zxAnEfmGlobalObjects OBJECT IDENTIFIER ::= { zxAnEfmMib 1 }
+
+    zxAnEfmObjects OBJECT IDENTIFIER ::= { zxAnEfmMib 2 }
+
+    zxAnEfmNotifications OBJECT IDENTIFIER ::= { zxAnEfmMib 3 }
+
+--------------------------------------------------------------------------------
+-- 1. zxAnLoopbackDetectGlobalObjects
+--------------------------------------------------------------------------------
+
+    zxAnEfmEnable OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable EFM function."
+        DEFVAL  { disabled }
+        ::= { zxAnEfmGlobalObjects 1 }  
+        
+--------------------------------------------------------------------------------
+-- 3. zxAnEfmNotifications
+--------------------------------------------------------------------------------
+
+    zxAnEfmLoopbackStatusChanged NOTIFICATION-TYPE
+        OBJECTS {
+                    dot3OamLoopbackStatus
+                }
+        STATUS  current
+        DESCRIPTION
+          "A zxAnEfmLoopbackStatusChanged notification is sent when
+           the status of Loopback is changed.The change of the
+           loopback status contains dot3OamLoopbackStatus switch between
+           noLoopback and localLoopback or switch noLoopback and
+           remoteLoopback.
+
+           dot3OamLoopbackStatus switch between noLoopback and
+           localLoopback indicates the remote start loopback or stop
+           loopback.dot3OamLoopbackStatus switch between noLoopback and
+           remoteLoopback indicates the local start loopback or stop
+           loopback."
+       ::= { zxAnEfmNotifications 1 }
+
+    zxAnEfmConformances OBJECT IDENTIFIER ::= { zxAnEfmMib 4 }
+
+    zxAnEfmCompliances OBJECT IDENTIFIER ::= { zxAnEfmConformances 1 }
+    zxAnEfmGroup       OBJECT IDENTIFIER ::= { zxAnEfmConformances 2 }
+
+    zxAnEfmNotificationsCompliances MODULE-COMPLIANCE
+      STATUS current
+      DESCRIPTION
+        "The compliance statement for support of the EFM MIB module."
+      MODULE -- this module
+        MANDATORY-GROUPS {
+            zxAnEfmNotificationsGroup}
+      ::= { zxAnEfmCompliances 1 }
+
+    zxAnEfmNotificationsGroup NOTIFICATION-GROUP
+      NOTIFICATIONS {
+               zxAnEfmLoopbackStatusChanged
+         }
+      STATUS current
+      DESCRIPTION
+          "A collection of notifications used by Ethernet OAM to signal
+         to a management entity that local or remote loopback have
+         occurred or disappeared on a specified Ethernet link. "
+      ::= { zxAnEfmGroup 1 }
+
+    END

@@ -1,0 +1,591 @@
+ZTE-AN-L3-IF-ND-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE, 
+        NOTIFICATION-TYPE,  Integer32, Unsigned32, 
+        IpAddress                                 FROM SNMPv2-SMI
+        DisplayString,RowStatus,
+        MacAddress                                FROM SNMPv2-TC
+        MODULE-COMPLIANCE, OBJECT-GROUP           FROM SNMPv2-CONF
+        InetAddressIPv6,InetAddressPrefixLength   FROM INET-ADDRESS-MIB
+        zxAnLayer3                                FROM ZTE-AN-SMI
+        ifIndex                                   FROM IF-MIB;
+         
+    zxAnL3InterfaceNdMib MODULE-IDENTITY
+        LAST-UPDATED   "201306181600Z"
+        ORGANIZATION   "ZTE Corporation"
+        CONTACT-INFO   "Ted Wang     ZTE Corporation
+                        Mail: wang.xiaoyong3@zte.com.cn
+                        Tel : +86-21-68897477"
+        DESCRIPTION    
+            "This MIB defines ZTE Access Node managed objects for layer 3 
+             interface ND(neighbor discovery)."
+        REVISION       "201306181600Z"
+        DESCRIPTION    "The initial revision of this MIB module."
+        ::= { zxAnLayer3 11 }
+
+    zxAnL3InterfaceNdGlobalObjects
+                                OBJECT IDENTIFIER ::= { zxAnL3InterfaceNdMib 1 }
+    zxAnL3InterfaceNdObjects    OBJECT IDENTIFIER ::= { zxAnL3InterfaceNdMib 2 }
+    zxAnL3InterfaceNdConformance
+                                OBJECT IDENTIFIER ::= { zxAnL3InterfaceNdMib 4 }
+
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+--  1. L3 Interface ND Global Objects
+--  2. L3 Interface ND Proxy Configuration Table
+--  3. L3 ND Configuration Table
+--  4. L3 ND RA Prefix Configuration Table
+--  5. L3 ND Cache Table
+
+-- Following conformance information is defined.
+--  8. layer 3 interface conformance
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+--  1. L3 Interface ND Global Objects
+--------------------------------------------------------------------------------
+
+    zxAnL3IfNdCacheClearAll  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            clear(1)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION      
+            "Clear all dynamic ND cache items in zxAnL3IfNdCacheTable when it is 
+             set to '1'.
+             
+             When get this variable, always return 1."
+        ::= { zxAnL3InterfaceNdGlobalObjects 1 }
+
+--------------------------------------------------------------------------------
+--  2. L3 Interface ND Proxy Configuration Table
+--------------------------------------------------------------------------------
+ 
+    zxAnL3IfNdProxyConfTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF ZxAnL3IfNdProxyConfEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "L3 interface ND proxy configuration table."
+        ::= { zxAnL3InterfaceNdObjects  1 }
+
+    zxAnL3IfNdProxyConfEntry OBJECT-TYPE
+        SYNTAX     ZxAnL3IfNdProxyConfEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "An entry in zxAnL3IfNdProxyConfTable. 
+            
+             Its index ifIndex is a coding mechnaism of ZTE interfaces. 
+             For example, interface VLAN 1's index is 0x22000001."
+        INDEX  { ifIndex }
+        ::= { zxAnL3IfNdProxyConfTable 1 }
+
+    ZxAnL3IfNdProxyConfEntry ::= SEQUENCE {
+        zxAnL3IfNdProxyConfEnable    INTEGER
+        }
+
+    zxAnL3IfNdProxyConfEnable  OBJECT-TYPE
+        SYNTAX     INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS read-write
+        STATUS     current
+        DESCRIPTION  
+            "Enable/disable the ND proxy on a layer 3 interface."
+        DEFVAL  { disabled }
+        ::= { zxAnL3IfNdProxyConfEntry 1 }
+
+------------------------------------------------------------------------------
+--  3. L3 ND Configuration Table
+------------------------------------------------------------------------------
+
+    zxAnL3IfNdConfTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnL3IfNdConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table provides ND configuration information on the L3 
+             interface.
+             The interfaces for which this feature must be applicable are: 
+             IfType = Physical Interface(1)."
+        ::= { zxAnL3InterfaceNdObjects 2 }
+    
+    zxAnL3IfNdConfEntry  OBJECT-TYPE
+        SYNTAX      ZxAnL3IfNdConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry of zxAnL3IfNdConfTable."
+        INDEX  { ifIndex }
+        ::= { zxAnL3IfNdConfTable 1 }
+
+    ZxAnL3IfNdConfEntry ::= SEQUENCE {
+        zxAnL3IfNdMngAddrConfFlagEnable    INTEGER,
+        zxAnL3IfNdOtherConfFlagEnable      INTEGER,
+        zxAnL3IfNdRaInterval               Integer32,
+        zxAnL3IfNdRaLifeTime               Integer32,
+        zxAnL3IfNdRaLinkMtu                INTEGER,
+        zxAnL3IfNdReachableTime            Integer32,
+        zxAnL3IfNdRetransmitInterval       Unsigned32,
+        zxAnL3IfNdHopLimit                 Integer32,
+        zxAnL3IfNdSuppressRaEnable         INTEGER
+        }
+
+    zxAnL3IfNdMngAddrConfFlagEnable OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+            "Enable/disable the 'Managed address configuration' flag.
+             When zxAnL3IfNdMngAddrConfFlagEnable is enabled(1), it indicates 
+             that addresses are available via Dynamic Host Configuration 
+             Protocol [DHCPv6].
+             If zxAnL3IfNdMngAddrConfFlagEnable is enabled(1), 
+             zxAnL3IfNdOtherConfFlagEnable is redundant and can be ignored 
+             because DHCPv6 will return all available configuration 
+             information.
+             
+             Note: If neither zxAnL3IfNdMngAddrConfFlagEnable nor 
+             zxAnL3IfNdOtherConfFlagEnable are set to enabled(1), this indicates
+             that no information is available via DHCPv6."
+        DEFVAL  { disabled }
+        ::= { zxAnL3IfNdConfEntry 1 }
+
+    zxAnL3IfNdOtherConfFlagEnable OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+            "Enable/disable the 'Other configuration' flag.
+             When zxAnL3IfNdOtherConfFlagEnable is enabled(1), it indicates that
+             other configuration information is available via DHCPv6. Examples 
+             of such information are DNS-related information or information on 
+             other servers within the network.
+             
+             Note: If neither zxAnL3IfNdMngAddrConfFlagEnable nor 
+             zxAnL3IfNdOtherConfFlagEnable are set to enabled(1), this indicates
+             that no information is available via DHCPv6."
+        DEFVAL  { disabled }
+        ::= { zxAnL3IfNdConfEntry 2 }
+
+    zxAnL3IfNdRaInterval  OBJECT-TYPE 
+        SYNTAX      Integer32(0|3..1800) 
+        UNITS       "Seconds" 
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "RA(Route Advertisement) interval.
+             Value 0 means no config."
+        DEFVAL  { 0 }
+        ::= { zxAnL3IfNdConfEntry 3 }
+
+    zxAnL3IfNdRaLifeTime  OBJECT-TYPE 
+        SYNTAX      Integer32(0..9000) 
+        UNITS       "Seconds" 
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "RA(Route Advertisement) life time.
+             Value 0 means OTL is not a default route."
+        DEFVAL  { 0 }
+        ::= { zxAnL3IfNdConfEntry 4 } 
+
+    zxAnL3IfNdRaLinkMtu  OBJECT-TYPE 
+        SYNTAX      INTEGER {
+            withMtu(1),
+            withoutMtu(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+            "This object specifies IPv6 router advertisements link MTU option."
+        DEFVAL  { withoutMtu }
+        ::= { zxAnL3IfNdConfEntry 5 }
+        
+    zxAnL3IfNdReachableTime  OBJECT-TYPE 
+        SYNTAX      Integer32(0..3600000) 
+        UNITS       "Millisecond" 
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+            "Reachable time.
+            
+             The time that a node assumes a neighbor is reachable after having 
+             received a reachability confirmation. Used by the Neighbor 
+             Unreachability Detection algorithm (see Section 7.3 of RFC 2461).
+             
+             Value 0 means no config."
+        DEFVAL  { 0 }
+        ::= { zxAnL3IfNdConfEntry 6 } 
+        
+    zxAnL3IfNdRetransmitInterval  OBJECT-TYPE 
+        SYNTAX      Unsigned32(0|1000..4294967295)
+        UNITS       "millisecond" 
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+            "Retransmission time.
+             
+             The time between retransmitted Neighbor Solicitation messages. Used
+             by address resolution and the Neighbor Unreachability Detection 
+             algorithm (see Sections 7.2 and 7.3 of RFC 2461)
+             
+             Value 0 means no config."
+        DEFVAL  { 0 }            
+        ::= { zxAnL3IfNdConfEntry 7 } 
+        
+    zxAnL3IfNdHopLimit  OBJECT-TYPE 
+        SYNTAX      Integer32(0..255) 
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+            "Hop limit.
+              The default value to be placed in the Cur Hop Limit field in the 
+              Router Advertisement messages sent by the router.
+             The value zero means unspecified(by this router)."
+        DEFVAL  { 0 }
+        ::= { zxAnL3IfNdConfEntry 8 }
+
+    zxAnL3IfNdSuppressRaEnable  OBJECT-TYPE 
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+            "Enable/disable to suppress RA(Router Advertisement) messages."
+        DEFVAL  { enabled }
+        ::= { zxAnL3IfNdConfEntry 9 }
+
+------------------------------------------------------------------------------
+--  4. L3 ND RA Prefix Configuration Table
+------------------------------------------------------------------------------
+
+    zxAnL3IfNdRaPrefixConfTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnL3IfNdRaPrefixConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table provides RA Prefix configuration information on the L3 
+             interface.
+             The interfaces for which this feature must be applicable are:
+             IfType = Physical Interface(1)."
+        ::= { zxAnL3InterfaceNdObjects 3 }
+
+    zxAnL3IfNdRaPrefixConfEntry  OBJECT-TYPE
+        SYNTAX      ZxAnL3IfNdRaPrefixConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry of zxAnL3IfNdRaPrefixConfTable.
+             
+             To configure a IPv6 ND RA prefix, the mandatory variables are 
+             zxAnL3IfNdRaPfxIpv6Address and zxAnL3IfNdRaPfxIpv6PfxLength.
+             
+             The optional variables are zxAnL3IfNdRaPfxValidLifeTime, 
+             zxAnL3IfNdRaPfxPreferredLifeTime, zxAnL3IfNdRaPfxAutoConfEn and 
+             zxAnL3IfNdRaPfxOnLinkDetermineEn.
+             
+             If you configure zxAnL3IfNdRaPfxValidLifeTime, you must configure 
+             zxAnL3IfNdRaPfxPreferredLifeTime at the same time."
+        INDEX {
+            ifIndex,
+            zxAnL3IfNdRaPfxIpv6Address,
+            zxAnL3IfNdRaPfxIpv6PfxLength
+        }
+        ::= { zxAnL3IfNdRaPrefixConfTable 1 }
+
+    ZxAnL3IfNdRaPrefixConfEntry ::= SEQUENCE {
+        zxAnL3IfNdRaPfxIpv6Address           InetAddressIPv6,
+        zxAnL3IfNdRaPfxIpv6PfxLength         InetAddressPrefixLength,
+        zxAnL3IfNdRaPfxValidLifeTime         Unsigned32,
+        zxAnL3IfNdRaPfxPreferredLifeTime     Unsigned32,
+        zxAnL3IfNdRaPfxAutoConfEn            INTEGER,
+        zxAnL3IfNdRaPfxOnLinkDetermineEn     INTEGER,
+        zxAnL3IfNdRaPrefixConfRowStatus      RowStatus
+        }
+
+    zxAnL3IfNdRaPfxIpv6Address  OBJECT-TYPE
+        SYNTAX      InetAddressIPv6
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "RA prefix."
+        ::= { zxAnL3IfNdRaPrefixConfEntry 1 }
+
+    zxAnL3IfNdRaPfxIpv6PfxLength  OBJECT-TYPE
+        SYNTAX      InetAddressPrefixLength
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "RA prefix length.
+             Indicates the number of leading one bits that form the mask to be 
+             logical-ANDed with the destination address before being compared to
+             the value in the zxAnL3IfNdRaPfxIpv6Address field."
+        ::= { zxAnL3IfNdRaPrefixConfEntry 2 }
+
+    zxAnL3IfNdRaPfxValidLifeTime  OBJECT-TYPE
+        SYNTAX      Unsigned32(0..4294967295)
+        UNITS       "Seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "RA prefix valid life time.
+             Value 0 means no config.
+             Value 0xFFFFFFFF means RA prefix life time is invalid."
+        DEFVAL  { 0 }
+        ::= { zxAnL3IfNdRaPrefixConfEntry 3 } 
+        
+    zxAnL3IfNdRaPfxPreferredLifeTime  OBJECT-TYPE 
+        SYNTAX     Unsigned32(0..4294967295)
+        UNITS      "Seconds"
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "RA prefix preferred life time.
+             Value 0 means no config.
+             Value 0xFFFFFFFF means RA prefix life time is invalid."
+        DEFVAL  { 0 }
+        ::= { zxAnL3IfNdRaPrefixConfEntry 4 } 
+        
+    zxAnL3IfNdRaPfxAutoConfEn  OBJECT-TYPE 
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "Enable/disable the automatic configuration without prefix.
+             enabled(1)  - Automatic configuration with prefix.
+             disabled(2) - Automatic configuration without prefix."        
+        DEFVAL  { enabled }
+        ::= { zxAnL3IfNdRaPrefixConfEntry 5 }
+
+    zxAnL3IfNdRaPfxOnLinkDetermineEn  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable to determine on-link with prefix."
+        DEFVAL  { disabled }
+        ::= { zxAnL3IfNdRaPrefixConfEntry 6 }
+
+    zxAnL3IfNdRaPrefixConfRowStatus OBJECT-TYPE 
+        SYNTAX       RowStatus
+        MAX-ACCESS   read-create
+        STATUS       current
+        DESCRIPTION
+             "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnL3IfNdRaPrefixConfEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnL3IfNdRaPrefixConfEntry 50 }         
+
+------------------------------------------------------------------------------
+--  5. L3 ND Cache Table
+------------------------------------------------------------------------------       
+
+    zxAnL3IfNdCacheTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnL3IfNdCacheEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "This table provides static ND configuration and show ND items, 
+             including dynamic ND item.
+
+             The interfaces for which this feature must be applicable are:
+             IfType = Physical Interface(1)"   
+        ::= { zxAnL3InterfaceNdObjects 4 }
+
+    zxAnL3IfNdCacheEntry OBJECT-TYPE
+        SYNTAX      ZxAnL3IfNdCacheEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "An entry of zxAnL3IfNdCacheTable."
+        INDEX
+        {
+            ifIndex,
+            zxAnL3IfNdCacheIpv6Address
+        }
+        ::= { zxAnL3IfNdCacheTable 1 }  
+
+    ZxAnL3IfNdCacheEntry ::= SEQUENCE {  
+        zxAnL3IfNdCacheIpv6Address        InetAddressIPv6,
+        zxAnL3IfNdCacheMacAddress         MacAddress,
+        zxAnL3IfNdCacheIfName             DisplayString,
+        zxAnL3IfNdCacheAgingTime          Integer32,
+        zxAnL3IfNdCacheStatus             INTEGER,
+        zxAnL3IfNdCacheRowStatus          RowStatus
+        }
+
+    zxAnL3IfNdCacheIpv6Address OBJECT-TYPE
+        SYNTAX     InetAddressIPv6
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION  
+            "IPv6 address."
+        ::= { zxAnL3IfNdCacheEntry 1 }
+
+    zxAnL3IfNdCacheMacAddress  OBJECT-TYPE 
+        SYNTAX     MacAddress
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION  
+            "Static MAC address."
+        ::= { zxAnL3IfNdCacheEntry 2 } 
+
+    zxAnL3IfNdCacheIfName  OBJECT-TYPE 
+        SYNTAX     DisplayString(SIZE(0..32))
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION  
+            "Interface name."
+        ::= { zxAnL3IfNdCacheEntry 3 } 
+
+    zxAnL3IfNdCacheAgingTime  OBJECT-TYPE 
+        SYNTAX      Integer32(1..2147483)
+        UNITS       "Seconds" 
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Aging time."
+        ::= { zxAnL3IfNdCacheEntry 4 } 
+
+    zxAnL3IfNdCacheStatus  OBJECT-TYPE 
+        SYNTAX      INTEGER {
+            incomplete(1),
+            reachable(2),
+            stale(3),
+            delay(4),
+            probe(5)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Cache status."
+        ::= { zxAnL3IfNdCacheEntry 5 }
+
+    zxAnL3IfNdCacheRowStatus OBJECT-TYPE 
+        SYNTAX       RowStatus
+        MAX-ACCESS   read-create
+        STATUS       current
+        DESCRIPTION
+             "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnL3IfNdCacheEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnL3IfNdCacheEntry 50 }
+
+------------------------------------------------------------------------------
+--  Following conformance information is defined.
+--  8. layer 3 interface conformance
+------------------------------------------------------------------------------        
+
+    zxAnL3IfNdCompliances
+                        OBJECT IDENTIFIER ::= { zxAnL3InterfaceNdConformance 1 }
+                
+    zxAnL3IfNdGroups    OBJECT IDENTIFIER ::= { zxAnL3InterfaceNdConformance 2 }
+    
+    -- compliance statements
+    
+    zxAnL3IfNdCompliance MODULE-COMPLIANCE
+        STATUS  current
+        DESCRIPTION  
+               "The compliance statement for implementing layer 3 interface."
+        MODULE  -- this module
+        MANDATORY-GROUPS { 
+            zxAnL3IfNdProxyConfGroup,
+            zxAnL3IfNdConfGroup,
+            zxAnL3IfNdPfxConfGroup,
+            zxAnL3IfNdCacheGroup
+            }
+    
+        ::= { zxAnL3IfNdCompliances 1 }
+           
+    zxAnL3IfNdProxyConfGroup OBJECT-GROUP
+        OBJECTS { 
+            zxAnL3IfNdProxyConfEnable
+            }
+        STATUS current
+        DESCRIPTION  
+               "Create/destroy layer 3 interface and update interface 
+                parameters function."
+        ::= { zxAnL3IfNdGroups 1 }
+        
+    zxAnL3IfNdConfGroup OBJECT-GROUP
+        OBJECTS { 
+            zxAnL3IfNdMngAddrConfFlagEnable,
+            zxAnL3IfNdOtherConfFlagEnable,
+            zxAnL3IfNdRaInterval,
+            zxAnL3IfNdRaLifeTime,
+            zxAnL3IfNdRaLinkMtu,
+            zxAnL3IfNdReachableTime,
+            zxAnL3IfNdRetransmitInterval,            
+            zxAnL3IfNdHopLimit,
+            zxAnL3IfNdSuppressRaEnable
+            }
+        STATUS current
+        DESCRIPTION  
+            "Modify layer 3 ND function."
+        ::= { zxAnL3IfNdGroups 2 }
+        
+    zxAnL3IfNdPfxConfGroup OBJECT-GROUP
+        OBJECTS { 
+            zxAnL3IfNdRaPfxValidLifeTime,        
+            zxAnL3IfNdRaPfxPreferredLifeTime,     
+            zxAnL3IfNdRaPfxAutoConfEn,  
+            zxAnL3IfNdRaPfxOnLinkDetermineEn
+            }
+        STATUS current
+        DESCRIPTION  
+            "Modify layer 3 ND function."
+        ::= { zxAnL3IfNdGroups 3 }        
+            
+    zxAnL3IfNdCacheGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnL3IfNdCacheMacAddress,
+            zxAnL3IfNdCacheIfName,
+            zxAnL3IfNdCacheAgingTime,
+            zxAnL3IfNdCacheStatus,
+            zxAnL3IfNdCacheRowStatus
+            }
+        STATUS current
+        DESCRIPTION  
+            "add static ND item, and show ND item, including dynamic ND item."
+        ::= { zxAnL3IfNdGroups 4 }
+                             
+END

@@ -6,6 +6,7 @@ import { createApp, attachFrontend, errorHandler } from './server/app.js';
 import { oltStore } from './server/olt/store.js';
 import { attachOltTerminal } from './server/olt/terminal.js';
 import { startDbMonitor, stopDbMonitor } from './server/mysql.js';
+import { startOltMonitorScheduler, stopOltMonitorScheduler } from './server/olt/monitor/store.js';
 
 /** Error jaringan yang wajar terjadi saat berbicara dengan router/DB: dicatat, tidak mematikan proses. */
 const BENIGN_NET_CODES = new Set(['ECONNRESET', 'ETIMEDOUT', 'EPIPE', 'ECONNREFUSED', 'EHOSTUNREACH', 'ENETUNREACH', 'ECONNABORTED']);
@@ -26,7 +27,10 @@ async function main() {
   startDbMonitor();
   storage.startInBackground(
     () => oltStore.init(),
-    () => logger.info('Database siap: semua data dimuat.')
+    () => {
+      logger.info('Database siap: semua data dimuat.');
+      startOltMonitorScheduler();
+    }
   );
 
   const app = createApp();
@@ -64,6 +68,7 @@ async function main() {
     (server as any).closeIdleConnections?.();
     oltTerminal.close();
     stopDbMonitor();
+    stopOltMonitorScheduler();
     try {
       await routerManager.shutdown();
       await oltStore.flush();

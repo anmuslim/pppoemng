@@ -1,0 +1,992 @@
+
+ZTE-AN-SPANNING-TREE-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE, Integer32     FROM SNMPv2-SMI
+        ifIndex                                     FROM IF-MIB
+        DisplayString,MacAddress,RowStatus          FROM SNMPv2-TC
+        zxAnBridge                                  FROM ZTE-AN-SMI
+        OBJECT-GROUP,MODULE-COMPLIANCE              FROM SNMPv2-CONF;  
+
+    zxAnSpanningTreeMib MODULE-IDENTITY
+        LAST-UPDATED    "201108010000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Shen Linlin ZTE Corporation
+                         Mail: shen.linlin@zte.com.cn
+                         Tel : +86-21-68897487"
+        DESCRIPTION     "The MIB module for the management of MSTP." 
+        REVISION        "201108010000Z"
+        DESCRIPTION
+            "Initial version of this MIB module."
+        ::= {zxAnBridge 20 }         
+        
+------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. zxAnStpGlobalObjects  
+-- 2. zxAnStpObjects
+
+-- Following conformance information is defined.
+-- 4. zxAnStpConformance
+------------------------------------------------------------------------------ 
+    zxAnStpGlobalObjects     OBJECT IDENTIFIER  ::=  { zxAnSpanningTreeMib 1 }  
+       
+    zxAnStpObjects           OBJECT IDENTIFIER  ::=  { zxAnSpanningTreeMib 2 }       
+    
+------------------------------------------------------------------------------
+-- 1. zxAnStpGlobalObjects
+------------------------------------------------------------------------------ 
+    zxAnStpProtocolSpecification   OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+            disabled(1),
+            sstp(2),
+            rstp(3),
+            mstp(4)         
+        }
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "Configure STP Protocol Type, cannot choose the stp mode
+             when BPDU transparent is enable.
+            
+            The multi-variables binding rule should be complied with 
+            when a manager configures stp global cfg. According to this 
+            rule, all the related mib variables must be included in one 
+            SNMP set operation. 
+            
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP
+            set operation. Optional variables may be included in one 
+            SNMP set operation with the mandatory variables, but must 
+            not be used alone. 
+            
+            To configure stp global cfg, the mandatory and optional 
+            variables are as follows:
+            mandatoty: zxAnStpProtocolSpecification, zxAnStpTransparentEnable,
+                       zxAnStpRevision, zxAnStpConfigName
+            optional : none
+            "
+        DEFVAL  { disabled } 
+        ::=  { zxAnStpGlobalObjects  1 }       
+   
+    zxAnStpTransparentEnable   OBJECT-TYPE
+        SYNTAX        INTEGER
+        {
+           enable(1),
+           disable(2)
+        }
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "Packet Transparent method, cannot enable when stp protocol is 
+             enable.
+             
+             This variable must comply with the multi-variables binding 
+             rule described in zxAnStpProtocolSpecification."
+        DEFVAL  { disable } 
+        ::=  { zxAnStpGlobalObjects  2 }       
+        
+    zxAnStpRevision   OBJECT-TYPE
+        SYNTAX        Integer32(0..65535)
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "Revision number.
+            
+             This variable must comply with the multi-variables binding 
+             rule described in zxAnStpProtocolSpecification."
+        DEFVAL  { 0 } 
+        ::=  { zxAnStpGlobalObjects  3 }       
+
+    zxAnStpConfigName   OBJECT-TYPE
+        SYNTAX        DisplayString(SIZE(0..32))
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "Bridge Name in Region.
+            
+             This variable must comply with the multi-variables binding 
+             rule described in zxAnStpProtocolSpecification."
+        ::=  { zxAnStpGlobalObjects  4 }      
+           
+------------------------------------------------------------------------------
+-- zxAnStpRootGlobalObjects
+------------------------------------------------------------------------------  
+    zxAnStpRootGlobalObjects    OBJECT IDENTIFIER  
+        ::=  { zxAnStpGlobalObjects 50 }
+    
+    zxAnStpRootPriority   OBJECT-TYPE
+        SYNTAX        Integer32(0..61440)
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   
+            "Root Bridge Priority."
+        ::=  { zxAnStpRootGlobalObjects  1 }
+          
+    zxAnStpRootMac    OBJECT-TYPE
+        SYNTAX        MacAddress
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   
+            "Root Bridge Mac Address."
+        ::=  { zxAnStpRootGlobalObjects  2 }   
+           
+    zxAnStpRootMaxAge     OBJECT-TYPE
+        SYNTAX        Integer32
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   
+            "Root Bridge Max Age."
+        ::=  { zxAnStpRootGlobalObjects  3 }
+
+    zxAnStpRootHelloTime  OBJECT-TYPE
+        SYNTAX        Integer32
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   
+            "Root Bridge Hello Time."
+        ::=  { zxAnStpRootGlobalObjects  4 }
+
+    zxAnStpRootHoldTime   OBJECT-TYPE
+        SYNTAX        Integer32
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   
+            "Root Bridge Hold Time."
+        ::=  { zxAnStpRootGlobalObjects  5 }
+
+    zxAnStpRootForwardDelay   OBJECT-TYPE
+        SYNTAX        Integer32
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   
+            "Root Bridge Forward Delay Time."
+        ::=  { zxAnStpRootGlobalObjects  6 }
+
+------------------------------------------------------------------------------
+-- zxAnStpBridgeGlobalObjects
+------------------------------------------------------------------------------ 
+    zxAnStpBridgeGlobalObjects  OBJECT IDENTIFIER  
+        ::=  { zxAnStpGlobalObjects 51 }
+
+    zxAnStpBridgeMaxAge   OBJECT-TYPE
+        SYNTAX        Integer32(6..40)
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "Bridge Max Age.
+            
+            The multi-variables binding rule should be complied with 
+            when a manager configures stp bridge para. According to this 
+            rule, all the related mib variables must be included in one 
+            SNMP set operation. 
+            
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP
+            set operation. Optional variables may be included in one 
+            SNMP set operation with the mandatory variables, but must 
+            not be used alone. 
+            
+            To configure stp bridge para, the mandatory and optional 
+            variables are as follows:
+            mandatoty: zxAnStpBridgeMaxAge, zxAnStpBridgeHelloTime,
+                       zxAnStpBridgeForwardDelay
+            optional : none"
+        DEFVAL  { 20 } 
+        ::=  { zxAnStpBridgeGlobalObjects  1 }       
+
+    zxAnStpBridgeHelloTime   OBJECT-TYPE
+        SYNTAX        Integer32(1..10)
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "Bridge Hello Time.
+            
+            This variable must comply with the multi-variables binding 
+             rule described in zxAnStpBridgeMaxAge."
+        DEFVAL  { 2 }
+        ::=  { zxAnStpBridgeGlobalObjects  2 }
+
+    zxAnStpBridgeForwardDelay   OBJECT-TYPE
+        SYNTAX        Integer32(4..30)
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "Bridge Forward Delay Time.
+            
+             This variable must comply with the multi-variables binding 
+             rule described in zxAnStpBridgeMaxAge."
+        DEFVAL  { 15 }
+        ::=  { zxAnStpBridgeGlobalObjects  3 }   
+      
+------------------------------------------------------------------------------
+-- groups in zxAnStpObjects
+------------------------------------------------------------------------------
+      
+      zxAnStpInstanceObjects      OBJECT IDENTIFIER ::= { zxAnStpObjects  2 }
+
+      zxAnStpPortObjects          OBJECT IDENTIFIER ::= { zxAnStpObjects  3 }
+
+      zxAnStpPortInstanceObjects  OBJECT IDENTIFIER ::= { zxAnStpObjects  4 }
+      
+      zxAnMstpHmd5Objects         OBJECT IDENTIFIER ::= { zxAnStpObjects  5 }    
+           
+------------------------------------------------------------------------------
+-- 2. zxAnStpInstanceObjects   
+------------------------------------------------------------------------------   
+    zxAnStpInstanceTable OBJECT-TYPE
+        SYNTAX        SEQUENCE OF ZxAnStpInstanceEntry
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION   
+            "Configure STP instance parameters."
+        ::=  { zxAnStpInstanceObjects  2 }
+
+    zxAnStpInstanceEntry OBJECT-TYPE
+        SYNTAX        ZxAnStpInstanceEntry
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION
+            "Each row index by zxAnStpInstanceId And contain imformation 
+             of Instance. After create an instance, only can modify the 
+             bridge priority.
+             
+             When a manager wants to create an stp instance,it must comply
+             with the multi-variables usage rule that all the mib variables
+             related to same fuction must be in one snmp set operation, the
+             variables have two type: mandatory and optional.
+       
+             Mandatory variables must be in the one snmp set operation.
+             Optional variables may be in the one snmp set operation with the 
+             mandatory variables, but must not be used alone.
+                    
+             To create an stp instance, the mandatory and optional variables 
+             are as follows:
+             mandatoty: zxAnStpInstBridgePriority, zxAnStpInstBridgeMaxHops,
+                       zxAnStpInstVlanMaps, zxAnStpInstRowStatus
+             optional : none"
+        INDEX         {  zxAnStpInstanceId  }
+        ::=  { zxAnStpInstanceTable 1 }
+
+    ZxAnStpInstanceEntry  ::=  SEQUENCE
+    {
+        zxAnStpInstanceId           Integer32,        
+        zxAnStpInstRootPriority     Integer32,
+        zxAnStpInstRootMac          MacAddress,
+        zxAnStpInstBridgePriority   Integer32,
+        zxAnStpInstBridgeMac        MacAddress,
+        zxAnStpInstBridgeMaxHops    Integer32,
+        zxAnStpInstRemainHops       Integer32,
+        zxAnStpInstVlanMaps         DisplayString,
+        zxAnStpInstMaxHops          Integer32,
+        zxAnStpInstRowStatus        RowStatus
+    }
+
+    zxAnStpInstanceId   OBJECT-TYPE
+        SYNTAX        Integer32(0..32)
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION   
+            "Instance ID."
+        ::=  { zxAnStpInstanceEntry  1 }
+
+    zxAnStpInstRootPriority   OBJECT-TYPE
+        SYNTAX        Integer32
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   
+            "Instance Root Bridge Priority."
+        ::=  { zxAnStpInstanceEntry  2 }
+
+    zxAnStpInstRootMac   OBJECT-TYPE
+        SYNTAX        MacAddress
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   
+            "Instance Root Bridge Mac."
+        ::=  { zxAnStpInstanceEntry  3 }
+       
+    zxAnStpInstBridgePriority   OBJECT-TYPE
+        SYNTAX        Integer32(0..61440)
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION   
+            "Bridge Priority."
+        ::=  { zxAnStpInstanceEntry  4 }
+
+    zxAnStpInstBridgeMac   OBJECT-TYPE
+        SYNTAX        MacAddress
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   
+            "Bridge Mac."
+        ::=  { zxAnStpInstanceEntry  5 }
+    
+    zxAnStpInstBridgeMaxHops   OBJECT-TYPE
+        SYNTAX        Integer32(1..40)
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION   
+            "Bridge Max Hops."
+        ::=  { zxAnStpInstanceEntry  6 }
+
+    zxAnStpInstRemainHops   OBJECT-TYPE
+        SYNTAX        Integer32
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   
+            "BPDU Packet Reamin Hops."
+        ::=  { zxAnStpInstanceEntry  7 }
+
+    zxAnStpInstVlanMaps   OBJECT-TYPE 
+        SYNTAX        DisplayString(SIZE(0..100))
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION   
+            "VLAN Tag spearated by ',' or '-'."
+        ::=  { zxAnStpInstanceEntry  8 }
+    
+    zxAnStpInstMaxHops    OBJECT-TYPE
+        SYNTAX        Integer32
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   
+            "Root Bridge Max Hops. The variable is an global para, cfg it
+             will change all the instances which has created already."
+        ::=  { zxAnStpInstanceEntry  9 }
+        
+    zxAnStpInstRowStatus   OBJECT-TYPE
+        SYNTAX        RowStatus
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION   
+            "The status of this conceptual row.
+             
+            The state of this conceptual row only support 
+            'not exist' and  'active'.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+            
+            To create a row in this table, a manager must
+            set this object to createAndGo(4), and must comply 
+            with the multi-variables usage rules in zxAnStpInstanceEntry
+            description.
+    
+            To delete a row in this table, a manager must
+            set this object to destroy(6). "
+        ::=  { zxAnStpInstanceEntry  50 }
+
+------------------------------------------------------------------------------
+-- 3. zxAnStpPortObjects   
+------------------------------------------------------------------------------   
+    zxAnStpPortTable OBJECT-TYPE
+        SYNTAX        SEQUENCE OF ZxAnStpPortEntry
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION   
+            "Configure STP Port parameters."
+        ::=  { zxAnStpPortObjects  2 }
+
+    zxAnStpPortEntry OBJECT-TYPE
+        SYNTAX        ZxAnStpPortEntry
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION   
+            "Each row index by ifIndex And contain stp imformation of Port.
+            
+            The multi-variables binding rule should be complied with 
+            when a manager enable a port's stp. According to this rule, 
+            all the related mib variables must be included in one SNMP 
+            set operation. 
+            
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP
+            set operation. Optional variables may be included in one 
+            SNMP set operation with the mandatory variables, but must 
+            not be used alone. 
+            
+            To enable port's stp, the mandatory and optional variables 
+            are as follows:
+            mandatoty: zxAnStpPortEnable, zxAnStpPortLinkType,
+                       zxAnStpPortEdgedPortEnable, zxAnStpPortBpduGuardEnable
+                       zxAnStpPortPacketType
+            optional : none
+            
+            When user want to disable the port's stp, it only need to set
+            zxAnStpPortEnable variable disable.
+            
+            zxAnStpPortProtoMigration can set alone or with other variables 
+            together when the port's stp is enable."
+        INDEX         {  ifIndex  }
+        ::=  { zxAnStpPortTable 1 }
+
+    ZxAnStpPortEntry  ::=  SEQUENCE
+    {
+        zxAnStpPortName                DisplayString,
+        zxAnStpPortEnable              INTEGER,
+        zxAnStpPortLinkType            INTEGER,
+        zxAnStpPortEdgedPortEnable     INTEGER,
+        zxAnStpPortBpduGuardEnable     INTEGER,
+        zxAnStpPortPacketType          INTEGER,        
+        zxAnStpPortProtoMigration      INTEGER
+    }
+   
+    zxAnStpPortName   OBJECT-TYPE
+        SYNTAX        DisplayString(SIZE(0..32))
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   
+            "Interface Name."
+        ::=  { zxAnStpPortEntry  1 } 
+    
+    zxAnStpPortEnable   OBJECT-TYPE
+        SYNTAX        INTEGER
+        {
+           enable(1),
+           disable(2)
+        }
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "STP Protocol status on port."
+        DEFVAL  { enable }
+        ::=  { zxAnStpPortEntry  2 }
+
+    zxAnStpPortLinkType   OBJECT-TYPE
+        SYNTAX        INTEGER
+        {
+           share(1),
+           p2p(2),
+           auto(3)
+        }
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "Link Type."
+        DEFVAL  { auto }
+        ::=  { zxAnStpPortEntry  3 }
+
+    zxAnStpPortEdgedPortEnable   OBJECT-TYPE
+        SYNTAX     INTEGER
+        {
+           enable(1), 
+           disable(2)
+        }
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "Whether EdgedPort."
+        DEFVAL  { disable }
+        ::=  { zxAnStpPortEntry  4 }
+
+    zxAnStpPortBpduGuardEnable   OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+           discard(1),
+           shutdown(2),
+           disable(3)
+        }
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION
+            "BPDU Guard Function status. 
+             discard - when port receives bpdu packet, discard them directly,
+             shutdown - when port receives bpdu packet, shutdown itself,
+             disable - bpdu guard is disable."
+        DEFVAL  { disable }
+        ::=  { zxAnStpPortEntry  5 }
+
+    zxAnStpPortPacketType   OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+           ieee(1),
+           cisco(2),
+           hammer(3),
+           huawei(4)
+        }
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "BPDU Packet Type."
+        DEFVAL  { ieee }
+        ::=  { zxAnStpPortEntry  6 }        
+    
+    zxAnStpPortProtoMigration OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            mcheck(1)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "Force the port to run in the MSTP mode.
+             If a network which is attached to the current port is 
+             running IEEE 802.1D STP, the port converts itself to run 
+             in STP mode. The command is used to force the port to run
+             in the MSTP mode. But once the port receives STP messages,
+             it changes to work in the STP mode again.
+             It always return value 1(mcheck)."
+        ::= { zxAnStpPortEntry 7 }
+       
+------------------------------------------------------------------------------    
+-- 4. zxAnStpPortInstConfTable
+------------------------------------------------------------------------------
+    zxAnStpPortInstConfTable OBJECT-TYPE
+        SYNTAX        SEQUENCE OF ZxAnStpPortInstConfEntry
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION   
+            "Configure STP Port Instance parameters."
+        ::=  { zxAnStpPortInstanceObjects  2 }
+
+    zxAnStpPortInstConfEntry OBJECT-TYPE
+        SYNTAX        ZxAnStpPortInstConfEntry
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION   
+            "Each row index by zxAnStpInstanceId and ifIndex
+             And contain imformation of Port-Instance.            
+             
+            When a manager wants to cfg an stp port instance,it must comply
+            with the multi-variables usage rule that all the mib variables
+            related to same fuction must be in one snmp set operation, the
+            variables have two type: mandatory and optional.
+       
+            Mandatory variables must be in the one snmp set operation.
+            Optional variables may be in the one snmp set operation with the 
+            mandatory variables, but must not be used alone.
+                    
+            To cfg an stp port instance, the mandatory and optional variables 
+            are as follows:
+            mandatoty: zxAnStpPortInstConfPriority, 
+                       zxAnStpPortInstConfPathCost,
+                       zxAnStpPortInstRootGuardEnable, 
+                       zxAnStpPortInstLoopGuardEnable
+            optional : none"
+        INDEX         { zxAnStpInstanceId, ifIndex }
+        ::=  { zxAnStpPortInstConfTable 1 }
+
+    ZxAnStpPortInstConfEntry  ::=  SEQUENCE
+    {                   
+        zxAnStpPortInstPortName                   DisplayString, 
+        zxAnStpPortInstConfPriority               Integer32,
+        zxAnStpPortInstConfPathCost               Integer32,
+        zxAnStpPortInstRootGuardEnable            INTEGER,
+        zxAnStpPortInstLoopGuardEnable            INTEGER       
+    }
+    
+    zxAnStpPortInstPortName     OBJECT-TYPE
+        SYNTAX          DisplayString(SIZE(0..32))
+        MAX-ACCESS      read-only
+        STATUS          current
+        DESCRIPTION     
+            "Interface Name."
+        ::=  { zxAnStpPortInstConfEntry  1 }
+
+    zxAnStpPortInstConfPriority   OBJECT-TYPE
+        SYNTAX        Integer32(0..240)
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "Port Priority."
+        ::=  { zxAnStpPortInstConfEntry  2 }
+
+    zxAnStpPortInstConfPathCost   OBJECT-TYPE
+        SYNTAX        Integer32(0..2000000)
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "Port Cost, 0 is the invalid value if there has no cfg value."
+        ::=  { zxAnStpPortInstConfEntry  3 }
+      
+    zxAnStpPortInstRootGuardEnable   OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+           enable(1),
+           disable(2)
+        }
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "Root Guard Function Status. Cannot enable together with 
+            zxAnStpPortInstLoopGuardEnable"
+        ::=  { zxAnStpPortInstConfEntry  4 }
+
+    zxAnStpPortInstLoopGuardEnable   OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+           enable(1),
+           disable(2)
+        }    
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "Loop Guard Function Status."
+        ::=  { zxAnStpPortInstConfEntry  5 }
+
+------------------------------------------------------------------------------
+-- 5. zxAnStpPortInstOperTable   
+------------------------------------------------------------------------------ 
+    zxAnStpPortInstOperTable OBJECT-TYPE
+        SYNTAX        SEQUENCE OF ZxAnStpPortInstOperEntry
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION   
+            "Configure STP Port Instance parameters."
+        ::=  { zxAnStpPortInstanceObjects  3 }
+
+    zxAnStpPortInstOperEntry OBJECT-TYPE
+        SYNTAX        ZxAnStpPortInstOperEntry
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION   
+            "Each row index by zxAnStpInstanceId and ifIndex
+             And contain imformation of Port-Instance."
+        INDEX         {  zxAnStpInstanceId , ifIndex  }
+        ::=  { zxAnStpPortInstOperTable 1 }
+
+    ZxAnStpPortInstOperEntry  ::=  SEQUENCE
+    {
+        zxAnStpPortInstOperPriority               Integer32,
+        zxAnStpPortInstOperPathCost               Integer32,
+        zxAnStpPortInstState                      INTEGER,
+        zxAnStpPortInstDesignatedCost             Integer32,
+        zxAnStpPortInstDesignatedBrgPrio          Integer32,
+        zxAnStpPortInstDesignatedBrgMac           MacAddress,
+        zxAnStpPortInstDesignatedPort             Integer32,
+        zxAnStpPortInstRole                       INTEGER
+    }
+      
+    zxAnStpPortInstOperPriority   OBJECT-TYPE
+        SYNTAX        Integer32(0..240)
+        MAX-ACCESS    read-only   
+        STATUS        current
+        DESCRIPTION   
+            "Actual Port Priority."
+        ::=  { zxAnStpPortInstOperEntry  1 }
+
+    zxAnStpPortInstOperPathCost   OBJECT-TYPE
+        SYNTAX        Integer32(1..2000000)
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   
+            "Actual Port Cost."
+        ::=  { zxAnStpPortInstOperEntry  2 }
+
+    zxAnStpPortInstState   OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+           disabled(1),
+           blocking(2),
+           listening(3),
+           learning(4),
+           forwarding(5),
+           broken(6)
+        }
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   
+            "Port Status."
+        ::=  { zxAnStpPortInstOperEntry  3 }
+
+    zxAnStpPortInstDesignatedCost   OBJECT-TYPE
+        SYNTAX        Integer32
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   
+            "Cost To Root Bridge."
+        ::=  { zxAnStpPortInstOperEntry  4 }
+
+    zxAnStpPortInstDesignatedBrgPrio   OBJECT-TYPE
+        SYNTAX        Integer32
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION
+            "Priority of Designated Bridge."
+        ::=  { zxAnStpPortInstOperEntry  5 }
+
+    zxAnStpPortInstDesignatedBrgMac   OBJECT-TYPE
+        SYNTAX        MacAddress
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION
+            "MAC address of Designated Bridge."
+        ::=  { zxAnStpPortInstOperEntry  6 }
+
+    zxAnStpPortInstDesignatedPort   OBJECT-TYPE
+        SYNTAX        Integer32
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION
+            "Port ID."
+        ::=  { zxAnStpPortInstOperEntry  7 }  
+    
+    zxAnStpPortInstRole    OBJECT-TYPE
+        SYNTAX        INTEGER
+        {
+            root(1),
+            designated(2),
+            alternate(3),
+            backup(4),
+            master(5),
+            disable(6)
+        }
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION
+            "Port Role."
+        ::=  { zxAnStpPortInstOperEntry  8 }  
+    
+------------------------------------------------------------------------------
+-- 6. zxAnMstpHmd5Objects/zxAnMstpHmd5GlobalObjects
+------------------------------------------------------------------------------
+     zxAnMstpHmd5GlobalObjects  OBJECT IDENTIFIER  
+         ::=  { zxAnMstpHmd5Objects 1 }
+
+     zxAnMstpHmd5AutoUpdateEnable OBJECT-TYPE
+          SYNTAX             INTEGER
+          {
+             enable(1),
+             disable(2)
+          }
+          MAX-ACCESS         read-write
+          STATUS             current
+          DESCRIPTION
+              "hmd5 digest auto-update choose."
+          ::=  { zxAnMstpHmd5GlobalObjects  1 } 
+  
+------------------------------------------------------------------------------
+-- zxAnMstpHmd5Table
+------------------------------------------------------------------------------  
+      zxAnMstpHmd5Table    OBJECT-TYPE
+          SYNTAX           SEQUENCE OF ZxAnMstpHmd5Entry
+          MAX-ACCESS       not-accessible
+          STATUS           current
+          DESCRIPTION
+              "Configure MSTP Hmd5 parameters."
+          ::=  { zxAnMstpHmd5Objects  2 }
+
+      zxAnMstpHmd5Entry    OBJECT-TYPE
+          SYNTAX           ZxAnMstpHmd5Entry
+          MAX-ACCESS       not-accessible
+          STATUS           current
+          DESCRIPTION
+              "mstp Hmd5 entry.
+              
+               When a manager wants to cfg mstp's hmd5, it must comply
+               with the multi-variables usage rule that all the mib variables
+               related to same fuction must be in one snmp set operation, the
+               variables have two type: mandatory and optional.
+         
+               Mandatory variables must be in the one snmp set operation.
+               Optional variables may be in the one snmp set operation with the 
+               mandatory variables, but must not be used alone.
+                      
+               To cfg mstp's hmd5, the mandatory and optional variables 
+               are as follows:
+               mandatoty: zxAnMstpHmd5Key, zxAnMstpHmd5Digest
+               optional : none"
+          INDEX            {  zxAnMstpHmd5PacketType  }
+          ::=  { zxAnMstpHmd5Table 1 }
+    
+      ZxAnMstpHmd5Entry  ::=  SEQUENCE
+          {
+              zxAnMstpHmd5PacketType         INTEGER,
+              zxAnMstpHmd5Key                DisplayString,
+              zxAnMstpHmd5Digest             DisplayString                
+          }
+
+      zxAnMstpHmd5PacketType OBJECT-TYPE
+          SYNTAX             INTEGER
+          {
+             cisco(2),
+             huawei(4)
+          }
+          MAX-ACCESS         not-accessible
+          STATUS             current
+          DESCRIPTION
+              "This object indicates the BPDU packet type."
+          ::=  { zxAnMstpHmd5Entry  1 }
+      
+      zxAnMstpHmd5Key      OBJECT-TYPE
+          SYNTAX           DisplayString(SIZE(32))
+          MAX-ACCESS       read-write
+          STATUS           current
+          DESCRIPTION
+              "This object indicates the hmd5 key which must be 32 
+               characters in hex."
+          DEFVAL           { "13ac06a62e47fd51f95d2ba243cd0346" }
+          ::=  { zxAnMstpHmd5Entry  2 }
+      
+      zxAnMstpHmd5Digest   OBJECT-TYPE
+          SYNTAX           DisplayString(SIZE(32))
+          MAX-ACCESS       read-write
+          STATUS           current
+          DESCRIPTION
+              "This object indicates the hmd5 digest which must be 32 
+               characters in hex."
+          DEFVAL           { "00000000000000000000000000000000" }
+          ::=  { zxAnMstpHmd5Entry  3 }      
+     
+------------------------------------------------------------------------------
+-- 8. zxAnStpConformance
+------------------------------------------------------------------------------ 
+      zxAnStpConformance       OBJECT IDENTIFIER  ::=  { zxAnSpanningTreeMib 4 }
+      
+      zxAnStpCompliances       OBJECT IDENTIFIER  ::= { zxAnStpConformance 1 }  
+      zxAnStpGroups            OBJECT IDENTIFIER  ::= { zxAnStpConformance 2 }
+                
+      zxAnStpCompliance MODULE-COMPLIANCE
+         STATUS current
+         DESCRIPTION
+             "The compliance statement for entities which implement the
+              ZTE-AN-SPANNING-TREE-MIB."
+         MODULE
+             MANDATORY-GROUPS 
+             {
+                 zxAnStpGlobalGroup,
+                 zxAnStpInstanceTableGroup,
+                 zxAnStpPortTableGroup,
+                 zxAnStpPortTableGroup2,
+                 zxAnStpPortInstConfTableGroup,
+                 zxAnStpPortInstOperTableGroup,
+                 zxAnMstpPortHmd5GlobalGroup,
+                 zxAnMstpPortHmd5TableGroup
+             }    
+                                     
+         OBJECT  zxAnStpInstBridgePriority   
+         SYNTAX INTEGER (0|4096|8192|12288|16384|20480|24576
+                          |28672|32768|36864|40960|45056|49152
+                          |53248|57344|61440)
+         DESCRIPTION
+             "The possible values defined by IEEE 802.1t." 
+                   
+         OBJECT  zxAnStpPortInstConfPriority   
+         SYNTAX INTEGER (0|16|32|48|64|80|96|112|128
+                          |144|160|176|192|208|224|240)      
+         DESCRIPTION
+             "The possible values defined by IEEE 802.1t." 
+             
+         ::= { zxAnStpCompliances 1 }
+                     
+      zxAnStpGlobalGroup OBJECT-GROUP
+          OBJECTS 
+          {
+              zxAnStpProtocolSpecification,
+              zxAnStpTransparentEnable,
+              zxAnStpRevision,
+              zxAnStpConfigName,
+              zxAnStpRootMaxAge,
+              zxAnStpRootHelloTime,
+              zxAnStpRootHoldTime,
+              zxAnStpRootForwardDelay,
+              zxAnStpRootMac,
+              zxAnStpRootPriority,
+              zxAnStpBridgeMaxAge,
+              zxAnStpBridgeHelloTime,
+              zxAnStpBridgeForwardDelay            
+          }
+          STATUS current
+          DESCRIPTION
+              "A collection of objects providing mstp global information."
+          ::= { zxAnStpGroups 1 } 
+
+     zxAnStpInstanceTableGroup OBJECT-GROUP
+         OBJECTS 
+         {
+             zxAnStpInstRootPriority,
+             zxAnStpInstRootMac,
+             zxAnStpInstBridgePriority,
+             zxAnStpInstBridgeMac,
+             zxAnStpInstBridgeMaxHops,
+             zxAnStpInstRemainHops,
+             zxAnStpInstVlanMaps,
+             zxAnStpInstMaxHops,           
+             zxAnStpInstRowStatus 
+         }
+         STATUS current
+         DESCRIPTION
+             "A collection of objects providing mstp instance table information."
+         ::= { zxAnStpGroups 2 } 
+        
+     zxAnStpPortTableGroup OBJECT-GROUP
+         OBJECTS 
+         {
+             zxAnStpPortName,
+             zxAnStpPortEnable,
+             zxAnStpPortLinkType,
+             zxAnStpPortEdgedPortEnable,
+             zxAnStpPortBpduGuardEnable,
+             zxAnStpPortPacketType         
+         }
+         STATUS current
+         DESCRIPTION
+             "A collection of objects providing stp port table information."
+         ::= { zxAnStpGroups 3 } 
+      
+     zxAnStpPortTableGroup2 OBJECT-GROUP
+         OBJECTS 
+         {       
+             zxAnStpPortProtoMigration    
+         }
+         STATUS current
+         DESCRIPTION
+             "Migration check."
+         ::= { zxAnStpGroups 4 }
+        
+     zxAnStpPortInstConfTableGroup OBJECT-GROUP
+         OBJECTS 
+         {
+             zxAnStpPortInstPortName, 
+             zxAnStpPortInstConfPriority,
+             zxAnStpPortInstConfPathCost,
+             zxAnStpPortInstRootGuardEnable,
+             zxAnStpPortInstLoopGuardEnable
+         }
+         STATUS current
+         DESCRIPTION
+             "A collection of objects providing mstp static port instatnce 
+              cfg table information."
+         ::= { zxAnStpGroups 5 }    
+        
+     zxAnStpPortInstOperTableGroup OBJECT-GROUP
+         OBJECTS 
+         {
+             zxAnStpPortInstOperPriority,
+             zxAnStpPortInstOperPathCost,
+             zxAnStpPortInstState,
+             zxAnStpPortInstDesignatedCost,
+             zxAnStpPortInstDesignatedBrgPrio,
+             zxAnStpPortInstDesignatedBrgMac,
+             zxAnStpPortInstDesignatedPort,
+             zxAnStpPortInstRole
+         }
+         STATUS current
+         DESCRIPTION
+             "A collection of objects providing mstp port instance running 
+              table information."
+         ::= { zxAnStpGroups 6 }   
+     
+     zxAnMstpPortHmd5GlobalGroup  OBJECT-GROUP
+         OBJECTS
+         {
+             zxAnMstpHmd5AutoUpdateEnable            
+         }
+         STATUS current
+         DESCRIPTION
+             "hmd5 digest auto update information."
+         ::= { zxAnStpGroups 7 } 
+         
+     zxAnMstpPortHmd5TableGroup  OBJECT-GROUP
+         OBJECTS
+         {
+             zxAnMstpHmd5Key,
+             zxAnMstpHmd5Digest            
+         }
+         STATUS current
+         DESCRIPTION
+             "A collection of objects providing mstp hmd5 table information."
+         ::= { zxAnStpGroups 8 }   
+                      
+END
+    

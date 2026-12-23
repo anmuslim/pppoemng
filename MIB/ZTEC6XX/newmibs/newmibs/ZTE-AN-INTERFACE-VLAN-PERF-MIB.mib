@@ -1,0 +1,1013 @@
+ZTE-AN-INTERFACE-VLAN-PERF-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE, Integer32, Counter64, RowStatus
+                                                        FROM SNMPv2-SMI
+        TruthValue, TEXTUAL-CONVENTION, DateAndTime     FROM SNMPv2-TC
+        ifIndex                                         FROM IF-MIB
+        zxAnInterface                                   FROM ZTE-AN-SMI
+        VlanId                                          FROM ZTE-AN-TC-MIB
+        HCPerfTimeElapsed                               FROM HC-PerfHist-TC-MIB;
+
+    zxAnInterfaceVlanPerfMib MODULE-IDENTITY
+        LAST-UPDATED    "201801012000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Zhang Weiping   ZTE Corporation
+                         Mail: zhang.weiping@zte.com.cn
+                         Tel : 021-68896470"
+        DESCRIPTION
+            "The MIB module for the Performance Management of ZTE Access Node
+             interface."
+        REVISION        "201801012000Z"
+        DESCRIPTION
+            "Initial version of this MIB module in given vlan."
+        ::= { zxAnInterface 34 }
+
+--------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 2. Interface VLAN Performance Objects
+-- 2.1 Interface VLAN Performance Table
+-- 2.2 Current Minutes Performance Table
+-- 2.3 Current 1 Day Performance Table
+-- 2.4 Historical Minutes Performance Table
+-- 2.5 Historical 1 Day Performance Table
+
+--------------------------------------------------------------------------------
+-- 2. Interface VLAN Performance Objects
+--------------------------------------------------------------------------------
+
+    zxAnIfVlanPerfObjects   OBJECT IDENTIFIER ::= { zxAnInterfaceVlanPerfMib 2 }
+
+--------------------------------------------------------------------------------
+-- 2.1 Interface VLAN Performance Table
+--------------------------------------------------------------------------------
+
+    zxAnIfVlanHisPerfTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnIfVlanHisPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable the interface S-VID and C-VID historical
+             performance."
+        ::= { zxAnIfVlanPerfObjects 2 }
+        
+    zxAnIfVlanHisPerfEntry OBJECT-TYPE
+        SYNTAX      ZxAnIfVlanHisPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnIfVlanHisPerfTable entry."
+        INDEX   {
+            ifIndex,
+            zxAnIfVlanHisPerfSVid,
+            zxAnIfVlanHisPerfCVid
+        }
+        ::= { zxAnIfVlanHisPerfTable 1 }   
+        
+    ZxAnIfVlanHisPerfEntry  ::= SEQUENCE {
+        zxAnIfVlanHisPerfSVid           VlanId,
+        zxAnIfVlanHisPerfCVid           Integer32,
+        zxAnIfVlanHisPerfRowStatus      RowStatus
+    }
+     
+    zxAnIfVlanHisPerfSVid  OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The interface S-VID."
+        ::= { zxAnIfVlanHisPerfEntry 1 }
+    
+    zxAnIfVlanHisPerfCVid  OBJECT-TYPE
+        SYNTAX      Integer32(0..4094)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The interface C-VID.
+             Value 0 means statistics only based on S-VID."
+        ::= { zxAnIfVlanHisPerfEntry 2 }
+        
+    zxAnIfVlanHisPerfRowStatus   OBJECT-TYPE
+        SYNTAX         RowStatus
+        MAX-ACCESS     read-create
+        STATUS         current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnIfVlanHisPerfEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnIfVlanHisPerfEntry 100 }
+    
+--------------------------------------------------------------------------------
+-- 2.2 Current Minutes Performance Table
+--------------------------------------------------------------------------------
+
+    zxAnIfVlanCurrMinPerfTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnIfVlanCurrMinPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The current minutes interval performance data table of the
+             interfaces based on S-VID and C-VID."
+        ::= { zxAnIfVlanPerfObjects 3 }
+
+    zxAnIfVlanCurrMinPerfEntry    OBJECT-TYPE
+        SYNTAX      ZxAnIfVlanCurrMinPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The current minutes interval performance data entry of the
+             interfaces based on S-VID and C-VID."
+        INDEX   {
+            ifIndex,
+            zxAnIfVlanCMinSVid,
+            zxAnIfVlanCMinCVid
+        }
+        ::= { zxAnIfVlanCurrMinPerfTable 1 }
+
+    ZxAnIfVlanCurrMinPerfEntry ::= SEQUENCE {
+        zxAnIfVlanCMinSVid               VlanId,
+        zxAnIfVlanCMinCVid               Integer32,
+        zxAnIfVlanCMinTimeElapsed        HCPerfTimeElapsed,
+        zxAnIfVlanCMinInPkts             Counter64,
+        zxAnIfVlanCMinOutPkts            Counter64,
+        zxAnIfVlanCMinInOctets           Counter64,
+        zxAnIfVlanCMinOutOctets          Counter64,
+        zxAnIfVlanCMinInUcastPkts        Counter64,
+        zxAnIfVlanCMinOutUcastPkts       Counter64,
+        zxAnIfVlanCMinInUcastOctets      Counter64,
+        zxAnIfVlanCMinOutUcastOctets     Counter64,
+        zxAnIfVlanCMinInMcastPkts        Counter64,
+        zxAnIfVlanCMinOutMcastPkts       Counter64,
+        zxAnIfVlanCMinInMcastOctets      Counter64,
+        zxAnIfVlanCMinOutMcastOctets     Counter64,
+        zxAnIfVlanCMinInBcastPkts        Counter64,
+        zxAnIfVlanCMinOutBcastPkts       Counter64,
+        zxAnIfVlanCMinInBcastOctets      Counter64,
+        zxAnIfVlanCMinOutBcastOctets     Counter64,
+        zxAnIfVlanCMinReset              INTEGER
+    }
+
+    zxAnIfVlanCMinSVid  OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The interface S-VID."
+        ::= { zxAnIfVlanCurrMinPerfEntry 1 }
+
+    zxAnIfVlanCMinCVid  OBJECT-TYPE
+        SYNTAX      Integer32(0..4094)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The interface C-VID.
+             Value 0 means statistics only based on S-VID."
+        ::= { zxAnIfVlanCurrMinPerfEntry 2 }
+
+    zxAnIfVlanCMinTimeElapsed  OBJECT-TYPE
+        SYNTAX      HCPerfTimeElapsed
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Total elapsed seconds in this interval."
+        ::= { zxAnIfVlanCurrMinPerfEntry 3 }
+        
+    zxAnIfVlanCMinInPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received packets."
+        ::= { zxAnIfVlanCurrMinPerfEntry 4 }
+
+    zxAnIfVlanCMinOutPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted packets."
+        ::= { zxAnIfVlanCurrMinPerfEntry 5 }
+
+    zxAnIfVlanCMinInOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received octets."
+        ::= { zxAnIfVlanCurrMinPerfEntry 6 }
+
+    zxAnIfVlanCMinOutOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted octets."
+        ::= { zxAnIfVlanCurrMinPerfEntry 7 }
+
+    zxAnIfVlanCMinInUcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received unicast packets."
+        ::= { zxAnIfVlanCurrMinPerfEntry 8 }
+
+    zxAnIfVlanCMinOutUcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted unicast packets."
+        ::= { zxAnIfVlanCurrMinPerfEntry 9 }
+
+    zxAnIfVlanCMinInUcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received unicast octets."
+        ::= { zxAnIfVlanCurrMinPerfEntry 10 }
+
+    zxAnIfVlanCMinOutUcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted unicast octets."
+        ::= { zxAnIfVlanCurrMinPerfEntry 11 }
+
+    zxAnIfVlanCMinInMcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received multicast packets."
+        ::= { zxAnIfVlanCurrMinPerfEntry 12 }
+
+    zxAnIfVlanCMinOutMcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted multicast packets."
+        ::= { zxAnIfVlanCurrMinPerfEntry 13 }
+
+    zxAnIfVlanCMinInMcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received multicast octets."
+        ::= { zxAnIfVlanCurrMinPerfEntry 14 }
+
+    zxAnIfVlanCMinOutMcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted multicast octets."
+        ::= { zxAnIfVlanCurrMinPerfEntry 15 }
+
+    zxAnIfVlanCMinInBcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received broadcast packets."
+        ::= { zxAnIfVlanCurrMinPerfEntry 16 }
+
+    zxAnIfVlanCMinOutBcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted broadcast packets."
+        ::= { zxAnIfVlanCurrMinPerfEntry 17 }
+
+    zxAnIfVlanCMinInBcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received broadcast octets."
+        ::= { zxAnIfVlanCurrMinPerfEntry 18 }
+
+    zxAnIfVlanCMinOutBcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted broadcast octets."
+        ::= { zxAnIfVlanCurrMinPerfEntry 19 }
+
+    zxAnIfVlanCMinReset OBJECT-TYPE
+        SYNTAX      INTEGER {
+            perfReset(1)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Clear all the current minutes performance variables.
+             When get this variable, always return 1."
+        ::= { zxAnIfVlanCurrMinPerfEntry 100 }
+
+--------------------------------------------------------------------------------
+-- 2.3 Current 1 Day Performance Table
+--------------------------------------------------------------------------------
+
+    zxAnIfVlanCurr1DayPerfTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnIfVlanCurr1DayPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The current 1 day interval performance data table of the interfaces
+             based on S-VID and C-VID."
+        ::= { zxAnIfVlanPerfObjects 4 }
+
+    zxAnIfVlanCurr1DayPerfEntry    OBJECT-TYPE
+        SYNTAX      ZxAnIfVlanCurr1DayPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The current 1 day interval performance data entry of the interfaces
+             based on S-VID and C-VID."
+        INDEX   {
+            ifIndex,
+            zxAnIfVlanC1DSVid,
+            zxAnIfVlanC1DCVid
+        }
+        ::= { zxAnIfVlanCurr1DayPerfTable 1 }
+
+    ZxAnIfVlanCurr1DayPerfEntry ::= SEQUENCE {
+        zxAnIfVlanC1DSVid                   VlanId,
+        zxAnIfVlanC1DCVid                   Integer32,
+        zxAnIfVlanC1DTimeElapsed            HCPerfTimeElapsed,
+        zxAnIfVlanC1DInPkts                 Counter64,
+        zxAnIfVlanC1DOutPkts                Counter64,
+        zxAnIfVlanC1DInOctets               Counter64,
+        zxAnIfVlanC1DOutOctets              Counter64,
+        zxAnIfVlanC1DInUcastPkts            Counter64,
+        zxAnIfVlanC1DOutUcastPkts           Counter64,
+        zxAnIfVlanC1DInUcastOctets          Counter64,
+        zxAnIfVlanC1DOutUcastOctets         Counter64,
+        zxAnIfVlanC1DInMcastPkts            Counter64,
+        zxAnIfVlanC1DOutMcastPkts           Counter64,
+        zxAnIfVlanC1DInMcastOctets          Counter64,
+        zxAnIfVlanC1DOutMcastOctets         Counter64,
+        zxAnIfVlanC1DInBcastPkts            Counter64,
+        zxAnIfVlanC1DOutBcastPkts           Counter64,
+        zxAnIfVlanC1DInBcastOctets          Counter64,
+        zxAnIfVlanC1DOutBcastOctets         Counter64,
+        zxAnIfVlanC1DReset                  INTEGER
+    }
+
+    zxAnIfVlanC1DSVid  OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The interface S-VID."
+        ::= { zxAnIfVlanCurr1DayPerfEntry 1 }
+
+    zxAnIfVlanC1DCVid  OBJECT-TYPE
+        SYNTAX      Integer32(0..4094)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The interface C-VID.
+             Value 0 means statistics only based on S-VID."
+        ::= { zxAnIfVlanCurr1DayPerfEntry 2 }
+
+    zxAnIfVlanC1DTimeElapsed  OBJECT-TYPE
+        SYNTAX      HCPerfTimeElapsed
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Total elapsed seconds in this interval."
+        ::= { zxAnIfVlanCurr1DayPerfEntry 3 }
+
+    zxAnIfVlanC1DInPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received packets."
+        ::= { zxAnIfVlanCurr1DayPerfEntry 4 }
+
+    zxAnIfVlanC1DOutPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted packets."
+        ::= { zxAnIfVlanCurr1DayPerfEntry 5 }
+
+    zxAnIfVlanC1DInOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received octets."
+        ::= { zxAnIfVlanCurr1DayPerfEntry 6 }
+
+    zxAnIfVlanC1DOutOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted octets."
+        ::= { zxAnIfVlanCurr1DayPerfEntry 7 }
+
+    zxAnIfVlanC1DInUcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received unicast packets."
+        ::= { zxAnIfVlanCurr1DayPerfEntry 8 }
+
+    zxAnIfVlanC1DOutUcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted unicast packets."
+        ::= { zxAnIfVlanCurr1DayPerfEntry 9 }
+
+    zxAnIfVlanC1DInUcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received unicast octets."
+        ::= { zxAnIfVlanCurr1DayPerfEntry 10 }
+
+    zxAnIfVlanC1DOutUcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted unicast octets."
+        ::= { zxAnIfVlanCurr1DayPerfEntry 11 }
+
+    zxAnIfVlanC1DInMcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received multicast packets."
+        ::= { zxAnIfVlanCurr1DayPerfEntry 12 }
+
+    zxAnIfVlanC1DOutMcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted multicast packets."
+        ::= { zxAnIfVlanCurr1DayPerfEntry 13 }
+
+    zxAnIfVlanC1DInMcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received multicast octets."
+        ::= { zxAnIfVlanCurr1DayPerfEntry 14 }
+
+    zxAnIfVlanC1DOutMcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted multicast octets."
+        ::= { zxAnIfVlanCurr1DayPerfEntry 15 }
+
+    zxAnIfVlanC1DInBcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received broadcast packets."
+        ::= { zxAnIfVlanCurr1DayPerfEntry 16 }
+
+    zxAnIfVlanC1DOutBcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted broadcast packets."
+        ::= { zxAnIfVlanCurr1DayPerfEntry 17 }
+
+    zxAnIfVlanC1DInBcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received broadcast octets."
+        ::= { zxAnIfVlanCurr1DayPerfEntry 18 }
+
+    zxAnIfVlanC1DOutBcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted broadcast octets."
+        ::= { zxAnIfVlanCurr1DayPerfEntry 19 }
+
+    zxAnIfVlanC1DReset  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            perfReset(1)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Clear all the current 1 day performance variables.
+             When get this variable, always return 1."
+        ::= { zxAnIfVlanCurr1DayPerfEntry 100 }
+
+--------------------------------------------------------------------------------
+-- 2.4 Historical Minutes Performance Table
+--------------------------------------------------------------------------------
+
+    zxAnIfVlanHisMinPerfTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnIfVlanHisMinPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The historical minutes interval performance data table of the
+             interfaces based on S-VID and C-VID."
+        ::= { zxAnIfVlanPerfObjects 5 }
+
+    zxAnIfVlanHisMinPerfEntry  OBJECT-TYPE
+        SYNTAX      ZxAnIfVlanHisMinPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The historical minutes interval performance data entry of the
+             interfaces based on S-VID and C-VID."
+        INDEX   {
+            ifIndex,
+            zxAnIfVlanHMinSVid,
+            zxAnIfVlanHMinCVid,
+            zxAnIfVlanHMinIntervalNo
+        }
+        ::= { zxAnIfVlanHisMinPerfTable 1 }
+
+    ZxAnIfVlanHisMinPerfEntry ::= SEQUENCE {
+        zxAnIfVlanHMinSVid                   VlanId,
+        zxAnIfVlanHMinCVid                   Integer32,
+        zxAnIfVlanHMinIntervalNo             Integer32,
+        zxAnIfVlanHMinValidInterval          INTEGER,
+        zxAnIfVlanHMinDateTime               DateAndTime,
+        zxAnIfVlanHMinInPkts                 Counter64,
+        zxAnIfVlanHMinOutPkts                Counter64,
+        zxAnIfVlanHMinInOctets               Counter64,
+        zxAnIfVlanHMinOutOctets              Counter64,
+        zxAnIfVlanHMinInUcastPkts            Counter64,
+        zxAnIfVlanHMinOutUcastPkts           Counter64,
+        zxAnIfVlanHMinInUcastOctets          Counter64,
+        zxAnIfVlanHMinOutUcastOctets         Counter64,
+        zxAnIfVlanHMinInMcastPkts            Counter64,
+        zxAnIfVlanHMinOutMcastPkts           Counter64,
+        zxAnIfVlanHMinInMcastOctets          Counter64,
+        zxAnIfVlanHMinOutMcastOctets         Counter64,
+        zxAnIfVlanHMinInBcastPkts            Counter64,
+        zxAnIfVlanHMinOutBcastPkts           Counter64,
+        zxAnIfVlanHMinInBcastOctets          Counter64,
+        zxAnIfVlanHMinOutBcastOctets         Counter64
+    }
+
+    zxAnIfVlanHMinSVid  OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The interface S-VID."
+        ::= { zxAnIfVlanHisMinPerfEntry 1 }
+
+    zxAnIfVlanHMinCVid  OBJECT-TYPE
+        SYNTAX      Integer32(0..4094)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The interface C-VID.
+             Value 0 means statistics only based on S-VID."
+        ::= { zxAnIfVlanHisMinPerfEntry 2 }
+
+    zxAnIfVlanHMinIntervalNo  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Performance data interval number."
+        ::= { zxAnIfVlanHisMinPerfEntry 3 }
+
+    zxAnIfVlanHMinValidInterval  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            valid(1),
+            invalid(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The validity of the data for this interval."
+        ::= { zxAnIfVlanHisMinPerfEntry 4 }
+
+    zxAnIfVlanHMinDateTime    OBJECT-TYPE
+        SYNTAX      DateAndTime
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The 15 minutes interval performance data generation time."
+        ::= { zxAnIfVlanHisMinPerfEntry 5 }
+
+    zxAnIfVlanHMinInPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received packets."
+        ::= { zxAnIfVlanHisMinPerfEntry 6 }
+
+    zxAnIfVlanHMinOutPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted packets."
+        ::= { zxAnIfVlanHisMinPerfEntry 7 }
+
+    zxAnIfVlanHMinInOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received octets."
+        ::= { zxAnIfVlanHisMinPerfEntry 8 }
+
+    zxAnIfVlanHMinOutOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted octets."
+        ::= { zxAnIfVlanHisMinPerfEntry 9 }
+
+    zxAnIfVlanHMinInUcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received unicast packets."
+        ::= { zxAnIfVlanHisMinPerfEntry 10 }
+
+    zxAnIfVlanHMinOutUcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted unicast packets."
+        ::= { zxAnIfVlanHisMinPerfEntry 11 }
+
+    zxAnIfVlanHMinInUcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received unicast octets."
+        ::= { zxAnIfVlanHisMinPerfEntry 12 }
+
+    zxAnIfVlanHMinOutUcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted unicast octets."
+        ::= { zxAnIfVlanHisMinPerfEntry 13 }
+
+    zxAnIfVlanHMinInMcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received multicast packets."
+        ::= { zxAnIfVlanHisMinPerfEntry 14 }
+
+    zxAnIfVlanHMinOutMcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted multicast packets."
+        ::= { zxAnIfVlanHisMinPerfEntry 15 }
+
+    zxAnIfVlanHMinInMcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received multicast octets."
+        ::= { zxAnIfVlanHisMinPerfEntry 16 }
+
+    zxAnIfVlanHMinOutMcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted multicast octets."
+        ::= { zxAnIfVlanHisMinPerfEntry 17 }
+
+    zxAnIfVlanHMinInBcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received broadcast packets."
+        ::= { zxAnIfVlanHisMinPerfEntry 18 }
+
+    zxAnIfVlanHMinOutBcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted broadcast packets."
+        ::= { zxAnIfVlanHisMinPerfEntry 19 }
+
+    zxAnIfVlanHMinInBcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received broadcast octets."
+        ::= { zxAnIfVlanHisMinPerfEntry 20 }
+
+    zxAnIfVlanHMinOutBcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted broadcast octets."
+        ::= { zxAnIfVlanHisMinPerfEntry 21 }
+
+--------------------------------------------------------------------------------
+-- 2.5 Historical 1 Day Performance Table
+--------------------------------------------------------------------------------
+
+    zxAnIfVlanHis1DayPerfTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnIfVlanHis1DayPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+             "The historical 1 day interval performance data table of the
+              interfaces based on S-VID and C-VID."
+        ::= { zxAnIfVlanPerfObjects 6 }
+
+    zxAnIfVlanHis1DayPerfEntry    OBJECT-TYPE
+        SYNTAX      ZxAnIfVlanHis1DayPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The historical 1 day interval performance data entry of the
+             interfaces based on S-VID and C-VID."
+        INDEX   {
+            ifIndex,
+            zxAnIfVlanH1DSVid,
+            zxAnIfVlanH1DCVid,
+            zxAnIfVlanH1DIntervalNo
+        }
+        ::= { zxAnIfVlanHis1DayPerfTable 1 }
+
+    ZxAnIfVlanHis1DayPerfEntry ::= SEQUENCE {
+        zxAnIfVlanH1DSVid                      VlanId,
+        zxAnIfVlanH1DCVid                      Integer32,
+        zxAnIfVlanH1DIntervalNo                Integer32,
+        zxAnIfVlanH1DValidInterval             INTEGER,
+        zxAnIfVlanH1DDateTime                  DateAndTime,
+        zxAnIfVlanH1DInPkts                    Counter64,
+        zxAnIfVlanH1DOutPkts                   Counter64,
+        zxAnIfVlanH1DInOctets                  Counter64,
+        zxAnIfVlanH1DOutOctets                 Counter64,
+        zxAnIfVlanH1DInUcastPkts               Counter64,
+        zxAnIfVlanH1DOutUcastPkts              Counter64,
+        zxAnIfVlanH1DInUcastOctets             Counter64,
+        zxAnIfVlanH1DOutUcastOctets            Counter64,
+        zxAnIfVlanH1DInMcastPkts               Counter64,
+        zxAnIfVlanH1DOutMcastPkts              Counter64,
+        zxAnIfVlanH1DInMcastOctets             Counter64,
+        zxAnIfVlanH1DOutMcastOctets            Counter64,
+        zxAnIfVlanH1DInBcastPkts               Counter64,
+        zxAnIfVlanH1DOutBcastPkts              Counter64,
+        zxAnIfVlanH1DInBcastOctets             Counter64,
+        zxAnIfVlanH1DOutBcastOctets            Counter64
+    }
+
+    zxAnIfVlanH1DSVid  OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The interface S-VID."
+        ::= { zxAnIfVlanHis1DayPerfEntry 1 }
+
+    zxAnIfVlanH1DCVid  OBJECT-TYPE
+        SYNTAX      Integer32(0..4094)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The interface C-VID.
+             Value 0 means statistics only based on S-VID."
+        ::= { zxAnIfVlanHis1DayPerfEntry 2 }
+
+    zxAnIfVlanH1DIntervalNo  OBJECT-TYPE
+        SYNTAX      Integer32(1..7)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Performance data interval number 1 is the the most recent previous
+             interval; interval 7 is 1 week ago.
+             Intervals 2..7 are optional."
+        ::= { zxAnIfVlanHis1DayPerfEntry 3 }
+
+    zxAnIfVlanH1DValidInterval  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            valid(1),
+            invalid(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The validity of the data for this interval."
+        ::= { zxAnIfVlanHis1DayPerfEntry 4 }
+
+    zxAnIfVlanH1DDateTime    OBJECT-TYPE
+        SYNTAX      DateAndTime
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The 1 day interval performance data generation time."
+        ::= { zxAnIfVlanHis1DayPerfEntry 5 }
+
+    zxAnIfVlanH1DInPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received packets."
+        ::= { zxAnIfVlanHis1DayPerfEntry 6 }
+
+    zxAnIfVlanH1DOutPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted packets."
+        ::= { zxAnIfVlanHis1DayPerfEntry 7 }
+
+    zxAnIfVlanH1DInOctets    OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received octets."
+        ::= { zxAnIfVlanHis1DayPerfEntry 8 }
+
+    zxAnIfVlanH1DOutOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted octets."
+        ::= { zxAnIfVlanHis1DayPerfEntry 9 }
+
+    zxAnIfVlanH1DInUcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received unicast packets."
+        ::= { zxAnIfVlanHis1DayPerfEntry 10 }
+
+    zxAnIfVlanH1DOutUcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted unicast packets."
+        ::= { zxAnIfVlanHis1DayPerfEntry 11 }
+
+    zxAnIfVlanH1DInUcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received unicast octets."
+        ::= { zxAnIfVlanHis1DayPerfEntry 12 }
+
+    zxAnIfVlanH1DOutUcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted unicast octets."
+        ::= { zxAnIfVlanHis1DayPerfEntry 13 }
+
+    zxAnIfVlanH1DInMcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received multicast packets."
+        ::= { zxAnIfVlanHis1DayPerfEntry 14 }
+
+    zxAnIfVlanH1DOutMcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted multicast packets."
+        ::= { zxAnIfVlanHis1DayPerfEntry 15 }
+
+    zxAnIfVlanH1DInMcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received multicast octets."
+        ::= { zxAnIfVlanHis1DayPerfEntry 16 }
+
+    zxAnIfVlanH1DOutMcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted multicast octets."
+        ::= { zxAnIfVlanHis1DayPerfEntry 17 }
+
+    zxAnIfVlanH1DInBcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received broadcast packets."
+        ::= { zxAnIfVlanHis1DayPerfEntry 18 }
+
+    zxAnIfVlanH1DOutBcastPkts  OBJECT-TYPE
+        SYNTAX      Counter64
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted broadcast packets."
+        ::= { zxAnIfVlanHis1DayPerfEntry 19 }
+
+    zxAnIfVlanH1DInBcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received broadcast octets."
+        ::= { zxAnIfVlanHis1DayPerfEntry 20 }
+
+    zxAnIfVlanH1DOutBcastOctets  OBJECT-TYPE
+        SYNTAX      Counter64
+        UNITS       "bytes"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted broadcast octets."
+        ::= { zxAnIfVlanHis1DayPerfEntry 21 }
+END

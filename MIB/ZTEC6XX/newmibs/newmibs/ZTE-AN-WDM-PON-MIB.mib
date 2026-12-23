@@ -1,0 +1,603 @@
+ZTE-AN-WDM-PON-MIB DEFINITIONS ::= BEGIN
+    IMPORTS
+        ifIndex                                           FROM IF-MIB
+        MODULE-IDENTITY, OBJECT-TYPE, Integer32           FROM SNMPv2-SMI
+        RowStatus, DisplayString                          FROM SNMPv2-TC
+        zxAnPon                                           FROM ZTE-AN-SMI;
+
+zxAnWdmPonMib MODULE-IDENTITY
+    LAST-UPDATED    "201908010000Z"
+    ORGANIZATION    "ZTE Corporation"
+    CONTACT-INFO    "Han ZhiJun      ZTE Corporation
+                     Mail: han.zhijun@zte.com.cn
+                     Tel : +86-21-68897417"
+    DESCRIPTION
+        "The MIB module for the management of WDM-PON."
+
+    REVISION        "201908010000Z"
+    DESCRIPTION
+        "The following are the modification of this MIB file:
+         - modify description"
+    ::= { zxAnPon 60 }
+
+--------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 2 zxAnWdmPonObjects
+    -- 2.1 zxAnWdmPonIfTable
+    -- 2.2 zxAnWdmPonChanGrpIfTable
+    -- 2.3 zxAnWdmPonChanGrpTable
+    -- 2.4 zxAnWdmPonChanGrpPrfTable
+    -- 2.5 zxAnWdmPonGrpPrfMemTable
+    -- 2.6 zxAnWdmPonTuneIfTable
+--------------------------------------------------------------------------------
+
+zxAnWdmPonObjects           OBJECT IDENTIFIER ::= { zxAnWdmPonMib 2 }
+--------------------------------------------------------------------------------
+-- 2 zxAnWdmPonObjects
+-- 2.1 zxAnWdmPonIfTable
+--------------------------------------------------------------------------------
+    zxAnWdmPonIfTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnWdmPonIfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table includes the WDM-PON port information."
+        ::= { zxAnWdmPonObjects 1 }
+
+    zxAnWdmPonIfEntry OBJECT-TYPE
+        SYNTAX      ZxAnWdmPonIfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "It is an entry in the zxAnWdmPonIfTable. "
+        INDEX   {ifIndex}
+        ::= { zxAnWdmPonIfTable 1 }
+
+    ZxAnWdmPonIfEntry ::=
+        SEQUENCE {
+            zxAnWdmPonIfSpeed              INTEGER,
+            zxAnWdmPonIfLaserSwitch        INTEGER,
+            zxAnWdmPonIfRxStatus           INTEGER
+        }
+
+    zxAnWdmPonIfSpeed    OBJECT-TYPE
+       SYNTAX      INTEGER{
+          ethernet10g(1),
+          ethernet25g(2),
+          cpriOption7(3),
+          cpriOption8(4),
+          cpriOption10(5)
+       }
+       MAX-ACCESS  read-write
+       STATUS      current
+       DESCRIPTION
+           "WDM-PON port speed.
+            ethernet10g(1): ethernet 10.3125G,
+            ethernet25g(2): ethernet 25.78125G,
+            cpriOption7(3): cpri 9.8304G,
+            cpriOption8(4): cpri 10.1376G,
+            cpriOption10(5): cpri 24.33024G."
+        DEFVAL  { ethernet25g }
+        ::= { zxAnWdmPonIfEntry 1 }
+
+    zxAnWdmPonIfLaserSwitch    OBJECT-TYPE
+       SYNTAX      INTEGER{
+          on(1),
+          off(2),
+          unknown(255)
+       }
+       MAX-ACCESS  read-write
+       STATUS      current
+       DESCRIPTION
+           "The switch of laser."
+        DEFVAL  { unknown}
+        ::= { zxAnWdmPonIfEntry 2 }
+
+    zxAnWdmPonIfRxStatus    OBJECT-TYPE
+       SYNTAX      INTEGER{
+          up(1),
+          los(2),
+          loc(3),
+          disabled(4),
+          none(5)
+       }
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+           "WDM-PON port receiving status.
+            up(1): WDM-PON port receiving status is normal.
+            los(2): Loss of signal.
+            loc(3): Loss of clock.
+            disabled(4): WDM-PON port is disabled.
+            none(5): optical module unplugged or card offline."
+        DEFVAL  { disabled }
+        ::= { zxAnWdmPonIfEntry 3 }
+
+--------------------------------------------------------------------------------
+-- 2 zxAnWdmPonObjects
+-- 2.2 zxAnWdmPonChanGrpIfTable
+--------------------------------------------------------------------------------
+    zxAnWdmPonChanGrpIfTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnWdmPonChanGrpIfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table includes the WDM-PON channal group port information."
+        ::= { zxAnWdmPonObjects 2 }
+
+    zxAnWdmPonChanGrpIfEntry OBJECT-TYPE
+        SYNTAX      ZxAnWdmPonChanGrpIfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "It is an entry in the zxAnWdmPonChanGrpIfTable."
+        INDEX   {ifIndex}
+        ::= { zxAnWdmPonChanGrpIfTable 1 }
+
+    ZxAnWdmPonChanGrpIfEntry ::=
+        SEQUENCE {
+            zxAnWdmPonChanGrpIfGrpIndex           Integer32,
+            zxAnWdmPonChanGrpIfMemIndex           Integer32,
+            zxAnWdmPonChanGrpIfUsFreq             Integer32,
+            zxAnWdmPonChanGrpIfDsFreq             Integer32,
+            zxAnWdmPonChanGrpIfTxFreq             Integer32,
+            zxAnWdmPonChanGrpIfStatus             INTEGER,
+            zxAnWdmPonChanGrpIfTuneSupport        INTEGER,
+            zxAnWdmPonChanGrpIfTuneLcStatus       INTEGER,
+            zxAnWdmPonChanGrpIfTuneRmStatus       INTEGER,
+            zxAnWdmPonChanGrpIfRowStatus          RowStatus
+        }
+
+    zxAnWdmPonChanGrpIfGrpIndex OBJECT-TYPE
+        SYNTAX      Integer32(1..32)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The index of channal group."
+        ::= { zxAnWdmPonChanGrpIfEntry 1 }
+
+    zxAnWdmPonChanGrpIfMemIndex OBJECT-TYPE
+        SYNTAX      Integer32(1..20)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The index of channal group member."
+        ::= { zxAnWdmPonChanGrpIfEntry 2 }
+
+    zxAnWdmPonChanGrpIfUsFreq OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "GHz"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The upstream frequence of channel group member."
+        DEFVAL { 191300 }
+        ::= { zxAnWdmPonChanGrpIfEntry 3 }
+
+    zxAnWdmPonChanGrpIfDsFreq OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "GHz"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The downstream frequence of channel group member."
+        DEFVAL { 194100 }
+        ::= { zxAnWdmPonChanGrpIfEntry 4 }
+
+    zxAnWdmPonChanGrpIfTxFreq OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "GHz"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The transmitted frequence of optical module."
+        DEFVAL { 194100 }
+        ::= { zxAnWdmPonChanGrpIfEntry 5 }
+
+    zxAnWdmPonChanGrpIfStatus OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            up(1),
+            down(2),
+            offline(3),
+            disabled(4)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The status of channal group member.
+             up(1): Link up.
+             down(2): Link down.
+             offline(3): Optical module unplugged or card offline.
+             disabled(4): Port or transmitt disabled."
+        DEFVAL { disabled }
+        ::= { zxAnWdmPonChanGrpIfEntry 6 }
+
+    zxAnWdmPonChanGrpIfTuneSupport OBJECT-TYPE
+        SYNTAX      INTEGER{
+            supported(1),
+            unsupported(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The status of tuning supported."
+        DEFVAL  { unsupported }
+        ::= { zxAnWdmPonChanGrpIfEntry 7 }
+
+    zxAnWdmPonChanGrpIfTuneLcStatus OBJECT-TYPE
+        SYNTAX      INTEGER{
+            none(1),
+            inProgress(2),
+            done(3)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The status of local tuning.
+             none(1): Unsupported or disabled.
+             inProgress(2): In progress.
+             done(3): Done."
+        DEFVAL  { none }
+        ::= { zxAnWdmPonChanGrpIfEntry 8 }
+
+    zxAnWdmPonChanGrpIfTuneRmStatus OBJECT-TYPE
+        SYNTAX      INTEGER{
+            none(1),
+            inProgress(2),
+            done(3)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The status of remote tuning.
+             none(1): Unsupported or disabled.
+             inProgress(2): In progress.
+             done(3): Done."
+        DEFVAL  { none }
+        ::= { zxAnWdmPonChanGrpIfEntry 9 }
+
+    zxAnWdmPonChanGrpIfRowStatus OBJECT-TYPE
+        SYNTAX          RowStatus
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAnExampleFunc2Xxx1Entry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns active(1)."
+        ::= {zxAnWdmPonChanGrpIfEntry 50 }
+--------------------------------------------------------------------------------
+-- 2 zxAnWdmPonObjects
+-- 2.3 zxAnWdmPonChanGrpTable
+--------------------------------------------------------------------------------
+     zxAnWdmPonChanGrpTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnWdmPonChanGrpEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table includes the WDM-PON channal group."
+        ::= { zxAnWdmPonObjects 3 }
+
+    zxAnWdmPonChanGrpEntry OBJECT-TYPE
+        SYNTAX      ZxAnWdmPonChanGrpEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "It is an entry in the zxAnWdmPonChanGrpTable."
+        INDEX   { zxAnWdmPonChanGrpIndex  }
+        ::= { zxAnWdmPonChanGrpTable 1 }
+
+
+    ZxAnWdmPonChanGrpEntry ::=
+        SEQUENCE {
+            zxAnWdmPonChanGrpIndex             Integer32,
+            zxAnWdmPonChanGrpProfileName       DisplayString,
+            zxAnWdmPonChanGrpDescription       DisplayString,
+            zxAnWdmPonChanGrpIfRefNum          Integer32,
+            zxAnWdmPonChanGrpRowStatus         RowStatus
+        }
+
+    zxAnWdmPonChanGrpIndex OBJECT-TYPE
+        SYNTAX      Integer32(1..32)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The index of channal group."
+        ::= { zxAnWdmPonChanGrpEntry 1 }
+
+
+    zxAnWdmPonChanGrpProfileName OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..16))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The profile name of channel group."
+        ::= { zxAnWdmPonChanGrpEntry 2 }
+
+
+    zxAnWdmPonChanGrpDescription OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The description of channel group."
+        ::= { zxAnWdmPonChanGrpEntry 3 }
+
+    zxAnWdmPonChanGrpIfRefNum OBJECT-TYPE
+        SYNTAX      Integer32(0..20)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of ports reference to the 
+             channal group."
+        DEFVAL  { 0 }
+        ::= { zxAnWdmPonChanGrpEntry 4 }
+
+    zxAnWdmPonChanGrpRowStatus    OBJECT-TYPE
+        SYNTAX          RowStatus
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAnExampleFunc2Xxx1Entry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns active(1)."
+        ::= {zxAnWdmPonChanGrpEntry 50 }
+--------------------------------------------------------------------------------
+-- 2 zxAnWdmPonObjects
+-- 2.4 zxAnWdmPonChanGrpPrfTable
+--------------------------------------------------------------------------------
+     zxAnWdmPonChanGrpPrfTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnWdmPonChanGrpPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table includes the WDM-PON channal group profile."
+        ::= { zxAnWdmPonObjects 4 }
+
+    zxAnWdmPonChanGrpPrfEntry OBJECT-TYPE
+        SYNTAX      ZxAnWdmPonChanGrpPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "It is an entry in the zxAnWdmPonChanGrpPrfTable. "
+        INDEX   { zxAnWdmPonChanGrpPrfName  }
+        ::= { zxAnWdmPonChanGrpPrfTable 1 }
+
+    ZxAnWdmPonChanGrpPrfEntry ::=
+        SEQUENCE {
+            zxAnWdmPonChanGrpPrfName            DisplayString,
+            zxAnWdmPonChanGrpPrfMemNum          Integer32,
+            zxAnWdmPonChanGrpPrfSpacing         Integer32,
+            zxAnWdmPonChanGrpPrfUsFirstFreq     Integer32,
+            zxAnWdmPonChanGrpPrfDsFirstFreq     Integer32,
+            zxAnWdmPonChanGrpPrfRefNum          Integer32,
+            zxAnWdmPonChanGrpPrfRowStatus       RowStatus
+        }
+
+    zxAnWdmPonChanGrpPrfName OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..16))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The name of channel group profile."
+        DEFVAL { "Default" }
+        ::= { zxAnWdmPonChanGrpPrfEntry 1 }
+
+    zxAnWdmPonChanGrpPrfMemNum OBJECT-TYPE
+        SYNTAX      Integer32(0..20)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The number of channel group profile members."
+        DEFVAL { 20 }
+        ::= { zxAnWdmPonChanGrpPrfEntry 2 }
+
+    zxAnWdmPonChanGrpPrfSpacing OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        UNITS       "GHz"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The spacing of channel group profile members."
+        DEFVAL { 100 }
+        ::= { zxAnWdmPonChanGrpPrfEntry 3 }
+
+    zxAnWdmPonChanGrpPrfUsFirstFreq OBJECT-TYPE
+        SYNTAX      Integer32(1..1048575)
+        UNITS       "GHz"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The upstream frequence of first channel group profile member."
+        DEFVAL { 191300 }
+        ::= { zxAnWdmPonChanGrpPrfEntry 4 }
+
+    zxAnWdmPonChanGrpPrfDsFirstFreq OBJECT-TYPE
+        SYNTAX      Integer32(1..1048575)
+        UNITS       "GHz"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The downstream frequence of first channel group profile member."
+        DEFVAL { 194100 }
+        ::= { zxAnWdmPonChanGrpPrfEntry 5 }
+
+    zxAnWdmPonChanGrpPrfRefNum OBJECT-TYPE
+        SYNTAX      Integer32(0..32)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of channel groups reference to the profile."
+        DEFVAL  { 0 }
+        ::= { zxAnWdmPonChanGrpPrfEntry 6 }
+
+    zxAnWdmPonChanGrpPrfRowStatus    OBJECT-TYPE
+        SYNTAX          RowStatus
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAnExampleFunc2Xxx1Entry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns active(1)."
+        ::= {zxAnWdmPonChanGrpPrfEntry 50 }
+--------------------------------------------------------------------------------
+-- 2 zxAnWdmPonObjects
+-- 2.5 zxAnWdmPonGrpPrfMemTable
+--------------------------------------------------------------------------------
+     zxAnWdmPonGrpPrfMemTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnWdmPonGrpPrfMemEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table includes the WDM-PON channal group profile member."
+        ::= { zxAnWdmPonObjects 5 }
+
+    zxAnWdmPonGrpPrfMemEntry OBJECT-TYPE
+        SYNTAX      ZxAnWdmPonGrpPrfMemEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "It is an entry in the zxAnWdmPonGrpPrfMemTable."
+        INDEX   { zxAnWdmPonChanGrpPrfName, zxAnWdmPonGrpPrfMemIndex  }
+        ::= { zxAnWdmPonGrpPrfMemTable 1 }
+
+    ZxAnWdmPonGrpPrfMemEntry ::=
+        SEQUENCE {
+            zxAnWdmPonGrpPrfMemIndex              Integer32,
+            zxAnWdmPonGrpPrfMemUsFreq             Integer32,
+            zxAnWdmPonGrpPrfMemUsWavelen          Integer32,
+            zxAnWdmPonGrpPrfMemDsFreq             Integer32,
+            zxAnWdmPonGrpPrfMemDsWavelen          Integer32
+        }
+
+    zxAnWdmPonGrpPrfMemIndex OBJECT-TYPE
+        SYNTAX      Integer32(1..20)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The index of channel group profile member."
+        ::= { zxAnWdmPonGrpPrfMemEntry 1 }
+
+    zxAnWdmPonGrpPrfMemUsFreq OBJECT-TYPE
+        SYNTAX      Integer32(1..1048575)
+        UNITS       "0.001THz"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The upstream frequence of channel group profile member."
+        DEFVAL { 191300 }
+        ::= { zxAnWdmPonGrpPrfMemEntry 2 }
+
+    zxAnWdmPonGrpPrfMemUsWavelen OBJECT-TYPE
+        SYNTAX      Integer32(1..16777215)
+        UNITS       "0.001nm"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The upstream wavelength of channel group profile member."
+        DEFVAL { 1567130 }
+        ::= { zxAnWdmPonGrpPrfMemEntry 3 }
+
+    zxAnWdmPonGrpPrfMemDsFreq OBJECT-TYPE
+        SYNTAX      Integer32(1..1048575)
+        UNITS       "0.001THz"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The downstream frequence of channel group profile member."
+        DEFVAL { 194100 }
+        ::= { zxAnWdmPonGrpPrfMemEntry 4 }
+
+    zxAnWdmPonGrpPrfMemDsWavelen OBJECT-TYPE
+        SYNTAX      Integer32(1..16777215)
+        UNITS       "0.001nm"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The downstream wavelength of channel group profile member."
+        DEFVAL { 1544526 }
+        ::= { zxAnWdmPonGrpPrfMemEntry 5 }
+--------------------------------------------------------------------------------
+-- 2 zxAnWdmPonObjects
+-- 2.6 zxAnWdmPonTuneIfTable
+--------------------------------------------------------------------------------
+    zxAnWdmPonTuneIfTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnWdmPonTuneIfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table includes the port tuning enable information."
+        ::= { zxAnWdmPonObjects 6 }
+
+    zxAnWdmPonTuneIfEntry OBJECT-TYPE
+        SYNTAX      ZxAnWdmPonTuneIfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "It is an entry in the zxAnWdmPonTuneIfTable."
+        INDEX   {ifIndex}
+        ::= { zxAnWdmPonTuneIfTable 1 }
+
+    ZxAnWdmPonTuneIfEntry ::=
+        SEQUENCE {
+            zxAnWdmPonTuneIfLocalEnable           INTEGER,
+            zxAnWdmPonTuneIfRemoteEnable          INTEGER
+        }
+
+    zxAnWdmPonTuneIfLocalEnable OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enables or disables the local tune."
+        DEFVAL  { disabled }
+        ::= { zxAnWdmPonTuneIfEntry 1 }
+
+    zxAnWdmPonTuneIfRemoteEnable OBJECT-TYPE
+        SYNTAX      INTEGER{
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enables or disables the remote tune."
+        DEFVAL  { disabled }
+        ::= { zxAnWdmPonTuneIfEntry 2 }
+
+END
+

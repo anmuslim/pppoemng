@@ -13,6 +13,20 @@ import {
   SessionTrendResponse,
 } from '../types/index.ts';
 import type { OltData, OltTerminalSession } from '../views/olt/types.ts';
+import type {
+  MonitorDevice,
+  MonitorDeviceInput,
+  MonitorListResponse,
+  MonitorStatus,
+  MonitorDiagnose,
+  OnuAction,
+  OnuHistory,
+  OltEvent,
+  PortsResponse,
+  PortDetail,
+  VlanResponse,
+  UnregisteredResponse,
+} from '../views/olt/monitorTypes.ts';
 
 const TOKEN_KEY = 'pppoe_manager_jwt';
 
@@ -40,7 +54,7 @@ const REQUEST_TIMEOUT_MS = 30_000;
 /** Request GET identik yang sedang berjalan digabung: banyak komponen/polling = satu panggilan jaringan. */
 const inflightGets = new Map<string, Promise<unknown>>();
 
-async function doRequest<T>(endpoint: string, options: RequestInit): Promise<T> {
+async function doRequest<T>(endpoint: string, options: RequestInit, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
   const token = getStoredToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -49,7 +63,7 @@ async function doRequest<T>(endpoint: string, options: RequestInit): Promise<T> 
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   let response: Response;
   try {
@@ -81,13 +95,13 @@ async function doRequest<T>(endpoint: string, options: RequestInit): Promise<T> 
   return data;
 }
 
-function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+function request<T>(endpoint: string, options: RequestInit = {}, timeoutMs?: number): Promise<T> {
   const method = (options.method || 'GET').toUpperCase();
-  if (method !== 'GET') return doRequest<T>(endpoint, options);
+  if (method !== 'GET') return doRequest<T>(endpoint, options, timeoutMs);
 
   const existing = inflightGets.get(endpoint);
   if (existing) return existing as Promise<T>;
-  const p = doRequest<T>(endpoint, options).finally(() => inflightGets.delete(endpoint));
+  const p = doRequest<T>(endpoint, options, timeoutMs).finally(() => inflightGets.delete(endpoint));
   inflightGets.set(endpoint, p);
   return p;
 }
@@ -157,6 +171,94 @@ export const api = {
       request<{ success: boolean; data: OltTerminalSession & { transcript: string } }>(
         `/api/olt/terminal/sessions/${encodeURIComponent(id)}`,
         { headers: { 'X-Terminal-Ticket': ticket } }
+      ),
+  },
+
+  oltMonitor: {
+    list: () => request<{ success: boolean; data: MonitorListResponse }>('/api/olt-monitor/devices'),
+    create: (data: MonitorDeviceInput) =>
+      request<{ success: boolean; data: MonitorDevice }>('/api/olt-monitor/devices', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    update: (id: string, data: MonitorDeviceInput) =>
+      request<{ success: boolean; data: MonitorDevice }>(`/api/olt-monitor/devices/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+    remove: (id: string) =>
+      request<{ success: boolean }>(`/api/olt-monitor/devices/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    test: (data: MonitorDeviceInput) =>
+      request<{ success: boolean; data: { ok: boolean; message: string; latencyMs?: number } }>('/api/olt-monitor/test', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    diagnose: (id: string) =>
+      request<{ success: boolean; data: MonitorDiagnose }>(
+        `/api/olt-monitor/devices/${encodeURIComponent(id)}/diagnose`,
+        {},
+        120_000
+      ),
+    status: (id: string, opts: { force?: boolean; wait?: boolean; phaseBase?: 'auto' | '0' | '1' } = {}) => {
+      const qs = new URLSearchParams();
+      if (opts.force) qs.set('force', '1');
+      if (opts.wait) qs.set('wait', '1');
+      if (opts.phaseBase && opts.phaseBase !== 'auto') qs.set('phaseBase', opts.phaseBase);
+      return request<{ success: boolean; data: MonitorStatus }>(
+        `/api/olt-monitor/devices/${encodeURIComponent(id)}/status?${qs.toString()}`,
+        {},
+        // Polling SNMP OLT besar (ribuan ONU) / agen lambat (VSOL) bisa memakan waktu lebih dari 30 detik.
+        160_000
+      );
+    },
+    onuAction: (id: string, body: { key: string; action: OnuAction; name?: string }) =>
+      request<{ success: boolean; data: { message: string } }>(
+        `/api/olt-monitor/devices/${encodeURIComponent(id)}/onu-action`,
+        { method: 'POST', body: JSON.stringify(body) },
+        60_000
+      ),
+    onuHistory: (id: string, key: string, days: number) =>
+      request<{ success: boolean; data: OnuHistory }>(
+        `/api/olt-monitor/devices/${encodeURIComponent(id)}/onu-history?key=${encodeURIComponent(key)}&days=${days}`
+      ),
+    events: (id: string, limit = 100) =>
+      request<{ success: boolean; data: OltEvent[] }>(
+        `/api/olt-monitor/devices/${encodeURIComponent(id)}/events?limit=${limit}`
+      ),
+    forgetMissing: (id: string, key: string) =>
+      request<{ success: boolean }>(
+        `/api/olt-monitor/devices/${encodeURIComponent(id)}/missing?key=${encodeURIComponent(key)}`,
+        { method: 'DELETE' }
+      ),
+    ports: (id: string) =>
+      request<{ success: boolean; data: PortsResponse }>(
+        `/api/olt-monitor/devices/${encodeURIComponent(id)}/ports`,
+        {},
+        100_000
+      ),
+    portDetail: (id: string, ifIndex: number, name: string) =>
+      request<{ success: boolean; data: PortDetail }>(
+        `/api/olt-monitor/devices/${encodeURIComponent(id)}/port-detail?ifIndex=${ifIndex}&name=${encodeURIComponent(name)}`,
+        {},
+        60_000
+      ),
+    portAction: (id: string, body: { ifIndex: number; name: string; action: 'enable' | 'disable' }) =>
+      request<{ success: boolean; data: { message: string } }>(
+        `/api/olt-monitor/devices/${encodeURIComponent(id)}/port-action`,
+        { method: 'POST', body: JSON.stringify(body) },
+        60_000
+      ),
+    vlans: (id: string, force = false) =>
+      request<{ success: boolean; data: VlanResponse }>(
+        `/api/olt-monitor/devices/${encodeURIComponent(id)}/vlans${force ? '?force=1' : ''}`,
+        {},
+        130_000
+      ),
+    unregistered: (id: string, force = false) =>
+      request<{ success: boolean; data: UnregisteredResponse }>(
+        `/api/olt-monitor/devices/${encodeURIComponent(id)}/unregistered${force ? '?force=1' : ''}`,
+        {},
+        100_000
       ),
   },
 

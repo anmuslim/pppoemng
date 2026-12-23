@@ -1,0 +1,507 @@
+ZTE-AN-LICENSE-MIB    DEFINITIONS ::= BEGIN 
+    IMPORTS 
+        MODULE-IDENTITY, OBJECT-TYPE, NOTIFICATION-TYPE,
+        IpAddress, TimeTicks, Integer32, Counter32, 
+        Gauge32, Counter64                               FROM SNMPv2-SMI
+        RowStatus, TruthValue, DisplayString,
+        TEXTUAL-CONVENTION,DateAndTime                   FROM SNMPv2-TC
+        SnmpAdminString                                  FROM SNMP-FRAMEWORK-MIB
+        InetAddress,InetAddressType                      FROM INET-ADDRESS-MIB
+        zxAnSystem                                       FROM ZTE-AN-SMI
+        MODULE-COMPLIANCE, OBJECT-GROUP, 
+        NOTIFICATION-GROUP                               FROM SNMPv2-CONF;
+    
+    zxAnLicenseMib MODULE-IDENTITY
+        LAST-UPDATED    "201210160000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Hou Yuan     ZTE Corporation
+                         Mail: hou.yuan2@zte.com.cn
+                         Tel : +86-21-68897439"
+        DESCRIPTION     "The MIB module for the management of License ."
+
+        REVISION        "201210160000Z"
+        DESCRIPTION
+        "Initial version of this MIB module."        
+        ::= {zxAnSystem 58}
+
+------------------------------------------------------------------------------- 
+-- Following management objects are defined.
+-- 1. License Management: License global objects
+-- 2. License Management: license file information
+-- 3. License Management: license feature information
+-- 4. License Management: License installation
+-- 5. License Management: Running license status
+-- 6. License Management: Running license feature information
+
+-- Following notification objects are defined.
+-- 20. License management: Notifications
+
+-- Following conformance information is defined.
+-- 31. zxAnLicenseCompliances
+
+-------------------------------------------------------------------------------    
+  zxAnLicenseGlobalObjects      OBJECT IDENTIFIER::={zxAnLicenseMib 1}
+  zxAnLicenseObjects            OBJECT IDENTIFIER::={zxAnLicenseMib 2}
+  zxAnLicenseNotifications      OBJECT IDENTIFIER::={zxAnLicenseMib 3}  
+  zxAnLicenseConformance        OBJECT IDENTIFIER::={zxAnLicenseMib 4}
+
+  zxAnLicenseCompliances        OBJECT IDENTIFIER::={zxAnLicenseConformance   1}
+  zxAnLicenseGroups             OBJECT IDENTIFIER::={zxAnLicenseConformance   2}
+        
+------------------------------------------------------------------------------- 
+-- 2. License Management: license file information
+------------------------------------------------------------------------------- 
+    zxAnLicenseFileObjects   OBJECT IDENTIFIER ::=  {zxAnLicenseObjects 1}
+
+    zxAnLicenseFileTable           OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnLicenseFileEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+           "This table includes the license file information."
+        ::= { zxAnLicenseFileObjects 2 }
+
+    zxAnLicenseFileEntry          OBJECT-TYPE
+        SYNTAX      ZxAnLicenseFileEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "License file information entry."                      
+        INDEX   { zxAnLicenseFileName }
+        ::= { zxAnLicenseFileTable 1 }
+
+    ZxAnLicenseFileEntry ::= SEQUENCE {       
+        zxAnLicenseFileName             DisplayString, 
+        zxAnLicenseFileLicenseType      INTEGER,
+        zxAnLicenseFileSn               DisplayString,
+        zxAnLicenseFileEffectiveDate    DateAndTime,    
+        zxAnLicenseFileExpiryDate       DateAndTime, 
+        zxAnLicenseFileExpiryText       DisplayString,         
+        zxAnLicenseFileExpiryRemindDate DateAndTime,
+        zxAnLicenseFileExpiryRemindText DisplayString,                 
+        zxAnLicenseFileActiveStatus     INTEGER                
+        } 
+
+    zxAnLicenseFileName   OBJECT-TYPE 
+        SYNTAX      DisplayString (SIZE (1..64))
+        MAX-ACCESS  not-accessible 
+        STATUS      current
+        DESCRIPTION 
+            "The name of the license file." 
+        ::= { zxAnLicenseFileEntry 1 }              
+
+    zxAnLicenseFileLicenseType       OBJECT-TYPE     
+        SYNTAX          INTEGER  {   
+            formal(1),
+            temporary(2)
+        } 
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION     
+            "The type of the license file."
+        ::=  {  zxAnLicenseFileEntry  2  }             
+
+    zxAnLicenseFileSn   OBJECT-TYPE 
+        SYNTAX      DisplayString (SIZE (1..64))
+        MAX-ACCESS  read-only 
+        STATUS      current
+        DESCRIPTION 
+            "The serial number of the license file." 
+        ::= { zxAnLicenseFileEntry 3 }              
+
+    zxAnLicenseFileEffectiveDate   OBJECT-TYPE  
+        SYNTAX      DateAndTime
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The effective time of the license file.
+            Only valid when zxAnLicenseFileLicenseType is temporary(2)."
+        ::= { zxAnLicenseFileEntry 4 }   
+                                              
+    zxAnLicenseFileExpiryDate   OBJECT-TYPE  
+        SYNTAX      DateAndTime
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The expiry date of the license file.
+            Only valid when zxAnLicenseFileLicenseType is temporary(2)."
+        ::= { zxAnLicenseFileEntry 5 }   
+
+    zxAnLicenseFileExpiryText   OBJECT-TYPE  
+        SYNTAX      DisplayString (SIZE (0..255))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The expiry text of the license file.
+            Only valid when zxAnLicenseFileLicenseType is temporary(2)."
+        ::= { zxAnLicenseFileEntry 6 }   
+        
+    zxAnLicenseFileExpiryRemindDate   OBJECT-TYPE  
+        SYNTAX      DateAndTime
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "Reminder date of the license file when the license will expire.
+            Only valid when zxAnLicenseFileLicenseType is temporary(2)."
+        ::= { zxAnLicenseFileEntry 7 }   
+
+    zxAnLicenseFileExpiryRemindText   OBJECT-TYPE  
+        SYNTAX      DisplayString (SIZE (0..255))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "Reminder text of the license file when the license will expire.
+            Only valid when zxAnLicenseFileLicenseType is temporary(2)."
+        ::= { zxAnLicenseFileEntry 8 }   
+
+    zxAnLicenseFileActiveStatus       OBJECT-TYPE     
+        SYNTAX           INTEGER  
+        {   active(1),
+            inactive(2)
+        } 
+        MAX-ACCESS      read-only
+        STATUS          current
+        DESCRIPTION     
+            "The status of license file.                        
+             active(1):   the license file is installed successfully.
+             inactive(2): the license file is not installed
+             or other file installed after it been installed."
+        ::=  {  zxAnLicenseFileEntry  9  }             
+
+------------------------------------------------------------------------------- 
+-- 3. License Management: license feature information
+-------------------------------------------------------------------------------   
+    zxAnLicenseFeatureTable           OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnLicenseFeatureEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+           "This table includes license feature information."
+        ::= { zxAnLicenseFileObjects 3 }
+
+    zxAnLicenseFeatureEntry          OBJECT-TYPE
+        SYNTAX      ZxAnLicenseFeatureEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "License feature information entry."                      
+        INDEX   { zxAnLicenseFileName,  
+                  zxAnLicenseFeatureName}
+        ::= { zxAnLicenseFeatureTable 1 }
+
+    ZxAnLicenseFeatureEntry ::= SEQUENCE {       
+        zxAnLicenseFeatureName     DisplayString, 
+        zxAnLicenseFeatureType     INTEGER,
+        zxAnLicenseFeatureValue    Integer32
+        } 
+
+    zxAnLicenseFeatureName   OBJECT-TYPE 
+        SYNTAX      DisplayString (SIZE (1..64))
+        MAX-ACCESS  not-accessible 
+        STATUS      current
+        DESCRIPTION 
+            "The name of the feature." 
+        ::= { zxAnLicenseFeatureEntry 1 }              
+
+    zxAnLicenseFeatureType       OBJECT-TYPE     
+        SYNTAX           INTEGER  {   
+            function(1),
+            performance(2)
+        } 
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The type of the feature."
+        ::=  {  zxAnLicenseFeatureEntry  2  }             
+
+    zxAnLicenseFeatureValue   OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The value of the feature.
+             When zxAnLicenseFeatureType is function(1), 
+             zxAnLicenseFeatureValue equals 1 means the
+             function is switched on, 0 means it is switched off.
+             When zxAnLicenseFeatureType is performance(2), 
+             zxAnLicenseFeatureValue is a integer number indeed.           
+            "
+        ::= {  zxAnLicenseFeatureEntry 3 }              
+ 
+------------------------------------------------------------------------------- 
+-- 4. License Management: License installation
+------------------------------------------------------------------------------- 
+    zxAnLicenseInstallObjects   OBJECT IDENTIFIER ::=  {zxAnLicenseObjects 2}
+    zxAnLicenseInstallGlobalObjects     OBJECT IDENTIFIER 
+        ::=  {zxAnLicenseInstallObjects 1}
+
+    zxAnLicenseInstallFileName           OBJECT-TYPE     
+        SYNTAX      DisplayString  ( SIZE ( 0 .. 64  ) ) 
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "The license file name to be installed."
+        ::=  {  zxAnLicenseInstallGlobalObjects 1  }    
+                       
+    zxAnLicenseInstallStatus         OBJECT-TYPE     
+        SYNTAX      INTEGER  {   
+            notStarted(1), 
+            installing(2), 
+            synchronizing(4), 
+            success(5), 
+            failed(6)
+        } 
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION     
+            "License file installation status."
+        ::=  {  zxAnLicenseInstallGlobalObjects 2  }
+            
+    zxAnLicenseInstallFailedReason       OBJECT-TYPE     
+        SYNTAX      INTEGER {   
+            noError(1),
+            fileNotExist(2),
+            alreadyInstalled(3),
+            outOfMemory(4),
+            decodeError(5),            
+            phaseError(6),
+            sameContractNo(7),            
+            devIdNotFound(8),
+            dateInvalid(9),
+            synchronizeError(10),            
+            otherErrors(255)
+        } 
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION     
+            " License installation failed reason."
+        ::=  {  zxAnLicenseInstallGlobalObjects 3  }             
+                                 
+------------------------------------------------------------------------------- 
+-- 5. License Management: Running license status
+-------------------------------------------------------------------------------   
+    zxAnLicenseRunningObjects    OBJECT IDENTIFIER ::=  {zxAnLicenseObjects 3}
+    zxAnLicenseRunningGlobalObjects    OBJECT IDENTIFIER 
+        ::=  {zxAnLicenseRunningObjects 1}
+
+    zxAnLicenseRunningFileName   OBJECT-TYPE 
+        SYNTAX      DisplayString (SIZE (0..64))
+        MAX-ACCESS  read-only 
+        STATUS      current
+        DESCRIPTION 
+            "The name of the running license file." 
+        ::= { zxAnLicenseRunningGlobalObjects 1 }              
+
+    zxAnLicenseRunningStatus       OBJECT-TYPE     
+        SYNTAX      INTEGER {   
+            waiting(1),
+            effective(2),
+            expired(3),
+            invalid(4)
+        } 
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION     
+            " The status of the license file.
+              waiting(1): the license is waiting for effective time.
+              effective(2): the license file is effective. 
+              expired(3):   the temporary license file is out of date. 
+              invalid(4):   no license file is loaded.  "
+        ::=  {  zxAnLicenseRunningGlobalObjects  2  }             
+
+------------------------------------------------------------------------------- 
+-- 6. License Management: Running license feature information
+-------------------------------------------------------------------------------   
+   zxAnLicenseRunningFeatureTable           OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnLicenseRunningFeatureEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+           "This table includes the running license feature information."
+        ::= { zxAnLicenseRunningObjects 2 }
+
+    zxAnLicenseRunningFeatureEntry          OBJECT-TYPE
+        SYNTAX      ZxAnLicenseRunningFeatureEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Running license feature information entry."                      
+        INDEX   { zxAnLicRunningFeatureName }
+        ::= { zxAnLicenseRunningFeatureTable 1 }
+
+    ZxAnLicenseRunningFeatureEntry ::= SEQUENCE {       
+        zxAnLicRunningFeatureName       DisplayString, 
+        zxAnLicRunningFeatureType       INTEGER,
+        zxAnLicRunningFeatureNeedReboot TruthValue,
+        zxAnLicRunningFeatureValue      Integer32,
+        zxAnLicRunningFeatureDftValue   Integer32        
+        } 
+
+    zxAnLicRunningFeatureName   OBJECT-TYPE 
+        SYNTAX      DisplayString (SIZE (1..64))
+        MAX-ACCESS  not-accessible 
+        STATUS      current
+        DESCRIPTION 
+            "The name of the running feature." 
+        ::= { zxAnLicenseRunningFeatureEntry 1 }              
+
+    zxAnLicRunningFeatureType       OBJECT-TYPE     
+        SYNTAX      INTEGER {   
+            function(1),
+            performance(2)
+        } 
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION     
+            "The type of the running feature."
+        ::=  {  zxAnLicenseRunningFeatureEntry  2  }     
+        
+     zxAnLicRunningFeatureNeedReboot    OBJECT-TYPE     
+        SYNTAX      TruthValue
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION     
+           "Whether system should reboot when this feature changed."
+        ::=  {  zxAnLicenseRunningFeatureEntry  3  }                 
+
+    zxAnLicRunningFeatureValue   OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The value of the feature.
+             When zxAnLicRunningFeatureType is function(1), 
+             zxAnLicRunningFeatureValue equals 1 means the
+             function is switched on, 0 means is switched off.
+             When zxAnLicRunningFeatureType is performance(2), 
+             zxAnLicRunningFeatureValue is an integer number indeed.                  
+            "
+        ::= {  zxAnLicenseRunningFeatureEntry 4 }              
+
+    zxAnLicRunningFeatureDftValue  OBJECT-TYPE
+        SYNTAX       Integer32
+        MAX-ACCESS   read-only
+        STATUS       current
+        DESCRIPTION 
+            "The default value of the feature.
+             If zxAnLicenseRunningStatus is not effective(2), 
+             system will use zxAnLicRunningFeatureDftValue instead of 
+             zxAnLicRunningFeatureValue.                 
+             "
+        ::= {  zxAnLicenseRunningFeatureEntry 5 }              
+        
+-------------------------------------------------------------------------------
+-- 20. License management: Notifications
+-------------------------------------------------------------------------------        
+    zxAnLicenseFileLoadFailedAlm NOTIFICATION-TYPE
+        STATUS  current
+        DESCRIPTION
+            "A zxAnLicenseFileLoadFailedAlm trap is sent when the agent has
+            detected that no license file can be loaded or loading license file
+            failed after rebooting."
+       ::= { zxAnLicenseNotifications 1 }
+       
+    zxAnLicenseFileLoadFailedClr NOTIFICATION-TYPE
+        STATUS  current
+        DESCRIPTION
+            "A zxAnLicenseFileLoadFailedClr trap is sent when the agent
+             loading license file successfully after rebooting or license file
+             is installed successfully."
+       ::= { zxAnLicenseNotifications 2 }
+    
+    zxAnLicenseExpiringAlm NOTIFICATION-TYPE
+        OBJECTS { zxAnLicenseFileExpiryRemindDate,
+                  zxAnLicenseFileExpiryRemindText,
+                  zxAnLicenseFileExpiryDate
+                }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnLicenseExpiringAlm trap is sent when the license will 
+            expire."
+       ::= { zxAnLicenseNotifications 3 }
+       
+    zxAnLicenseExpiringClr NOTIFICATION-TYPE
+        OBJECTS { zxAnLicenseFileExpiryRemindDate,
+                  zxAnLicenseFileExpiryRemindText,
+                  zxAnLicenseFileExpiryDate
+                }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnLicenseExpiringClr is sent when new license is installed 
+            or license has expired."
+       ::= { zxAnLicenseNotifications 4 }       
+       
+    zxAnLicenseExpiredAlm NOTIFICATION-TYPE
+        OBJECTS { zxAnLicenseFileExpiryDate,
+                  zxAnLicenseFileExpiryText
+                }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnLicenseExpiredAlm trap is sent when the time is at license 
+            expiry date."
+       ::= { zxAnLicenseNotifications 5 }
+       
+    zxAnLicenseExpiredClr NOTIFICATION-TYPE
+        OBJECTS { zxAnLicenseFileExpiryDate,
+                  zxAnLicenseFileExpiryText
+                }
+        STATUS  current
+        DESCRIPTION
+            "A zxAnLicenseExpiredClr trap is sent when new license installed."
+       ::= { zxAnLicenseNotifications 6 }       
+
+-------------------------------------------------------------------------------
+-- 31. zxAnLicenseCompliances
+-------------------------------------------------------------------------------
+
+  zxAnLicenseCompliance MODULE-COMPLIANCE
+       STATUS current
+       DESCRIPTION 
+          "The compliance statement for SNMP entities which implement the
+            ZTE-AN-LICENSE-MIB."
+        MODULE -- this module
+        
+            MANDATORY-GROUPS { 
+                       zxAnLicenseInstallGroup,
+                       zxAnLicenseSavedInfoGroup,
+                       zxAnLicenseRunningInfoGroup
+               }
+        ::= { zxAnLicenseCompliances 1 }
+        
+    zxAnLicenseInstallGroup OBJECT-GROUP
+        OBJECTS { zxAnLicenseInstallFileName, zxAnLicenseInstallStatus, 
+                  zxAnLicenseInstallFailedReason
+        }
+        STATUS current
+        DESCRIPTION 
+            "The collection of objects which are used to install license
+             file."
+        ::= { zxAnLicenseGroups 1 }
+        
+    zxAnLicenseSavedInfoGroup OBJECT-GROUP
+        OBJECTS { zxAnLicenseFileLicenseType,
+                  zxAnLicenseFileSn, zxAnLicenseFileEffectiveDate,
+                  zxAnLicenseFileExpiryDate, 
+                  zxAnLicenseFileExpiryText, 
+                  zxAnLicenseFileExpiryRemindDate, 
+                  zxAnLicenseFileExpiryRemindText,
+                  zxAnLicenseFileActiveStatus,                    
+                  zxAnLicenseFeatureType, zxAnLicenseFeatureValue                  
+        }
+        STATUS current
+        DESCRIPTION 
+             "The collection of objects which are used to show the 
+              information of license file saved in flash."
+        ::= { zxAnLicenseGroups 2 }
+        
+    zxAnLicenseRunningInfoGroup OBJECT-GROUP
+        OBJECTS { zxAnLicenseRunningFileName, zxAnLicenseRunningStatus,                  
+                  zxAnLicRunningFeatureType,
+                  zxAnLicRunningFeatureValue
+        }
+        STATUS current
+        DESCRIPTION 
+            "The collection of objects which are used to show the 
+              running information of license."
+        ::= { zxAnLicenseGroups 3 }                        
+END 

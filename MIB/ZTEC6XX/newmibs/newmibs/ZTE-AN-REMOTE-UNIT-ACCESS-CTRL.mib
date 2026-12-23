@@ -1,0 +1,235 @@
+ZTE-AN-REMOTE-UNIT-ACCESS-CTRL-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE, Integer32, DisplayString,
+        NOTIFICATION-TYPE                   FROM SNMPv2-SMI
+        RowStatus                           FROM SNMPv2-TC
+        ifIndex                             FROM IF-MIB
+        zxAnSystem                          FROM ZTE-AN-SMI
+        zxAnSubIfIndex                      FROM ZTE-AN-IF-MIB;
+
+    zxAnRemoteUnitAccessCtrlMib  MODULE-IDENTITY
+        LAST-UPDATED  "201409021500Z"
+        ORGANIZATION  "ZTE Corporation"
+        CONTACT-INFO  "Wang Xiaochun ZTE Corporation
+                       Mail: wang.xiaochun@zte.com.cn
+                       Tel : +86-021-68897354"
+        DESCRIPTION   "This MIB defines managed objects of Remote Unit Access
+                       Control."
+        REVISION      "201409021500Z"
+        DESCRIPTION   "Initial version of this MIB module."
+        ::= { zxAnSystem 43 }
+
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1.  Remote Unit Access Control Global Objects
+-- 2.  Remote Unit Access Control Ojbects
+-- 2.1 Remote Unit Access Control Rule Table
+-- 2.2 Remote Unit Inventory Table
+-- 3.  Remote Unit Access Control Notification Objects
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 1.  Remote Unit Access Control Global Ojbects
+--------------------------------------------------------------------------------
+
+    zxAnRuAccessCtrlGlobalObjects
+                         OBJECT IDENTIFIER ::= { zxAnRemoteUnitAccessCtrlMib 1 }
+
+    zxAnRuAccessCtrlEnable  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable remote unit access control.
+             enabled(1) - enable remote unit access control.
+             disabled(2)- disable remote unit access control."
+        DEFVAL  { disabled }
+        ::= { zxAnRuAccessCtrlGlobalObjects 1 }
+
+--------------------------------------------------------------------------------
+-- 2.  Remote Unit Access Control Objects
+--------------------------------------------------------------------------------
+
+    zxAnRuAccessCtrlObjects
+                         OBJECT IDENTIFIER ::= { zxAnRemoteUnitAccessCtrlMib 2 }
+
+--------------------------------------------------------------------------------
+-- 2.1 Remote Unit Access Control Rule Table
+--------------------------------------------------------------------------------
+
+    zxAnRuAccessCtrlRuleTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnRuAccessCtrlRuleEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Remote unit access control rule table."
+        ::= { zxAnRuAccessCtrlObjects 2 }
+
+    zxAnRuAccessCtrlRuleEntry  OBJECT-TYPE
+        SYNTAX      ZxAnRuAccessCtrlRuleEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry of zxAnRuAccessCtrlRuleTable."
+        INDEX {
+            zxAnRuAccessCtrlRuleId
+        }
+        ::= { zxAnRuAccessCtrlRuleTable 1 }
+
+    ZxAnRuAccessCtrlRuleEntry ::= SEQUENCE {
+        zxAnRuAccessCtrlRuleId              Integer32,
+        zxAnRuAccessCtrlRuleSerialNumber    DisplayString,
+        zxAnRuAccessCtrlRuleVendorId        DisplayString,
+        zxAnRuAccessCtrlRuleFirmware        DisplayString,
+        zxAnRuAccessCtrlRuleRowStatus       RowStatus
+    }
+
+    zxAnRuAccessCtrlRuleId  OBJECT-TYPE
+        SYNTAX      Integer32(1..256)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Remote unit access control rule ID."
+        ::= { zxAnRuAccessCtrlRuleEntry 1 }
+
+    zxAnRuAccessCtrlRuleSerialNumber  OBJECT-TYPE
+        SYNTAX      DisplayString(0..32)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Remote unit access control serial number(vendor-specific
+             information).
+             Empty string means not configured."
+        ::= { zxAnRuAccessCtrlRuleEntry 2 }
+
+    zxAnRuAccessCtrlRuleVendorId  OBJECT-TYPE
+        SYNTAX      DisplayString(0..32)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Remote unit access control vendor ID.
+             Empty string means not configured."
+        ::= { zxAnRuAccessCtrlRuleEntry 3 }
+
+    zxAnRuAccessCtrlRuleFirmware  OBJECT-TYPE
+        SYNTAX      DisplayString(0..32)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Remote unit access control firmware version.
+             Empty string means not configured."
+        ::= { zxAnRuAccessCtrlRuleEntry 4 }
+
+    zxAnRuAccessCtrlRuleRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to
+            createAndGo(4), and must comply with the multi-variables binding
+            rule described in zxAnRuAccessCtrlRuleEntry
+
+            To delete a row in this table, a manager must set this object to
+            destroy(6).
+
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnRuAccessCtrlRuleEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.2 Remote Unit Inventory Table
+--------------------------------------------------------------------------------
+
+    zxAnRuAccessCtrlInventoryTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnRuAccessCtrlInventoryEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Remote unit access control inventory table."
+        ::= { zxAnRuAccessCtrlObjects 3 }
+
+    zxAnRuAccessCtrlInventoryEntry  OBJECT-TYPE
+        SYNTAX      ZxAnRuAccessCtrlInventoryEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry of zxAnRuAccessCtrlInventoryTable."
+        INDEX {
+            ifIndex,
+            zxAnSubIfIndex
+        }
+        ::= { zxAnRuAccessCtrlInventoryTable 1 }
+
+    ZxAnRuAccessCtrlInventoryEntry ::= SEQUENCE {
+        zxAnRuAccessCtrlInvSerialNumber    DisplayString,
+        zxAnRuAccessCtrlInvVendorId        DisplayString,
+        zxAnRuAccessCtrlInvFirmware        DisplayString
+    }
+
+    zxAnRuAccessCtrlInvSerialNumber  OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  accessible-for-notify
+        STATUS      current
+        DESCRIPTION
+            "Remote unit access control serial number(vendor-specific
+             information)."
+        ::= { zxAnRuAccessCtrlInventoryEntry 1 }
+
+    zxAnRuAccessCtrlInvVendorId  OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  accessible-for-notify
+        STATUS      current
+        DESCRIPTION
+            "Remote unit access control vendor ID."
+        ::= { zxAnRuAccessCtrlInventoryEntry 2 }
+
+    zxAnRuAccessCtrlInvFirmware  OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  accessible-for-notify
+        STATUS      current
+        DESCRIPTION
+            "Remote unit access control firmware version."
+        ::= { zxAnRuAccessCtrlInventoryEntry 3 }
+
+--------------------------------------------------------------------------------
+-- 3.  Remote Unit Access Control Notification Objects
+--------------------------------------------------------------------------------
+
+    zxAnRuAccessCtrlNotifications
+                         OBJECT IDENTIFIER ::= { zxAnRemoteUnitAccessCtrlMib 3 }
+
+    zxAnRuAccessDeniedAlm  NOTIFICATION-TYPE
+        OBJECTS {
+            zxAnRuAccessCtrlInvSerialNumber,
+            zxAnRuAccessCtrlInvVendorId,
+            zxAnRuAccessCtrlInvFirmware
+        }
+        STATUS  current
+        DESCRIPTION
+            "zxAnRuAccessDeniedAlm will be sent when remote unit access is
+             denied.
+             The vendor ID, firmware version or serial No. of the remote unit
+             conflicts with the rules configured in the 
+             zxAnRuAccessCtrlRuleTable."
+        ::= { zxAnRuAccessCtrlNotifications 1 }
+
+    zxAnRuAccessDeniedClr  NOTIFICATION-TYPE
+        OBJECTS {
+            zxAnRuAccessCtrlInvSerialNumber,
+            zxAnRuAccessCtrlInvVendorId,
+            zxAnRuAccessCtrlInvFirmware
+        }
+        STATUS  current
+        DESCRIPTION
+            "zxAnRuAccessDeniedClr will be sent when zxAnRuAccessDeniedAlm is 
+             cleared."
+        ::= { zxAnRuAccessCtrlNotifications 2 }
+END

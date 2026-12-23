@@ -1,0 +1,328 @@
+ZTE-AN-MFPCM-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, NOTIFICATION-TYPE, OBJECT-TYPE,
+        Integer32                                            FROM SNMPv2-SMI
+        TEXTUAL-CONVENTION, RowStatus, DisplayString         FROM SNMPv2-TC;   
+
+    zxAnMfpcmMib MODULE-IDENTITY
+        LAST-UPDATED    "201803071017Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Ke ting
+                         Mail: Ke.ting@zte.com.cn
+                         Tel : +86-021-68897489"
+        DESCRIPTION     "The MIB module for the management of MF-PCM.
+                         MF: Multi-Frame."
+        REVISION        "201803071017Z"
+        DESCRIPTION
+            "Initial version of this MIB module."
+        ::= { zxAn 5200 }
+        
+    zte OBJECT IDENTIFIER ::= { enterprises 3902 }
+    zxAn OBJECT IDENTIFIER ::= { zte 1015 }      
+        
+    zxAnVoiceMgmt OBJECT IDENTIFIER ::= { zxAnMfpcmMib 3 }
+    zxAnMfpcmMgmt OBJECT IDENTIFIER ::= { zxAnVoiceMgmt 70 }           
+    
+
+--------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 1. MF-PCM Link Configuration Table
+-- 2. MF-PCM Connection Configuration Table
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 1. MF-PCM Link Configuration Table
+--------------------------------------------------------------------------------
+    zxAnMfpcmObjects OBJECT IDENTIFIER ::= { zxAnMfpcmMgmt 2 }  
+    
+    zxAnMfpcmLinkConfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnMfpcmLinkConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "MF-PCM link configuration table."
+        ::= { zxAnMfpcmObjects 1}
+        
+    zxAnMfpcmLinkConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnMfpcmLinkConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "MF-PCM link configuration entry."
+        INDEX { zxAnMfpcmLinkRack, zxAnMfpcmLinkShelf, zxAnMfpcmLinkSlot,
+                zxAnMfpcmLinkE1 }
+        ::= { zxAnMfpcmLinkConfTable 1}
+    
+    ZxAnMfpcmLinkConfEntry ::=
+        SEQUENCE {
+            zxAnMfpcmLinkRack           Integer32,
+            zxAnMfpcmLinkShelf          Integer32,
+            zxAnMfpcmLinkSlot           Integer32,
+            zxAnMfpcmLinkE1             Integer32,
+            zxAnMfpcmLinkOffHookSignal  Integer32,
+            zxAnMfpcmLinkOnHookSignal   Integer32,
+            zxAnMfpcmLinkSyncStatus     INTEGER,       
+            zxAnMfpcmLinkRowStatus      RowStatus
+        }
+    
+    zxAnMfpcmLinkRack  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Rack number of the link."
+        ::= { zxAnMfpcmLinkConfEntry 1 }
+    
+    zxAnMfpcmLinkShelf   OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Shelf number of the link."
+        ::= { zxAnMfpcmLinkConfEntry 2 }
+    
+    zxAnMfpcmLinkSlot   OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Slot number of the link."
+        ::= { zxAnMfpcmLinkConfEntry 3 }
+    
+    zxAnMfpcmLinkE1   OBJECT-TYPE
+        SYNTAX      Integer32(1..16)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "E1 number of the link."
+        ::= { zxAnMfpcmLinkConfEntry 4 }  
+        
+    zxAnMfpcmLinkOffHookSignal   OBJECT-TYPE
+        SYNTAX      Integer32(1..15)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "The value of the off-hook signal in the signaling of this E1 link."
+        DEFVAL  { 3 }             
+        ::= { zxAnMfpcmLinkConfEntry 5 }
+                
+    zxAnMfpcmLinkOnHookSignal   OBJECT-TYPE
+        SYNTAX      Integer32(1..15)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "The value of the on-hook signal in the signaling of this E1 link."
+        DEFVAL  { 11 }             
+        ::= { zxAnMfpcmLinkConfEntry 6 }
+        
+    zxAnMfpcmLinkSyncStatus   OBJECT-TYPE
+        SYNTAX      INTEGER {
+            multiframeLoss(1),
+            multiframeSync(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The synchronization status of this E1 link."         
+        ::= { zxAnMfpcmLinkConfEntry 7 }        
+
+    zxAnMfpcmLinkRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4).
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns active(1)." 
+        ::= { zxAnMfpcmLinkConfEntry 50}
+        
+--------------------------------------------------------------------------------
+-- 2. MF-PCM Connection Configuration Table
+--------------------------------------------------------------------------------        
+    zxAnMfpcmConnectionConfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnMfpcmConnectionConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "MF-PCM connection configuration table."
+        ::= { zxAnMfpcmObjects 2}
+    
+    zxAnMfpcmConnectionConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnMfpcmConnectionConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "MF-PCM connection configuration entry."
+        INDEX  { zxAnMfpcmConnRack1, zxAnMfpcmConnShelf1,
+                 zxAnMfpcmConnSlot1, zxAnMfpcmConnIndex1, zxAnMfpcmConnTsNo1 }
+        ::={ zxAnMfpcmConnectionConfTable 1 }
+    
+    ZxAnMfpcmConnectionConfEntry ::=
+        SEQUENCE {
+            zxAnMfpcmConnRack1          Integer32,
+            zxAnMfpcmConnShelf1         Integer32,
+            zxAnMfpcmConnSlot1          Integer32,
+            zxAnMfpcmConnIndex1         Integer32,
+            zxAnMfpcmConnTsNo1          Integer32,
+            zxAnMfpcmConnChannel1       Integer32,
+            zxAnMfpcmConnRack2          Integer32,
+            zxAnMfpcmConnShelf2         Integer32,
+            zxAnMfpcmConnSlot2          Integer32,
+            zxAnMfpcmConnIndex2         Integer32,
+            zxAnMfpcmConnTsNo2          Integer32,
+            zxAnMfpcmConnChannel2       Integer32,
+            zxAnMfpcmConnName           DisplayString,
+            zxAnMfpcmConnStatus         INTEGER,
+            zxAnMfpcmConnRowStatus      RowStatus
+        }
+    
+    zxAnMfpcmConnRack1  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The rack number of one end of the connection."
+        ::= { zxAnMfpcmConnectionConfEntry 1 }
+    
+    zxAnMfpcmConnShelf1   OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The shelf number of one end of the connection."
+        ::= { zxAnMfpcmConnectionConfEntry 2 }
+    
+    zxAnMfpcmConnSlot1    OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The slot number of one end of the connection."
+        ::= { zxAnMfpcmConnectionConfEntry 3 }
+    
+    zxAnMfpcmConnIndex1   OBJECT-TYPE
+        SYNTAX      Integer32(1..64)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The port number or E1 number of one end of the connection."
+        ::= { zxAnMfpcmConnectionConfEntry 4 }  
+    
+    zxAnMfpcmConnTsNo1  OBJECT-TYPE
+        SYNTAX      Integer32(1..15|17..31|255)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The time slot number of one end of the connection.
+             If the end type is physical port, the value must be 255."
+        ::= { zxAnMfpcmConnectionConfEntry 5 }
+                
+    zxAnMfpcmConnChannel1  OBJECT-TYPE
+        SYNTAX      Integer32(1..30|255)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "The corresponding signaling channel of the time slot of one end of 
+             the connection.
+             If the end type is physical port, the value must be 255."
+        ::= { zxAnMfpcmConnectionConfEntry 6 }
+
+    zxAnMfpcmConnRack2  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "The rack number of the other end of the connection."
+        ::= { zxAnMfpcmConnectionConfEntry 21 }
+    
+    zxAnMfpcmConnShelf2   OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "The shelf number of the other end of the connection."
+        ::= { zxAnMfpcmConnectionConfEntry 22 }
+    
+    zxAnMfpcmConnSlot2    OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "The slot number of the other end of the connection."
+        ::= { zxAnMfpcmConnectionConfEntry 23 }
+    
+    zxAnMfpcmConnIndex2   OBJECT-TYPE
+        SYNTAX      Integer32(1..64)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "The port number or E1 number of the other end of the connection."
+        ::= { zxAnMfpcmConnectionConfEntry 24 }  
+    
+    zxAnMfpcmConnTsNo2  OBJECT-TYPE
+        SYNTAX      Integer32(1..15|17..31|255)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "The time slot number of the other end of the connection.
+             If the end type is physical port, the value must be 255."
+        ::= { zxAnMfpcmConnectionConfEntry 25 }
+                
+    zxAnMfpcmConnChannel2  OBJECT-TYPE
+        SYNTAX      Integer32(1..30|255)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "The corresponding signaling channel of the time slot of the other 
+             end of the connection.
+             If the end type is physical port, the value must be 255."
+        ::= { zxAnMfpcmConnectionConfEntry 26 }
+
+    zxAnMfpcmConnName  OBJECT-TYPE
+        SYNTAX      DisplayString( SIZE ( 1 .. 64  ) )
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "The name of the connection."
+        ::= { zxAnMfpcmConnectionConfEntry 41 }
+        
+    zxAnMfpcmConnStatus  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            notWorking(1),
+            working(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The status of the connection."
+        ::= { zxAnMfpcmConnectionConfEntry 42 }        
+
+    zxAnMfpcmConnRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4).
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns active(1)." 
+        ::= { zxAnMfpcmConnectionConfEntry 50}
+END

@@ -1,0 +1,277 @@
+ZTE-AN-NETWORK-INTERCONNECT-TEST-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE, Integer32     FROM SNMPv2-SMI
+        RowStatus, MacAddress                       FROM SNMPv2-TC
+        InterfaceIndex                              FROM IF-MIB
+        InetAddressType,InetAddress                 FROM INET-ADDRESS-MIB
+        ZxAnSubIfIndex                              FROM ZTE-AN-TC-MIB
+        zxAnOam                                     FROM ZTE-AN-SMI;
+
+    zxAnNetworkInterconnectTestMib MODULE-IDENTITY   
+        LAST-UPDATED    "201610080000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "liao yongjun
+                         Mail: liao.yongjun@zte.com.cn
+                         Tel : +86-021-68897222"
+        DESCRIPTION  
+            "The MIB module for the management of network interconnection test."
+         ::= { zxAnOam 60}
+
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. Traffic Reflection Objects
+-- 1.1 Traffic Reflection Configuration Table
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------  
+-- 1. Traffic Reflection Objects
+--------------------------------------------------------------------------------
+
+    zxAnTrafficReflectObjects      OBJECT IDENTIFIER 
+                                        ::= { zxAnNetworkInterconnectTestMib 2 }
+
+--------------------------------------------------------------------------------  
+-- 1.1 Traffic Reflection Configuration Table
+--------------------------------------------------------------------------------
+
+    zxAnTrafficReflectConfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnTrafficReflectConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Traffic reflection table."
+        ::= { zxAnTrafficReflectObjects 2 }
+        
+    zxAnTrafficReflectConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnTrafficReflectConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Traffic reflection entry."
+        INDEX { zxAnTrafficReflectSessionId  }
+        ::= { zxAnTrafficReflectConfTable 1 }
+        
+    ZxAnTrafficReflectConfEntry ::= SEQUENCE {
+        zxAnTrafficReflectSessionId                Integer32,
+        zxAnTrafficReflectIfIndex                  InterfaceIndex,
+        zxAnTrafficReflectSubIfIndex               ZxAnSubIfIndex,
+        zxAnTrafficReflectDuration                 Integer32,
+        zxAnTrafficReflectDirection                INTEGER,
+        zxAnTrafficReflectMode                     INTEGER,
+        zxAnTrafficReflectSrcMacAddr               MacAddress,
+        zxAnTrafficReflectDestMacAddr              MacAddress,
+        zxAnTrafficReflectSrcIpAddrType            InetAddressType,
+        zxAnTrafficReflectSrcIpAddr                InetAddress,
+        zxAnTrafficReflectDestIpAddrType           InetAddressType,
+        zxAnTrafficReflectDestIpAddr               InetAddress,
+        zxAnTrafficReflectSVid                     Integer32,
+        zxAnTrafficReflectCVid                     Integer32,
+        zxAnTrafficReflectSrcUdpPort               Integer32,
+        zxAnTrafficReflectDestUdpPort              Integer32,
+        zxAnTrafficReflectDscp                     Integer32,
+        zxAnTrafficReflectVlanCos                  Integer32,
+        zxAnTrafficReflectRowStatus                RowStatus
+    }
+
+    zxAnTrafficReflectSessionId OBJECT-TYPE
+        SYNTAX      Integer32(1..8)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The session ID of traffic reflection monitoring."
+        ::= { zxAnTrafficReflectConfEntry 1 }
+
+    zxAnTrafficReflectIfIndex OBJECT-TYPE
+        SYNTAX      InterfaceIndex
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The index of NNI/UNI port on the device."
+        ::= { zxAnTrafficReflectConfEntry 2 } 
+
+    zxAnTrafficReflectSubIfIndex OBJECT-TYPE
+        SYNTAX      ZxAnSubIfIndex
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The sub-interface of NNI/UNI port on the device."
+        ::= { zxAnTrafficReflectConfEntry 3 } 
+
+    zxAnTrafficReflectDuration OBJECT-TYPE
+        SYNTAX      Integer32(5..525600)
+        UNITS       "Minutes"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The duration of traffic reflection monitoring."
+        DEFVAL  { 15 }
+        ::={  zxAnTrafficReflectConfEntry 4 }
+        
+    zxAnTrafficReflectDirection OBJECT-TYPE
+        SYNTAX      INTEGER {
+            ingress(1),
+            egress(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The direction of traffic reflection monitoring packets."
+        DEFVAL { ingress }
+        ::= { zxAnTrafficReflectConfEntry 5 }
+        
+    zxAnTrafficReflectMode OBJECT-TYPE
+        SYNTAX      INTEGER {
+            l2(1),
+            l3(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The reflection mode of traffic reflection monitoring.
+             Value 'l2' means layer 2 loopback mode.
+             Value 'l3' means layer 3 loopback mode."
+        DEFVAL { l2 }
+        ::= { zxAnTrafficReflectConfEntry 6 }
+        
+    zxAnTrafficReflectSrcMacAddr OBJECT-TYPE
+        SYNTAX      MacAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The source MAC address of traffic reflection monitoring packets.
+             Value '000000000000'h means not configured."
+        DEFVAL { '000000000000'h }
+        ::= { zxAnTrafficReflectConfEntry 7 }
+        
+    zxAnTrafficReflectDestMacAddr OBJECT-TYPE
+        SYNTAX      MacAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The destination MAC address of traffic reflection monitoring 
+             packets. Value '000000000000'h means not configured."
+        DEFVAL { '000000000000'h }
+        ::= { zxAnTrafficReflectConfEntry 8 }
+
+    zxAnTrafficReflectSrcIpAddrType OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+             "The source IP address type of traffic reflection monitoring 
+              packets."
+        DEFVAL { ipv4 }
+        ::= { zxAnTrafficReflectConfEntry 9 }
+        
+    zxAnTrafficReflectSrcIpAddr OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The source IP address of traffic reflection monitoring packets.
+             Value '00000000'h means not configured."
+        DEFVAL { '00000000'h }
+        ::= { zxAnTrafficReflectConfEntry 10 }
+
+    zxAnTrafficReflectDestIpAddrType OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+             "The destination IP address type of traffic reflection monitoring 
+              packets."
+        DEFVAL { ipv4 }
+        ::= { zxAnTrafficReflectConfEntry 11 }
+        
+    zxAnTrafficReflectDestIpAddr OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The destination IP address of traffic reflection monitoring 
+             packets. Value '00000000'h means not configured."
+        DEFVAL { '00000000'h }
+        ::= { zxAnTrafficReflectConfEntry 12 }
+
+    zxAnTrafficReflectSVid OBJECT-TYPE
+        SYNTAX      Integer32(0..4094)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The C-VID of traffic reflection monitoring packets.
+             Value 0 means not configured."
+        DEFVAL { 0 }
+        ::= { zxAnTrafficReflectConfEntry 13 }
+
+    zxAnTrafficReflectCVid OBJECT-TYPE
+        SYNTAX      Integer32(0..4094)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The S-VID of traffic reflection monitoring packets.
+             Value 0 means not configured."
+        DEFVAL { 0 }
+        ::= { zxAnTrafficReflectConfEntry 14 } 
+
+    zxAnTrafficReflectSrcUdpPort OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The source UDP port of traffic reflection monitoring packets.
+             Value 0 means not configured."
+        DEFVAL { 0 }
+        ::= { zxAnTrafficReflectConfEntry 15 }  
+
+    zxAnTrafficReflectDestUdpPort OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The destination UDP port of traffic reflection monitoring packets.
+             Value 0 means not configured."
+        DEFVAL { 0 }
+        ::= { zxAnTrafficReflectConfEntry 16 }
+
+    zxAnTrafficReflectDscp OBJECT-TYPE
+        SYNTAX      Integer32(0..63 | 255)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The DSCP of traffic reflection monitoring packets.
+             Value '255' means not configured."
+        DEFVAL { 255 }
+        ::= { zxAnTrafficReflectConfEntry 17 }
+        
+    zxAnTrafficReflectVlanCos OBJECT-TYPE
+        SYNTAX      Integer32(0..7 | 255)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The VLAN CoS of traffic reflection monitoring packets.
+             Value '255' means not configured."
+        DEFVAL { 255 }
+        ::= { zxAnTrafficReflectConfEntry 18 }
+        
+    zxAnTrafficReflectRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+             
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAnTrafficReflectConfEntry.
+             
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+
+             To get this object, the agent always returns active(1)."
+        ::= { zxAnTrafficReflectConfEntry 50 }
+
+END

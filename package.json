@@ -31,6 +31,7 @@
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^0.546.0",
     "mysql2": "^3.24.6",
+    "net-snmp": "^3.29.3",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "ssh2": "^1.17.0",

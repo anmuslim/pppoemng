@@ -18,6 +18,15 @@ import {
   ChevronRight,
   PanelLeftClose,
   PanelLeftOpen,
+  Gauge,
+  ChevronDown,
+  LayoutGrid,
+  Cpu,
+  ScanSearch,
+  Network,
+  Tags,
+  Info,
+  ListChecks,
 } from 'lucide-react';
 import { useRouterContext } from '../../context/RouterContext.tsx';
 import { useAuth } from '../../context/AuthContext.tsx';
@@ -33,11 +42,21 @@ export type NavTab =
   | 'audit'
   | 'users'
   | 'olt'
+  | 'olt_monitor'
   | 'database';
+
+interface SubItem {
+  id: string;
+  label: string;
+  icon: React.ReactNode;
+}
 
 interface SidebarProps {
   currentTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
+  /** Sub-menu aktif per menu induk, mis. { olt_monitor: 'onu' }. */
+  subTab?: Partial<Record<NavTab, string>>;
+  onSelectSub?: (tab: NavTab, sub: string) => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }
@@ -45,6 +64,8 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({
   currentTab,
   onSelectTab,
+  subTab = {},
+  onSelectSub,
   mobileOpen,
   onCloseMobile,
 }) => {
@@ -65,6 +86,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
       } catch {}
       return next;
     });
+  };
+
+  // Menu induk yang sub-menunya dibuka manual (selain yang sedang aktif).
+  const [openParents, setOpenParents] = useState<Partial<Record<NavTab, boolean>>>({});
+
+  const selectSub = (tab: NavTab, sub: string) => {
+    if (onSelectSub) onSelectSub(tab, sub);
+    else onSelectTab(tab);
+    onCloseMobile();
   };
 
   const navItems = [
@@ -116,6 +146,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Aktivasi OLT',
       icon: <TerminalSquare className="w-4 h-4" />,
       sublabel: 'Script GPON & Terminal',
+    },
+    {
+      id: 'olt_monitor' as NavTab,
+      label: 'Monitoring OLT',
+      icon: <Gauge className="w-4 h-4" />,
+      sublabel: 'ZTE C3xx/C6xx · C-Data · VSOL',
+      children: [
+        { id: 'home', label: 'Daftar OLT', icon: <LayoutGrid className="w-3.5 h-3.5" /> },
+        { id: 'onu', label: 'ONU', icon: <Cpu className="w-3.5 h-3.5" /> },
+        { id: 'unreg', label: 'ONU Belum Teregister', icon: <ScanSearch className="w-3.5 h-3.5" /> },
+        { id: 'ports', label: 'Port', icon: <Network className="w-3.5 h-3.5" /> },
+        { id: 'vlan', label: 'VLAN', icon: <Tags className="w-3.5 h-3.5" /> },
+        { id: 'info', label: 'Info OLT', icon: <Info className="w-3.5 h-3.5" /> },
+        { id: 'events', label: 'Kejadian', icon: <ListChecks className="w-3.5 h-3.5" /> },
+      ] as SubItem[],
     },
     {
       id: 'audit' as NavTab,
@@ -188,6 +233,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <nav className="space-y-1">
           {visibleNavItems.map((item) => {
             const isActive = currentTab === item.id;
+            const children = (item as { children?: SubItem[] }).children;
+            const expanded = !!children && (isActive || !!openParents[item.id]);
 
             if (collapsed) {
               return (
@@ -225,21 +272,51 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </button>
 
                   {/* Floating tooltip badge on hover in collapsed mode */}
-                  <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2.5 py-1.5 bg-slate-900 dark:bg-zinc-800 text-white rounded-md shadow-xl text-xs font-medium pointer-events-none hidden group-hover:flex flex-col z-50 whitespace-nowrap border border-slate-700 dark:border-zinc-700">
-                    <span className="font-semibold text-slate-100">{item.label}</span>
-                    <span className="text-[10px] text-slate-400 font-mono">{item.sublabel}</span>
-                  </div>
+                  {children ? (
+                    // Sub-menu melayang: pl-2 menjembatani celah agar hover tidak putus saat kursor pindah.
+                    <div className="absolute left-full top-0 pl-2 hidden group-hover:block group-focus-within:block z-50">
+                      <div className="py-1.5 bg-slate-900 dark:bg-zinc-800 text-white rounded-md shadow-xl text-xs border border-slate-700 dark:border-zinc-700 whitespace-nowrap min-w-[190px]">
+                        <div className="px-3 pb-1 mb-1 border-b border-slate-700 dark:border-zinc-700 font-semibold text-slate-100">{item.label}</div>
+                        {children.map((c) => {
+                          const subActive = isActive && subTab[item.id] === c.id;
+                          return (
+                            <button
+                              key={c.id}
+                              onClick={() => selectSub(item.id, c.id)}
+                              className={`w-full flex items-center gap-2 px-3 py-1.5 text-left ${
+                                subActive ? 'bg-sky-600 text-white' : 'text-slate-300 hover:bg-slate-800 dark:hover:bg-zinc-700 hover:text-white'
+                              }`}
+                            >
+                              {c.icon} {c.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2.5 py-1.5 bg-slate-900 dark:bg-zinc-800 text-white rounded-md shadow-xl text-xs font-medium pointer-events-none hidden group-hover:flex flex-col z-50 whitespace-nowrap border border-slate-700 dark:border-zinc-700">
+                      <span className="font-semibold text-slate-100">{item.label}</span>
+                      <span className="text-[10px] text-slate-400 font-mono">{item.sublabel}</span>
+                    </div>
+                  )}
                 </div>
               );
             }
 
             return (
+              <div key={item.id}>
               <button
-                key={item.id}
                 onClick={() => {
+                  if (children) {
+                    // Induk ber-sub-menu: buka/tutup daftar; bila belum aktif, langsung ke sub-menu pertama.
+                    if (!isActive) selectSub(item.id, subTab[item.id] || children[0].id);
+                    else setOpenParents((p) => ({ ...p, [item.id]: !expanded }));
+                    return;
+                  }
                   onSelectTab(item.id);
                   onCloseMobile();
                 }}
+                aria-expanded={children ? expanded : undefined}
                 className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium transition-all text-left ${
                   isActive
                     ? 'bg-sky-600 text-white shadow-xs'
@@ -276,7 +353,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     />
                   </span>
                 )}
+                {children && (
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 shrink-0 transition-transform ${expanded ? 'rotate-180' : ''} ${
+                      isActive ? 'text-sky-100' : 'text-slate-400'
+                    }`}
+                  />
+                )}
               </button>
+              {children && expanded && (
+                <div className="mt-1 ml-4 pl-2 border-l border-slate-200 dark:border-zinc-800 space-y-0.5">
+                  {children.map((c) => {
+                    const subActive = isActive && subTab[item.id] === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        onClick={() => selectSub(item.id, c.id)}
+                        aria-current={subActive ? 'page' : undefined}
+                        className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[11px] font-medium text-left transition-colors ${
+                          subActive
+                            ? 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300 font-semibold'
+                            : 'text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800/80 hover:text-slate-900 dark:hover:text-zinc-100'
+                        }`}
+                      >
+                        <span className={subActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-zinc-500'}>{c.icon}</span>
+                        {c.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              </div>
             );
           })}
         </nav>

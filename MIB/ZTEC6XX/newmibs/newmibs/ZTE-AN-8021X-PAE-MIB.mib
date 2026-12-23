@@ -1,0 +1,544 @@
+ZTE-AN-8021X-PAE-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+    MODULE-IDENTITY, OBJECT-TYPE, Integer32         FROM SNMPv2-SMI
+    Counter32, Unsigned32                           FROM SNMPv2-SMI
+    MODULE-COMPLIANCE, OBJECT-GROUP                 FROM SNMPv2-CONF
+    RowStatus, MacAddress, DisplayString            FROM SNMPv2-TC
+    zxAnServiceSecurity                             FROM ZTE-AN-SMI
+    zxAnSubIfIndex                                  FROM ZTE-AN-IF-MIB
+    ifIndex                                         FROM IF-MIB
+    NOTIFICATION-TYPE                               FROM SNMPv2-SMI;
+    
+    zxAn8021XPaeMib MODULE-IDENTITY
+        LAST-UPDATED    "201501121436Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Yang Xi
+                         Mail: yang.xi8@zte.com.cn
+                         Tel : +86-21-68897487"
+        DESCRIPTION     "The MIB module for the management of 802.1X PAE."
+        REVISION        "201501121436Z"
+        DESCRIPTION     "Initial version of this MIB module."
+        ::= { zxAnServiceSecurity 75 }
+
+--------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 1. 802.1X PAE Global Objects
+-- 2. 802.1X PAE Objects
+-- 2.1.2 802.1X PAE Authorized Session Table
+-- 2.2.2 802.1X PAE Authenticator Table
+-- 2.3.2 802.1X PAE Supplicant Table
+-- 2.50.2 802.1X PAE EAPOL Interface Statistics Table
+-- 3. 802.1X PAE Notifications
+--------------------------------------------------------------------------------
+
+    zxAn8021XPaeGlobalObjects    OBJECT IDENTIFIER ::= { zxAn8021XPaeMib 1 }
+    zxAn8021XPaeObjects          OBJECT IDENTIFIER ::= { zxAn8021XPaeMib 2 }
+    zxAn8021XPaeAuthSessionObjects
+                                 OBJECT IDENTIFIER ::= { zxAn8021XPaeObjects 1 }
+    zxAn8021XPaeAuthenticatorObjects
+                                 OBJECT IDENTIFIER ::= { zxAn8021XPaeObjects 2 }
+    zxAn8021XPaeSupplicantObjects
+                                 OBJECT IDENTIFIER ::= { zxAn8021XPaeObjects 3 }
+    zxAn8021XPaeStatsObjects     OBJECT IDENTIFIER ::= { zxAn8021XPaeObjects 50}
+    zxAn8021XPaeNotifications    OBJECT IDENTIFIER ::= { zxAn8021XPaeMib 3 }
+    zxAn8021XPaeIfTrapObjects    
+                            OBJECT IDENTIFIER ::= { zxAn8021XPaeNotifications 1}
+    
+--------------------------------------------------------------------------------
+-- 1. 802.1X PAE Global Objects
+--------------------------------------------------------------------------------
+
+    zxAn8021XPaeRadiusServerGroupId  OBJECT-TYPE
+        SYNTAX      Integer32(0..10)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Group ID of radius servers. '0' indicates not configured."
+        DEFVAL { 0 }
+        ::= { zxAn8021XPaeGlobalObjects 2 }
+        
+    zxAn8021XPaeTransmitMode  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            multicast(1),
+            unicast(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Transmitting mode."
+        DEFVAL { unicast }
+        ::= { zxAn8021XPaeGlobalObjects 3 }
+        
+--------------------------------------------------------------------------------
+-- 2. 802.1X PAE Objects
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 2.1.2 802.1X PAE Authorized Session Table
+--------------------------------------------------------------------------------
+
+    zxAn8021XPaeAuthSessionTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAn8021XPaeAuthSessionEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table that contains the authorized session objects for the 
+             PAE associated with each port."
+        ::= { zxAn8021XPaeAuthSessionObjects 2 }
+        
+    zxAn8021XPaeAuthSessionEntry OBJECT-TYPE
+        SYNTAX      ZxAn8021XPaeAuthSessionEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry that contains the authorized session information for the 
+             PAE associated with each port."
+        INDEX   { ifIndex, zxAnSubIfIndex }
+        ::= { zxAn8021XPaeAuthSessionTable 1 }
+    
+    ZxAn8021XPaeAuthSessionEntry ::= SEQUENCE { 
+        zxAn8021XPaeAuthSessUserName             DisplayString,
+        zxAn8021XPaeAuthSessPassword             DisplayString,
+        zxAn8021XPaeAuthSessStatus               INTEGER,
+        zxAn8021XPaeAuthSessDuration             Integer32,
+        zxAn8021XPaeAuthSessSVid                 Integer32,
+        zxAn8021XPaeAuthSessCVid                 Integer32
+    }
+
+    zxAn8021XPaeAuthSessUserName  OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The user name of the authorized session."
+        ::= { zxAn8021XPaeAuthSessionEntry 1 }
+        
+    zxAn8021XPaeAuthSessPassword  OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The encrypted password of the authorized session."
+        ::= { zxAn8021XPaeAuthSessionEntry 2 }
+        
+    zxAn8021XPaeAuthSessStatus  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            unauthorized(1),
+            authorized(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The authorization status of the authorized session."
+        ::= { zxAn8021XPaeAuthSessionEntry 3 }
+        
+    zxAn8021XPaeAuthSessDuration OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The duration of the authorized session."
+        ::= { zxAn8021XPaeAuthSessionEntry 4 }
+
+    zxAn8021XPaeAuthSessSVid  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The S-VID connected the PAE. '0' indicates not configured."
+        ::= { zxAn8021XPaeAuthSessionEntry 5 }
+        
+    zxAn8021XPaeAuthSessCVid  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The C-VID connected the PAE. '0' indicates not configured."
+        ::= { zxAn8021XPaeAuthSessionEntry 6 }
+        
+--------------------------------------------------------------------------------
+-- 2.2.2 802.1X PAE Authenticator Table
+--------------------------------------------------------------------------------
+
+    zxAn8021XPaeAuthenticatorTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAn8021XPaeAuthenticatorEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table that contains the authenticator objects for the 
+             PAE associated with each port."
+        ::= { zxAn8021XPaeAuthenticatorObjects 2 }
+        
+    zxAn8021XPaeAuthenticatorEntry OBJECT-TYPE
+        SYNTAX      ZxAn8021XPaeAuthenticatorEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry contains authenticator information for the 
+             PAE associated with each port."
+        INDEX   { ifIndex, zxAnSubIfIndex }
+        ::= { zxAn8021XPaeAuthenticatorTable 1 }
+    
+    ZxAn8021XPaeAuthenticatorEntry ::= SEQUENCE { 
+        zxAn8021XPaeAuthenRspTimeout       Integer32,
+        zxAn8021XPaeAuthenReauthenPeriod   Integer32,
+        zxAn8021XPaeAuthenQuietPeriod      Integer32,
+        zxAn8021XPaeAuthenReauthenEnable   INTEGER,
+        zxAn8021XPaeAuthenRowStatus        RowStatus
+    }
+        
+    zxAn8021XPaeAuthenRspTimeout  OBJECT-TYPE
+        SYNTAX      Integer32(5..120)
+        UNITS       "Seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The timeout for the authenticator responding to the device."
+        DEFVAL { 30 } 
+        ::= { zxAn8021XPaeAuthenticatorEntry 1 }
+        
+    zxAn8021XPaeAuthenReauthenPeriod  OBJECT-TYPE
+        SYNTAX      Integer32(300..86400)
+        UNITS       "Seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The period of the reauthentication, since last successful 
+             authentication."
+        DEFVAL { 600 }
+        ::= { zxAn8021XPaeAuthenticatorEntry 2 }
+        
+    zxAn8021XPaeAuthenQuietPeriod  OBJECT-TYPE
+        SYNTAX      Integer32(10..65535)
+        UNITS       "Seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The quiet period of the authenticator, after a failed 
+             authentication attempt, before another attempt is permitted."
+        DEFVAL { 60 }
+        ::= { zxAn8021XPaeAuthenticatorEntry 3 }
+        
+    zxAn8021XPaeAuthenReauthenEnable  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable reauthentication of the authenticator."
+        DEFVAL { disabled }
+        ::= { zxAn8021XPaeAuthenticatorEntry 4 }
+        
+    zxAn8021XPaeAuthenRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAn8021XPaeAuthenticatorEntry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns active(1)."
+        ::= { zxAn8021XPaeAuthenticatorEntry 50 }
+        
+--------------------------------------------------------------------------------
+-- 2.3.2 802.1X PAE Supplicant Table
+--------------------------------------------------------------------------------
+
+    zxAn8021XPaeSupplicantTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAn8021XPaeSupplicantEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table that contains the supplicant objects for the 
+             PAE associated with each port."
+        ::= { zxAn8021XPaeSupplicantObjects 2 }
+        
+    zxAn8021XPaeSupplicantEntry OBJECT-TYPE
+        SYNTAX      ZxAn8021XPaeSupplicantEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry contains supplicant information for the 
+             PAE associated with each port."
+        INDEX   { ifIndex, zxAnSubIfIndex }
+        ::= { zxAn8021XPaeSupplicantTable 1 }
+    
+    ZxAn8021XPaeSupplicantEntry ::= SEQUENCE { 
+        zxAn8021XPaeSuppMaxRetries          Integer32,
+        zxAn8021XPaeSuppRetries             Integer32,
+        zxAn8021XPaeSuppRspTimeout          Integer32,
+        zxAn8021XPaeSuppMaxReqs             Integer32,
+        zxAn8021XPaeSuppReqs                Integer32, 
+        zxAn8021XPaeSuppRowStatus           RowStatus
+    }
+
+    zxAn8021XPaeSuppMaxRetries  OBJECT-TYPE
+        SYNTAX      Integer32(1..10)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The maximum authentication attempts."
+        DEFVAL { 3 } 
+        ::= { zxAn8021XPaeSupplicantEntry 1 }
+        
+    zxAn8021XPaeSuppRetries  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The count of authentication attempts."
+        ::= { zxAn8021XPaeSupplicantEntry 2 }
+        
+    zxAn8021XPaeSuppRspTimeout  OBJECT-TYPE
+        SYNTAX      Integer32(5..120)
+        UNITS       "Seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The timeout for the supplicant responding to the device."
+        DEFVAL { 30 } 
+        ::= { zxAn8021XPaeSupplicantEntry 3 }
+        
+    zxAn8021XPaeSuppMaxReqs  OBJECT-TYPE
+        SYNTAX      Integer32(1..10)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The maximum number of times that the state machine will retransmit 
+             an EAP Request packet to the supplicant before it times out the 
+             authentication session. "
+        DEFVAL { 2 } 
+        ::= { zxAn8021XPaeSupplicantEntry 4 }
+        
+    zxAn8021XPaeSuppReqs  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The current number of times that the state machine will retransmit 
+             an EAP Request packet to the supplicant before it times out the 
+             authentication session. "
+        ::= { zxAn8021XPaeSupplicantEntry 5 }
+        
+    zxAn8021XPaeSuppRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAn8021XPaeSupplicantEntry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns active(1)."
+        ::= { zxAn8021XPaeSupplicantEntry 50 }
+        
+--------------------------------------------------------------------------------
+-- 2.50.2 802.1X PAE EAPOL Interface Statistics Table
+--------------------------------------------------------------------------------
+    zxAn8021XPaeEapolIfStatsTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAn8021XPaeEapolIfStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A table that contains the EAPOL statistics objects for the 
+             PAE associated with each port."
+        ::= { zxAn8021XPaeStatsObjects 2 }
+        
+    zxAn8021XPaeEapolIfStatsEntry OBJECT-TYPE
+        SYNTAX      ZxAn8021XPaeEapolIfStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry that contains the EAPOL statistics objects for the 
+             PAE associated with each port."
+        INDEX   { ifIndex, zxAnSubIfIndex }
+        ::= { zxAn8021XPaeEapolIfStatsTable 1 }
+    
+    ZxAn8021XPaeEapolIfStatsEntry ::= SEQUENCE {
+        zxAn8021XEapolIfRxFrms                Counter32,
+        zxAn8021XEapolIfTxFrms                Counter32,
+        zxAn8021XEapolIfRxStartFrms           Counter32,
+        zxAn8021XEapolIfRxLogoffFrms          Counter32,
+        zxAn8021XEapolIfRxRspIdFrms           Counter32,
+        zxAn8021XEapolIfRxRspFrms             Counter32,
+        zxAn8021XEapolIfRxReqIdFrms           Counter32,
+        zxAn8021XEapolIfRxReqFrms             Counter32,
+        zxAn8021XEapolIfRxInvalidFrms         Counter32,
+        zxAn8021XEapolIfRxLengthErrFrms       Counter32,
+        zxAn8021XEapolIfRxLastFrmVersion      Unsigned32,
+        zxAn8021XEapolIfRxLastFrmSrcMac       MacAddress,
+        zxAn8021XEapolIfAuthSuccesses         Counter32,
+        zxAn8021XEapolIfAuthFailures          Counter32,
+        zxAn8021XEapolIfReset                 INTEGER
+    }
+
+    zxAn8021XEapolIfRxFrms OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of EAPOL frames of any type that have been received by 
+             this PAE."
+        ::= { zxAn8021XPaeEapolIfStatsEntry 1 }
+        
+    zxAn8021XEapolIfTxFrms OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of EAPOL frames of any type that have been transmitted 
+             by this PAE."
+        ::= { zxAn8021XPaeEapolIfStatsEntry 2 }
+        
+    zxAn8021XEapolIfRxStartFrms OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of EAPOL-Start frames that have been received by this
+             PAE."
+        ::= { zxAn8021XPaeEapolIfStatsEntry 3 }
+        
+    zxAn8021XEapolIfRxLogoffFrms OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of EAPOL-Logoff frames that have been received by this 
+             PAE."
+        ::= { zxAn8021XPaeEapolIfStatsEntry 4 }
+         
+    zxAn8021XEapolIfRxRspIdFrms OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of EAPOL-Response/Identity frames that have been 
+             received by this PAE."
+        ::= { zxAn8021XPaeEapolIfStatsEntry 5 }
+        
+    zxAn8021XEapolIfRxRspFrms OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of valid EAPOL-Response frames (except Response/Identity
+             frames) that have been received by this PAE."
+        ::= { zxAn8021XPaeEapolIfStatsEntry 6 }
+           
+    zxAn8021XEapolIfRxReqIdFrms OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of EAPOL-Request/Identity frames that have been received
+             by this PAE."
+        ::= { zxAn8021XPaeEapolIfStatsEntry 7 }
+         
+    zxAn8021XEapolIfRxReqFrms OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of valid EAPOL-Request frames (except Request/Identity 
+             frames) that have been received by this PAE."
+        ::= { zxAn8021XPaeEapolIfStatsEntry 8 }
+        
+    zxAn8021XEapolIfRxInvalidFrms OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of invalid EAPOL frames of any type that have been 
+             received by this PAE."
+        ::= { zxAn8021XPaeEapolIfStatsEntry 9 }
+         
+    zxAn8021XEapolIfRxLengthErrFrms OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of EAPOL frames that the packet body length does not 
+             match a packet body that is contained within the octets of the 
+             received EAPOL MPDU in this PAE."
+        ::= { zxAn8021XPaeEapolIfStatsEntry 10 }
+       
+    zxAn8021XEapolIfRxLastFrmVersion  OBJECT-TYPE
+        SYNTAX      Unsigned32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The version of last received EAPOL frame by this PAE."
+        ::= { zxAn8021XPaeEapolIfStatsEntry 11 }
+              
+    zxAn8021XEapolIfRxLastFrmSrcMac  OBJECT-TYPE
+        SYNTAX      MacAddress
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The source MAC address of last received EAPOL frame by this PAE."
+        ::= { zxAn8021XPaeEapolIfStatsEntry 12 }
+       
+    zxAn8021XEapolIfAuthSuccesses OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of successful authentications."
+        ::= { zxAn8021XPaeEapolIfStatsEntry 13 }
+        
+    zxAn8021XEapolIfAuthFailures  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of failed authentications."
+        ::= { zxAn8021XPaeEapolIfStatsEntry 14 }
+        
+    zxAn8021XEapolIfReset  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            reset(1)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Reset interface statistics counter manually when it is set to '1'."
+        ::= { zxAn8021XPaeEapolIfStatsEntry 99 }
+        
+------------------------------------------------------------------------------
+-- 3. 802.1X PAE Notifications
+------------------------------------------------------------------------------
+
+    zxAn8021XPaeRetriesAboveThresh      NOTIFICATION-TYPE
+        OBJECTS { 
+                  zxAn8021XPaeSuppRetries,
+                  zxAn8021XPaeSuppMaxRetries
+        }
+        STATUS  current
+        DESCRIPTION
+            "The trap will be sent when zxAn8021XPaeSuppRetries is above 
+             zxAn8021XPaeSuppMaxRetries."
+        ::= { zxAn8021XPaeIfTrapObjects 1 }
+END

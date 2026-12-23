@@ -1,0 +1,2107 @@
+ZTE-AN-ADSL-LINE-MIB DEFINITIONS ::= BEGIN
+    
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE,
+        TimeTicks, Counter32, Gauge32, NOTIFICATION-TYPE ,Integer32    
+                                        FROM SNMPv2-SMI
+        SnmpAdminString                 FROM SNMP-FRAMEWORK-MIB
+        ifIndex                         FROM IF-MIB
+        adslLineConfProfileName, adslLineAlarmConfProfileName,
+        adslAtucChanIntervalNumber, adslAturChanIntervalNumber
+                                        FROM ADSL-LINE-MIB
+        RowStatus, TruthValue           FROM SNMPv2-TC
+        zxAnDsl                         FROM ZTE-AN-SMI;
+
+    zxAnAdslMib MODULE-IDENTITY
+        LAST-UPDATED    "201304241500Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO
+            "Mao Jingjing ZTE Corporation
+             Mail: mao.jingjing1@zte.com.cn
+             Tel : +86-21-68897423"
+        DESCRIPTION
+            "This MIB defines managed objects of ZTE ADSL management.
+            
+              Naming Conventions:
+              Atuc: (ATUC) modem at near (Central) end of line.
+              Atur: (ATUR) modem at Remote end of line."
+        REVISION        "201304241500Z"
+        DESCRIPTION
+            "Initial version of this MIB module."
+        ::= { zxAnDsl 1 }
+
+--    zxAnAdslGlobalObjects   OBJECT IDENTIFIER ::= { zxAnAdslMib 1 }
+    zxAnAdslObjects         OBJECT IDENTIFIER ::= { zxAnAdslMib 2 }
+    zxAnAdslNotifications   OBJECT IDENTIFIER ::= { zxAnAdslMib 3 }
+
+--------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 1.ADSL Global Objects
+-- 2.ADSL Objcets
+-- 2.1 ADSL Line Objects
+-- 2.1.1 ADSL Line Table
+-- 2.2 ADSL Profile Objects
+-- 2.2.1 ADSL Line Profile Table
+-- 2.2.2 ADSL Alarm Profile Table
+-- 2.3 ADSL Performance Objects
+-- 2.3.1 ADSL ATUC Channel Table
+-- 2.3.2 ADSL ATUR Channel Table
+-- 2.3.3 ADSL ATUC Performance Data Table
+-- 2.3.4 ADSL ATUR Performance Data Table
+-- 2.3.5 ADSL ATUC Channel Performance Data Table
+-- 2.3.6 ADSL ATUR Channel Performance Data Table
+-- 2.3.7 ADSL ATUC Channel Interval Performance Data Table
+-- 2.3.8 ADSL ATUR Channel Interval Performance Data Table
+-- 2.3.9 ADSL ATUC Channel History 1 Day Performance Data Table
+-- 2.3.10 ADSL ATUR Channel History 1 Day Performance Data Table
+-- 2.3.11 ADSL ATUC Interval Performance Data Table
+-- 3.ADSL Notification Objects
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 1.ADSL Global Objects
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 2.ADSL Objcets
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 2.1 ADSL Line Objects
+--------------------------------------------------------------------------------
+
+    zxAnAdslLineObjects   OBJECT IDENTIFIER ::= { zxAnAdslObjects 1 }
+
+--------------------------------------------------------------------------------
+-- 2.1.1 ADSL Line Table
+--------------------------------------------------------------------------------
+    
+    zxAnAdslLineTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnAdslLineEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "ADSL line information table."
+        ::= {zxAnAdslLineObjects 2}
+
+    zxAnAdslLineEntry  OBJECT-TYPE
+        SYNTAX      ZxAnAdslLineEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnAdslLineTable entry."
+        INDEX  { ifIndex }
+        ::= {zxAnAdslLineTable 1}
+
+    ZxAnAdslLineEntry ::= SEQUENCE {
+        zxAnAdslLineTxNetDataRate           Gauge32,
+        zxAnAdslLineRxNetDataRate           Gauge32,
+        zxAnAdslLineAtucActInp              Integer32,
+        zxAnAdslLineAturActInp              Integer32,
+        zxAnAdslLineExtConfPrf              SnmpAdminString,
+        zxAnAdslLineCmndLdsf                INTEGER,
+        zxAnAdslLineCmndLdsfFailReason      INTEGER,
+        zxAnAdslLineAtucActPsd              Integer32,
+        zxAnAdslLineAturActPsd              Integer32,
+        zxAnAdslLineAturG994VendorId        OCTET STRING,
+        zxAnAdslLineAtucLPath               Integer32,
+        zxAnAdslLineAturLPath               Integer32,
+        zxAnAdslLineAtucActRaMode           INTEGER,
+        zxAnAdslLineAturActRaMode           INTEGER
+    }
+
+    zxAnAdslLineTxNetDataRate  OBJECT-TYPE
+        SYNTAX      Gauge32
+        UNITS       "kbps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Transmitted net data rate on this line."
+        ::= { zxAnAdslLineEntry 1 }
+
+    zxAnAdslLineRxNetDataRate  OBJECT-TYPE
+        SYNTAX      Gauge32
+        UNITS       "kbps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Recieved net data rate on this line."
+        ::= { zxAnAdslLineEntry 2 }
+
+    zxAnAdslLineAtucActInp  OBJECT-TYPE
+        SYNTAX      Integer32(0..255)
+        UNITS       "0.1 symbols"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Actual impulse noise protection.
+             This parameter reports the actual impulse noise protection (INP) on
+             the channel in the L0 state. In the L1 or L2 state, the parameter 
+             contains the INP in the previous L0 state."
+        ::= { zxAnAdslLineEntry 3 }
+
+    zxAnAdslLineAturActInp  OBJECT-TYPE
+        SYNTAX      Integer32(0..255)
+        UNITS       "0.1 symbols"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Actual impulse noise protection.
+             This parameter reports the actual impulse noise protection (INP) on
+             the channel in the L0 state. In the L1 or L2 state, the parameter 
+             contains the INP in the previous L0 state."
+        ::= { zxAnAdslLineEntry 4 }
+
+    zxAnAdslLineExtConfPrf OBJECT-TYPE
+        SYNTAX      SnmpAdminString(SIZE(1..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Extend configuration profile (zxAnXdsl2ExtConfPrfTable)."
+        ::= { zxAnAdslLineEntry 5 }
+
+    zxAnAdslLineCmndLdsf  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            inhibit(1),
+            force(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Loop diagnostics mode forced (LDSF). Defines whether the line 
+             should be forced into the loop diagnostics mode by the near-end 
+             xTU on this line or only be responsive to loop diagnostics 
+             initiated by the far-end xTU.
+             
+             This object MUST be maintained in a persistent manner.
+             However, in case the operator forces loop diagnostics mode then the
+             access node should reset the object (inhibit) when loop diagnostics
+             mode procedures are completed.
+             
+             inhibit (1) - Inhibit Loop Diagnostic mode.
+             force   (2) - Force/Initiate Loop Diagnostic mode."
+        REFERENCE
+            "ITU-T G.997.1, paragraph #7.3.1.1.8"
+        DEFVAL  { inhibit }
+        ::= { zxAnAdslLineEntry 6 }
+
+    zxAnAdslLineCmndLdsfFailReason  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            none(1),
+            success(2),
+            inProgress(3),
+            unsupported(4),
+            cannotRun(5),
+            aborted(6),
+            failed(7),
+            illegalMode(8),
+            adminUp(9),
+            tableFull(10),
+            noResources(11)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Possible failure reasons associated with performing Dual Ended Loop
+             Test (DELT) on a DSL line. 
+             Possible values are:
+             none(1)        - The default value in case LDSF was never requested
+                              for the associated line.
+             success(2)     - The recent command completed successfully.
+             inProgress(3)  - The loop diagnostics process is in progress.
+             unsupported(4) - The NE or the line card doesn't support LDSF.
+             cannotRun(5)   - The NE cannot initiate the command, due to a non 
+                              specific reason.
+             aborted(6)     - The loop diagnostics process aborted.
+             failed(7)      - The loop diagnostics process failed.
+             illegalMode(8) - The NE cannot initiate the command, due to the 
+                              specific mode of the relevant line.
+             adminUp(9)     - The NE cannot initiate the command, as the 
+                              relevant line is administratively 'Up'.
+             tableFull(10)  - The NE cannot initiate the command, due to 
+                              reaching the maximum number of rows in the results
+                              table.
+             noResources(11)- The NE cannot initiate the command, due to lack of
+                              internal memory resources."
+        ::= { zxAnAdslLineEntry 7 }  
+
+    zxAnAdslLineAtucActPsd  OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.1 dBm/Hz"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "ATU-C Actual Power Spectral Density (PSD).  
+             This parameter is the average downstream transmit PSD over the used
+             subcarriers (subcarriers to which downstream user data are
+             allocated) delivered by the xTU-C at the U-C reference point, at
+             the instant of measurement.
+             The PSD level ranges from -90 dBm/Hz to 0 dBm/Hz, with 0.1 dB
+             steps."
+        REFERENCE   "ITU-T G.997.1, paragraph #7.5.1.21 (ACTPSDds)"
+        ::= { zxAnAdslLineEntry 8 }
+
+    zxAnAdslLineAturActPsd  OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.1 dBm/Hz"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "ATU-R Actual Power Spectral Density (PSD). 
+             This parameter is the average upstream transmit PSD over the used
+             subcarriers (subcarriers to which upstream user data are allocated)
+             delivered by the xTU-R at the U-R reference point, at the instant
+             of measurement.
+             The PSD level ranges from -90 dBm/Hz to 0 dBm/Hz, with 0.1 dB
+             steps."
+        REFERENCE   "ITU-T G.997.1, paragraph #7.5.1.22 (ACTPSDus)"
+        ::= { zxAnAdslLineEntry 9 }
+
+    zxAnAdslLineAturG994VendorId  OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(8))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The ADSL Transceiver Unit (ATU) G.994.1 Vendor ID as inserted in
+             the G.994.1 CL/CLR message.
+             It consists of 16 binary octets, including a country code followed
+             by a (regionally allocated) provider code, as defined in
+             Recommendation T.35."
+        REFERENCE   "ITU-T G.997.1, paragraph #7.4.2"
+        ::= { zxAnAdslLineEntry 10 }
+
+    zxAnAdslLineAtucLPath  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "ATU-C actual latency path.
+             This parameter reports the index of the actual latency path in
+             which the bearer is transported.
+             The valid values are 0, 1, 2 and 3.
+             For G.992.1, the FAST path shall be mapped to the latency
+             index 0, and the INTERLEAVED path shall be mapped to the latency
+             index 1."
+        REFERENCE   "ITU-T G.997.1 amendment 1, paragraph #7.5.2.7 (LPATH)"
+        ::= { zxAnAdslLineEntry 11 }
+
+    zxAnAdslLineAturLPath  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "ATU-R actual latency path.
+             This parameter reports the index of the actual latency path in
+             which the bearer is transported.
+             The valid values are 0, 1, 2 and 3.
+             For G.992.1, the FAST path shall be mapped to the latency
+             index 0, and the INTERLEAVED path shall be mapped to the latency
+             index 1."
+        REFERENCE   "ITU-T G.997.1 amendment 1, paragraph #7.5.2.7 (LPATH)"
+        ::= { zxAnAdslLineEntry 12 }
+
+    zxAnAdslLineAtucActRaMode  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            manual(1),
+            atInit(2),
+            dynamic(3),
+            dynamicWithSos(4)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "This parameter indicates the actual active RA-MODE in the
+             downstream direction.
+             If ACT-RA-MODEds equals 1, the link is operating in RA-MODE 1
+             (MANUAL).
+             If ACT-RA-MODEds equals 2, the link is operating in RA-MODE 2
+             (AT_INIT).
+             If ACT-RA-MODEds equals 3, the link is operating in RA-MODE 3
+             (DYNAMIC).
+             NOTE 1 - In [ITU-T G.992.3] ACT-RA-MODEds=3 corresponds to SRA
+             supported. In [ITU-T G.993.2] ACT-RA-MODEds=3 corresponds to
+             SRA supported by both XTUs in the downstream direction, but SOS
+             not supported by both XTUs in the downstream direction. If
+             ACT-RA-MODEds equals 4, the link is operating in RA-MODE 4
+             (DYNAMIC with SOS).
+             NOTE 2 - In [ITU-T G.992.3] ACT-RA-MODEds=4 is not defined.
+             In [ITU-T G.993.2] ACT-RA-MODEds=4 corresponds to SOS and SRA
+             supported by both XTUs in the downstream direction."
+        REFERENCE
+            "ITU-T G.997.1, paragraph #7.5.1.33.1 (ACT-RA-MODEds)"
+        ::= { zxAnAdslLineEntry 13 }
+
+    zxAnAdslLineAturActRaMode  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            manual(1),
+            atInit(2),
+            dynamic(3),
+            dynamicWithSos(4)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "This parameter indicates the actual active RA-MODE in the upstream
+             direction.
+             If ACT-RA-MODEus equals 1, the link is operating in RA-MODE 1
+             (MANUAL).
+             If ACT-RA-MODEus equals 2, the link is operating in RA-MODE 2
+             (AT_INIT).
+              If ACT-RA-MODEus equals 3, the link is operating in RA-MODE 3
+             (DYNAMIC).
+             NOTE 1 - In [ITU-T G.992.3] ACT-RA-MODEus=3 corresponds to SRA
+             supported. In [ITU-T G.993.2] ACT-RA-MODEus=3 corresponds to SRA
+             supported by both XTUs in the upstream direction, but SOS not
+             supported by both XTUs in the upstream direction. If ACT-RA-MODEus
+             equals 4, the link is operating in RA-MODE 4 (DYNAMIC with SOS).
+             NOTE 2 - In [ITU-T G.992.3] ACT-RA-MODEus=4 is not defined.
+             In [ITU-T G.993.2] ACT-RA-MODEus=4 corresponds to SOS and SRA
+             supported by both XTUs in the upstream direction."
+        REFERENCE
+            "ITU-T G.997.1, paragraph #7.5.1.33.2 (ACT-RA-MODEus)"
+        ::= { zxAnAdslLineEntry 14 }
+
+--------------------------------------------------------------------------------
+-- 2.2 ADSL Profile Objects
+--------------------------------------------------------------------------------
+
+    zxAnAdslProfileObjects   OBJECT IDENTIFIER ::= { zxAnAdslObjects 2 }
+    
+--------------------------------------------------------------------------------
+-- 2.2.1 ADSL Line Profile Table
+--------------------------------------------------------------------------------
+
+    zxAnAdslLineConfProfileTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnAdslLineConfProfileEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "ADSL line configuration profile table."
+        ::= { zxAnAdslProfileObjects 2 }
+
+    zxAnAdslLineConfProfileEntry  OBJECT-TYPE
+        SYNTAX      ZxAnAdslLineConfProfileEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnAdslLineConfProfileTable entry."
+        INDEX  { adslLineConfProfileName }
+        ::= {zxAnAdslLineConfProfileTable 1}
+
+    ZxAnAdslLineConfProfileEntry ::= SEQUENCE {
+        zxAnAdslLineConfTxStartBin           Integer32,
+        zxAnAdslLineConfTxEndBin             Integer32,
+        zxAnAdslLineConfRxStartBin           Integer32,
+        zxAnAdslLineConfRxEndBin             Integer32,
+        zxAnAdslLineConfUseCustomBins        INTEGER,
+        zxAnAdslLineConfPMMode               BITS,
+        zxAnAdslLineConfPML2Rate             Integer32,
+        zxAnAdslLineConfMinProtectionDs      INTEGER,
+        zxAnAdslLineConfMinProtectionUs      INTEGER,
+        zxAnAdslLineConfDMTConfTrellis       INTEGER,
+        zxAnAdslLineConfMaxBitsPerBin        Integer32,
+        zxAnAdslLineConfBitSwapDs            INTEGER,
+        zxAnAdslLineConfBitSwapUs            INTEGER,
+        zxAnAdslLineConfReAdsl2Enable        INTEGER,
+        zxAnAdslLineConfPmL0Time             Integer32,
+        zxAnAdslLineConfPmL2Time             Integer32,
+        zxAnAdslLineConfPmL2Atpr             Integer32,
+        zxAnAdslLineConfPsdMaskSelectUs      INTEGER
+        }
+
+    zxAnAdslLineConfTxStartBin  OBJECT-TYPE
+        SYNTAX      Integer32(0..64)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Specifies lowest bin number allowed for transmitted signal.
+             Different line coding type has different default value.
+             0x20: default for Annex A only.
+             0x20: default for ADSL2/ADSL2plus.
+             0x06: default for Annex A, G.Span and/or G.Span+ are also defined.
+             0x40: default for Annex B.
+             0x06: default for Annex C/C.x.
+             0x06: default for G.Span.
+             0x06: default for G.Span+."
+        DEFVAL  { 32 }
+        ::= { zxAnAdslLineConfProfileEntry 1 }
+    
+    zxAnAdslLineConfTxEndBin  OBJECT-TYPE
+        SYNTAX      Integer32(0..512) 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Specifies highest bin number allowed for transmitted signal.
+             0x3f: default for all Annexes and ADSL2/ADSL2+."
+        DEFVAL { 63 } 
+        ::= { zxAnAdslLineConfProfileEntry 2 }
+
+    zxAnAdslLineConfRxStartBin  OBJECT-TYPE
+        SYNTAX      Integer32(0..64) 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Specifies lowest bin number allowed for received signal.
+             Different line coding type has different default value.
+             0x06: default for Annex A.
+             0x01: default for Annex B.
+             0x06: default for Annex C/C.x.
+             0x06: default for G.Span/ADSL+.
+             0x06: default for G.Span+.
+             0x06: default for ADSL2/ADLS2+."
+        DEFVAL  { 6 }
+        ::= { zxAnAdslLineConfProfileEntry 3 }
+
+    zxAnAdslLineConfRxEndBin  OBJECT-TYPE
+        SYNTAX      Integer32(0..512) 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Specifies highest bin number allowed for received signal.
+             0x3f: default for all Annexes and ADSL2/ADLS2+."
+        DEFVAL { 63 } 
+        ::= { zxAnAdslLineConfProfileEntry 4 }
+
+    zxAnAdslLineConfUseCustomBins  OBJECT-TYPE
+        SYNTAX      INTEGER 
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable custom bin selection for upstream/downstream. 
+             This parameter is used in conjunction with the 
+             adslAtucDMTConfFreqBins and adslAturDMTConfFreqBins
+             [ADSL-DMT-LINE-MIB]."
+        DEFVAL { disabled } 
+        ::= { zxAnAdslLineConfProfileEntry 5 }
+
+    zxAnAdslLineConfPMMode  OBJECT-TYPE
+        SYNTAX      BITS 
+        {
+            idle(0),
+            lowPower(1)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This configuration parameter defines the line states the ATU-C
+             may autonomously transition to on this line. 
+             
+             It is coded in a bit map representation (0 means not allowed, 1 
+             means allowed) with following definition:
+             Bit 0   L3 state (Idle state)
+             Bit 1   L1/L2 state (Low power state)."
+        REFERENCE 
+            "Section 7.3.1.1.4 ITU G.997.1(05/2003) "
+        DEFVAL  { { } }
+        ::= { zxAnAdslLineConfProfileEntry 6 }
+
+    zxAnAdslLineConfPML2Rate  OBJECT-TYPE
+        SYNTAX      Integer32(256..1024)
+        UNITS       "kbps"            
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "PM configuration parameter, related to the L2 low power state.
+             This parameter specifies the minimum net data rate during the
+             low power state (L2)."
+        REFERENCE 
+            "Section 7.3.2.1.5 ITU G.997.1(05/2003) "
+        DEFVAL  { 512 }
+        ::= { zxAnAdslLineConfProfileEntry 7 }
+
+    zxAnAdsl2ConfMinProtectionDs  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            autoAdaption(1),
+            noProtection(2),
+            halfSymbol(3),
+            singleSymbol(4),
+            twoSymbols(5),
+            fourSymbols(6),
+            eightSymbols(7),
+            sixteenSymbols(8) 
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Minimum impulse noise protection on Downstream direction.               
+             The minimum impulse noise protection for the bearer channel, 
+             expressed in symbols.  
+             
+             The parameter can take the following values: 
+             noProtection (i.e., INP not required), halfSymbol(i.e., INP length 
+             is 1/2 symbol) and 1-16 symbols in steps of 1 symbol."
+        REFERENCE
+            "ITU-T G.997.1, paragraph 7.3.2.3"
+        DEFVAL  { halfSymbol }
+        ::= { zxAnAdslLineConfProfileEntry 8 }
+
+    zxAnAdslLineConfMinProtectionUs  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            autoAdaption(1),
+            noProtection(2),
+            halfSymbol(3),
+            singleSymbol(4),
+            twoSymbols(5),
+            fourSymbols(6),
+            eightSymbols(7),
+            sixteenSymbols(8) 
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Minimum Impulse Noise Protection on Upstream direction.  
+             The minimum impulse noise protection for the bearer channel, 
+             expressed in symbols."
+        REFERENCE    
+            "ITU-T G.997.1, paragraph 7.3.2.3"
+        DEFVAL  { halfSymbol }
+        ::= { zxAnAdslLineConfProfileEntry 9 }
+
+    zxAnAdslLineConfDMTConfTrellis  OBJECT-TYPE
+        SYNTAX      INTEGER 
+        {
+            enabled(1),   
+            disabled(2)    
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable trellis coding. 
+             Trellis coding should always be enabled for its clear performance 
+             advantage.
+            
+             Trellis coding is mandatory for ADSL/ADSL2plus. 
+             The value enable(1) is default for all Annexes and ADSL2/ADSL2+."
+        DEFVAL { enabled }
+        ::= { zxAnAdslLineConfProfileEntry 10 }
+   
+    zxAnAdslLineConfMaxBitsPerBin  OBJECT-TYPE
+        SYNTAX      Integer32(0..15)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Specifies maximum received number of bits per bin."
+        DEFVAL  { 15 }
+        ::= { zxAnAdslLineConfProfileEntry 11 }    
+   
+    zxAnAdslLineConfBitSwapDs  OBJECT-TYPE
+        SYNTAX      INTEGER 
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable downstream bit swapping.
+             Different line coding type has different default value.
+             enabled(1): default for Annex A.
+             disabled(2): default for ADSL2/ADLS2+, Annex B, Annex C/C.x, 
+                          G.Span/ADSL+ and G.Span+."
+        DEFVAL  { disabled }
+        ::= { zxAnAdslLineConfProfileEntry 12 }
+   
+    zxAnAdslLineConfBitSwapUs  OBJECT-TYPE
+        SYNTAX      INTEGER 
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable upstream bit swapping.
+             Different line coding type has different default value.
+             enabled(1): default for Annex A.
+             disabled(2): default for ADSL2/ADLS2+, Annex B, Annex C/C.x, 
+                          G.Span/ADSL+ and G.Span+."
+        DEFVAL  { disabled }
+        ::= { zxAnAdslLineConfProfileEntry 13 }
+
+    zxAnAdslLineConfReAdsl2Enable  OBJECT-TYPE
+        SYNTAX      INTEGER 
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable downstream RE-ADSL2 operation should be forced by 
+             the ATU-C."
+        REFERENCE 
+            "Section 6.10.1 on page 66,Annex L ITU G.992.3"
+        DEFVAL  { disabled }
+        ::= { zxAnAdslLineConfProfileEntry 14 }
+
+    zxAnAdslLineConfPmL0Time  OBJECT-TYPE
+        SYNTAX      Integer32(0..255)
+        UNITS       "Seconds"            
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "PM configuration parameter, related to the L2 low power state.
+             This parameter represents the minimum time between an exit from 
+             the L2 state and the next entry into the L2 state."
+        REFERENCE 
+            "Section 7.3.1.1.5 ITU G.997.1(05/2003) "
+        DEFVAL  { 240 }
+        ::= { zxAnAdslLineConfProfileEntry 15 }
+   
+    zxAnAdslLineConfPmL2Time  OBJECT-TYPE
+        SYNTAX      Integer32(0..255)
+        UNITS       "Seconds"            
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "PM configuration parameter,related to the L2 low power state.
+             This parameter represents the minimum time between an entry into
+             the L2 state and the first Power Trim in the L2 state and between 
+             two consecutive Power Trims in the L2 State."
+        REFERENCE 
+            "Section 7.3.1.1.6 ITU G.997.1(05/2003)"
+        DEFVAL  { 120 }
+        ::= { zxAnAdslLineConfProfileEntry 16 }
+            
+    zxAnAdslLineConfPmL2Atpr  OBJECT-TYPE
+        SYNTAX      Integer32(0..31)
+        UNITS       "dB"            
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "PM configuration parameter,related to the L2 low power state.
+             This parameter represents the Maximum Aggregate Transmit Power 
+             Reduction (in dB) that can be performed through a single Power
+             Trim in the L2 state. It ranges from 0 dB to 31 dB."
+        REFERENCE 
+            "Section 7.3.1.1.3 ITU G.997.1(05/2003) "
+        DEFVAL  { 3 }
+        ::= { zxAnAdslLineConfProfileEntry 17 }
+
+    zxAnAdslLineConfPsdMaskSelectUs OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            adlu32Eu32(1),
+            adlu36Eu36(2),
+            adlu40Eu40(3),
+            adlu44Eu44(4),
+            adlu48Eu48(5),
+            adlu52Eu52(6),
+            adlu56Eu56(7),
+            adlu60Eu60(8),
+            adlu64Eu64(9)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The selected upstream PSD mask.  This parameter is used only
+             for annexes J and M of G.992.3 and G.992.5, and the same
+             selection is used for all relevant enabled bits in
+             adslLineTransAtucConfig of ADSL-LINE-EXT-MIB.
+
+             adlu32Eu32 (1) - ADLU-32 / EU-32
+             adlu36Eu36 (2) - ADLU-36 / EU-36
+             adlu40Eu40 (3) - ADLU-40 / EU-40
+             adlu44Eu44 (4) - ADLU-44 / EU-44
+             adlu48Eu48 (5) - ADLU-48 / EU-48
+             adlu52Eu52 (6) - ADLU-52 / EU-52
+             adlu56Eu56 (7) - ADLU-56 / EU-56
+             adlu60Eu60 (8) - ADLU-60 / EU-60
+             adlu64Eu64 (9) - ADLU-64 / EU-61"
+        REFERENCE    
+            "ITU-T G.997.1, paragraph #7.3.1.2.11"
+        DEFVAL  { adlu32Eu32 }
+        ::= { zxAnAdslLineConfProfileEntry 18 }
+
+------------------------------------------------------------------------------
+-- 2.2.2 ADSL Alarm Profile Table
+------------------------------------------------------------------------------
+
+    zxAnAdslAlarmConfPrfTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnAdslAlarmConfPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "ADSL line alarm configuration profile table."
+        ::= { zxAnAdslProfileObjects 3 }
+
+    zxAnAdslAlarmConfPrfEntry  OBJECT-TYPE
+        SYNTAX      ZxAnAdslAlarmConfPrfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnAdslAlarmConfPrfTable entry."
+        INDEX  { adslLineAlarmConfProfileName }
+        ::= {zxAnAdslAlarmConfPrfTable 1}
+
+    ZxAnAdslAlarmConfPrfEntry ::= SEQUENCE {
+        zxAnAdslAtucConnRateTolerance      Integer32,
+        zxAnAdslAturConnRateTolerance      Integer32,
+        zxAnAdslAtucThreshConnRate         Integer32,
+        zxAnAdslAturThreshConnRate         Integer32,
+        zxAnAdslMaxAtucConnRateTolerance   Integer32,
+        zxAnAdslMaxAturConnRateTolerance   Integer32,
+        zxAnAdslMaxThreshAtucConnRate      Integer32,
+        zxAnAdslMaxThreshAturConnRate      Integer32,
+        zxAnAdslAturInitFailTrapEnable     BITS,
+        zxAnAdslAtucThreshInpLeftr         Integer32,         
+        zxAnAdslAturThreshInpLeftr         Integer32                   
+        }
+
+    zxAnAdslAtucConnRateTolerance  OBJECT-TYPE
+        SYNTAX      Integer32(0..100)
+        UNITS       "percent"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Tolerance between adslAtucChanConfInterleaveMaxTxRate and 
+             adslAtucChanCurrTxRate. 
+             
+             Calculation:
+
+                             100*(adslAtucChanConfInterleaveMaxTxRate - 
+                                          adslAtucChanCurrTxRate)             
+             Difference = -------------------------------------------------
+                                 adslAtucChanConfInterleaveMaxTxRate
+
+             If 'Difference' is larger than zxAnAdslAtucConnRateTolerance, 
+             zxAnAdslAtucLowConnRateAlm will be sent.                 
+             
+             Value '0' will disable the trap."                  
+        DEFVAL  { 0 }
+        ::= { zxAnAdslAlarmConfPrfEntry 1 }
+
+    zxAnAdslAturConnRateTolerance  OBJECT-TYPE
+        SYNTAX      Integer32(0..100)
+        UNITS       "percent"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Tolerance between adslAturChanConfInterleaveMaxTxRate and 
+             adslAturChanCurrTxRate. 
+
+             Calculation:
+
+                               100*(adslAturChanConfInterleaveMaxTxRate
+                                    - adslAturChanCurrTxRate)
+             Difference = -------------------------------------------------
+                                 adslAturChanConfInterleaveMaxTxRate
+
+             If 'Difference'  is larger than zxAnAdslAturConnRateTolerance, 
+             zxAnAdslAturLowConnRateAlm will be sent.
+
+             Value '0' will disable the trap."
+        DEFVAL  { 0 }
+        ::= { zxAnAdslAlarmConfPrfEntry 2 }
+
+    zxAnAdslAtucThreshConnRate  OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "kbps"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "ATUC connection rate threshold. 
+             If adslAtucChanCurrTxRate is lower than zxAnAdslAtucThreshConnRate,
+             zxAnAdslAtucLowConnRateAlm will be sent.
+             Value '0' will disable the trap."
+        DEFVAL  { 0 }
+        ::= { zxAnAdslAlarmConfPrfEntry 3 }
+
+    zxAnAdslAturThreshConnRate  OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "kbps"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "ATUR connection rate threshold. 
+             If adslAturChanCurrTxRate is lower than zxAnAdslAturThreshConnRate,
+             zxAnAdslAturLowConnRateAlm will be sent.
+             Value '0' will disable the trap."
+        DEFVAL  { 0 }
+        ::= { zxAnAdslAlarmConfPrfEntry 4 }            
+            
+    zxAnAdslMaxAtucConnRateTolerance  OBJECT-TYPE
+        SYNTAX      Integer32(0..100)
+        UNITS       "percent"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Tolerance between adslAtucChanConfInterleaveMaxTxRate and 
+             adslAtucChanCurrTxRate. 
+
+             Calculation:
+
+                              100*(adslAtucChanCurrTxRate 
+                                   - adslAtucChanConfInterleaveMaxTxRate)
+             Difference = ---------------------------------------------------
+                                  adslAtucChanConfInterleaveMaxTxRate
+             
+             If 'Difference' is larger than zxAnMaxAdslAtucConnRateTolerance, 
+             zxAnAdslAtucHighConnRateAlm will be sent.
+                 
+             Value '0' will disable the trap."
+        DEFVAL  { 0 }
+        ::= { zxAnAdslAlarmConfPrfEntry 5 }
+
+    zxAnAdslMaxAturConnRateTolerance  OBJECT-TYPE
+        SYNTAX      Integer32(0..100)
+        UNITS       "percent"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Tolerance between adslAturChanConfInterleaveMaxTxRate and 
+             adslAturChanCurrTxRate. 
+
+             Calculation:
+                              100*(adslAturChanCurrTxRate 
+                                   - adslAturChanConfInterleaveMaxTxRate)
+             Difference = ---------------------------------------------------
+                                  adslAturChanConfInterleaveMaxTxRate
+
+             If 'Difference' is larger than zxAnAdslMaxAturConnRateTolerance, 
+             zxAnAdslAturHighConnRateAlm will be sent.
+
+             Value '0' will disable the trap."
+        DEFVAL  { 0 }
+        ::= { zxAnAdslAlarmConfPrfEntry 6 }
+
+    zxAnAdslMaxThreshAtucConnRate  OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "kbps"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "ATUC maximum connection rate threshold. 
+             If adslAtucChanCurrTxRate is higher than 
+             zxAnAdslMaxThreshAtucConnRate, zxAnAdslAtucHighConnRateAlm will be 
+             sent.   
+             
+             Value '0' will disable the trap."
+        DEFVAL  { 0 }
+        ::= { zxAnAdslAlarmConfPrfEntry 7 }
+
+    zxAnAdslMaxThreshAturConnRate  OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "kbps"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "ATUR maxmimum connection rate threshold.
+             If adslAturChanCurrTxRate is higher than 
+             zxAnAdslMaxThreshAturConnRate, zxAnAdslAturHighConnRateAlm will be 
+             sent.
+             
+             Value '0' will disable the trap."
+        DEFVAL  { 0 }
+        ::= { zxAnAdslAlarmConfPrfEntry 8 } 
+            
+    zxAnAdslAturInitFailTrapEnable OBJECT-TYPE
+        SYNTAX      BITS
+        {
+            unused1(0),
+            lossOfFraming(1),
+            lossOfSignal(2),
+            lossOfPower(3),
+            unused2(4),
+            lossOfSignalQuality(5)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable the InitFailureTrap on the ATUR interface.
+                
+             unused1(0)       - This bit is no use to enable or disable the the 
+                                InitFailureTrap on the atur interface.
+             lossOfFraming(1) - Value 0 means disable the loss of frame trap on 
+                                the atur interface.
+             lossOfSignal(2)  - Value 0 means disable the loss of signal trap on
+                                the atur interface.
+             lossOfPower(3)   - Value 0 means disable the loss of power trap on 
+                                the atur interface.
+             unused2(4)       - This bit is no use to enable or disable the 
+                                InitFailureTrap on the atur interface.
+             lossOfSignalQuality(5) - Value 0 means disable the loss of signal 
+                                      quality trap on the atur interface."
+        DEFVAL  { { } }
+        ::= { zxAnAdslAlarmConfPrfEntry 9 }
+            
+    zxAnAdslAtucThreshInpLeftr OBJECT-TYPE     
+        SYNTAX      Integer32(0..100)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "G.INP configuration parameters of downstream.
+             The fraction of NDR that shall be used as the threshold for 
+             leftr defects.
+             lefter (The low error-free throughput rate) defect is defined as:
+               A leftr defect occuurs when EFTR < EFTR_THRESH * NDR
+               A leftr defect terminates when EFTR >= EFTR_THRESH * NDR
+             When EFTR_THRESH is set to the special value of 0, ETR shall be 
+             used as the threshold in above inequalities:
+               A leftr defect occurs when EFTR < ETR  
+               A leftr defect terminates when EFTR >=ETR.
+             Valid values are from 0 to 100 in increments of 0.01."
+        DEFVAL  { 0 }
+        ::= { zxAnAdslAlarmConfPrfEntry 10 }  
+
+    zxAnAdslAturThreshInpLeftr OBJECT-TYPE
+        SYNTAX      INTEGER(0..100)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters of upstream.
+             The fraction of NDR that shall be used as the threshold for 
+             leftr defects.
+             lefter (The low error-free throughput rate) defect is defined as:
+               A leftr defect occuurs when EFTR < EFTR_THRESH * NDR
+               A leftr defect terminates when EFTR >= EFTR_THRESH * NDR
+             When EFTR_THRESH is set to the special value of 0, ETR shall be 
+             used as the threshold in above inequalities:
+               A leftr defect occurs when EFTR < ETR  
+               A leftr defect terminates when EFTR >=ETR.   
+             Valid values are from 0 to 100 in increments of 0.01."
+        DEFVAL  { 0 }
+        ::= { zxAnAdslAlarmConfPrfEntry 11 } 
+
+--------------------------------------------------------------------------------
+-- 2.3 ADSL Performance Objects
+--------------------------------------------------------------------------------
+
+    zxAnAdslPerfObjects   OBJECT IDENTIFIER ::= { zxAnAdslObjects 3 }
+
+--------------------------------------------------------------------------------
+-- 2.3.1 ADSL ATUC Channel Table
+--------------------------------------------------------------------------------
+
+    zxAnAdslAtucChanTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnAdslAtucChanEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "ATUC channel table."
+        ::= { zxAnAdslPerfObjects 2 }
+
+    zxAnAdslAtucChanEntry  OBJECT-TYPE
+        SYNTAX      ZxAnAdslAtucChanEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnAdslAtucChanTable entry."
+        INDEX  { ifIndex }
+        ::= {zxAnAdslAtucChanTable 1}
+        
+    ZxAnAdslAtucChanEntry ::= SEQUENCE {
+        zxAnAdslAtucChanInpEtr          Integer32,
+        zxAnAdslAtucChanInpEftr         Integer32,           
+        zxAnAdslAtucChanInpMinEftr      Integer32,       
+        zxAnAdslAtucChanInpActDelay     Integer32
+        }
+
+    zxAnAdslAtucChanInpEtr OBJECT-TYPE
+        SYNTAX      Integer32(0..52000)
+        UNITS       "kbps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Downstream expected throughput (ETR)."
+        ::= { zxAnAdslAtucChanEntry 1 }
+
+    zxAnAdslAtucChanInpEftr OBJECT-TYPE
+        SYNTAX      Integer32(0..52000)
+        UNITS       "kbps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Downstream error-free throughput (EFTR).
+             The error-free throughput (EFTR) is defined as the average 
+             bit-rate at the alpha1/beta1 reference point, of bits 
+             originating from DTU's which have been detected to contain
+             no error at the moment of crossing the alpha1/beta1 reference 
+             point."
+        ::= { zxAnAdslAtucChanEntry 2 }
+
+    zxAnAdslAtucChanInpMinEftr OBJECT-TYPE
+        SYNTAX      Integer32(0..52000)
+        UNITS       "kbps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Downstream minimum error-free throughput (EFTR_min).
+             The minimum error-free throughput (EFTR_min) is defined as the 
+             minimum of the EFTR observed since the last reading of the 
+             EFTR_min."
+        ::= { zxAnAdslAtucChanEntry 3 }
+
+    zxAnAdslAtucChanInpActDelay OBJECT-TYPE
+        SYNTAX      Integer32(0..63)
+        UNITS       "ms"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Downstream actual delay.
+             If retransmission is used in a given transmit direction, this 
+             Object is defined as the actual value of the time-independent 
+             component of the delay between the alfa1 and beta1 reference 
+             points. 
+             This can be calculated as the minimum possible instantaneous 
+             delay between the alfa1 and beta1 reference points, based on 
+             the actual settings of the framing parameters."
+        ::= { zxAnAdslAtucChanEntry 4 }
+
+--------------------------------------------------------------------------------
+-- 2.3.2 ADSL ATUR Channel Table
+--------------------------------------------------------------------------------
+
+    zxAnAdslAturChanTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnAdslAturChanEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "ATUR channel table."
+        ::= { zxAnAdslPerfObjects 3 }
+    
+    zxAnAdslAturChanEntry  OBJECT-TYPE
+        SYNTAX      ZxAnAdslAturChanEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnAdslAturChanTable entry."
+        INDEX  { ifIndex }
+        ::= {zxAnAdslAturChanTable 1}
+
+    ZxAnAdslAturChanEntry ::= SEQUENCE {
+        zxAnAdslAturChanInpEtr          Integer32, 
+        zxAnAdslAturChanInpEftr         Integer32,                            
+        zxAnAdslAturChanInpMinEftr      Integer32,        
+        zxAnAdslAturChanInpActDelay     Integer32 
+        }
+
+    zxAnAdslAturChanInpEtr OBJECT-TYPE
+        SYNTAX      Integer32(0..52000)
+        UNITS       "kbps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Upstreamexpected throughput (ETR)."
+        ::= { zxAnAdslAturChanEntry 1 }   
+
+    zxAnAdslAturChanInpEftr OBJECT-TYPE
+        SYNTAX      Integer32(0..52000)
+        UNITS       "kbps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Upstream error-free throughput (EFTR).
+             The error-free throughput (EFTR) is defined as the average 
+             bit-rate at the alpha1/beta1 reference point, of bits 
+             originating from DTU's which have been detected to contain
+             no error at the moment of crossing the alpha1/beta1 reference 
+             point."
+        ::= { zxAnAdslAturChanEntry 2 }                                
+
+    zxAnAdslAturChanInpMinEftr OBJECT-TYPE
+        SYNTAX      Integer32(0..52000)
+        UNITS       "kbps"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Upstream minimum error-free throughput (EFTR_min).
+             The minimum error-free throughput (EFTR_min) is defined as the 
+             minimum of the EFTR observed since the last reading of the 
+             EFTR_min."
+        ::= { zxAnAdslAturChanEntry 3 } 
+
+    zxAnAdslAturChanInpActDelay OBJECT-TYPE
+        SYNTAX      Integer32(0..63)
+        UNITS       "ms"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Upstream actual delay.
+             If retransmission is used in a given transmit direction, this 
+             Object is defined as the actual value of the time-independent 
+             component of the delay between the alfa1 and beta1 reference 
+             points. 
+             This can be calculated as the minimum possible instantaneous 
+             delay between the alfa1 and beta1 reference points, based on 
+             the actual settings of the framing parameters."
+        ::= { zxAnAdslAturChanEntry 4 } 
+
+--------------------------------------------------------------------------------
+-- 2.3.3 ADSL ATUC Performance Data Table
+--------------------------------------------------------------------------------
+
+    zxAnAdslAtucPerfDataTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnAdslAtucPerfDataEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "ATUC performance data table."
+        ::= { zxAnAdslPerfObjects 4 }
+    
+    zxAnAdslAtucPerfDataEntry  OBJECT-TYPE
+        SYNTAX      ZxAnAdslAtucPerfDataEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnAdslAtucPerfDataTable entry."
+        INDEX  { ifIndex }
+        ::= { zxAnAdslAtucPerfDataTable 1 }
+
+    ZxAnAdslAtucPerfDataEntry ::= SEQUENCE {
+        zxAnAdslAtucPerfDataFecs          Counter32,
+        zxAnAdslAtucPerfDataCurr15MFecs   Counter32,
+        zxAnAdslAtucPerfDataCurr1DayFecs  Counter32,
+        zxAnAdslAtucPerfDataPrev1DayFecs  Counter32,
+        zxAnAdslAtucPerfFailedFullInits   Counter32,
+        zxAnAdslAtucC15MFailedFullInits   Counter32,
+        zxAnAdslAtucC1DFailedFullInits    Counter32,
+        zxAnAdslAtucPrev1DFailFullInits   Counter32,
+        zxAnAdslAtucPerfDataReInits       Counter32,
+        zxAnAdslAtucPerfDataC15MReInits   Counter32,
+        zxAnAdslAtucPerfDataC1DReInits    Counter32,
+        zxAnAdslAtucPerfPrev1DReInits     Counter32
+    }
+
+    zxAnAdslAtucPerfDataFecs  OBJECT-TYPE
+        SYNTAX      Counter32
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of seconds during this interval that there was at least one 
+             FEC correction event on this channel."
+        REFERENCE
+            "ITU-T G.997.1, paragraph #7.2.1"
+        ::= { zxAnAdslAtucPerfDataEntry 1 }   
+            
+    zxAnAdslAtucPerfDataCurr15MFecs  OBJECT-TYPE
+        SYNTAX      Counter32
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of seconds during this interval that there was at least one 
+             FEC correction event on this channel in this line within the 
+             current 15 minute time interval."
+        REFERENCE    
+            "ITU-T G.997.1, paragraph #7.2.1"
+        ::= { zxAnAdslAtucPerfDataEntry 2 }   
+            
+    zxAnAdslAtucPerfDataCurr1DayFecs  OBJECT-TYPE
+        SYNTAX      Counter32
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of seconds during this interval that there was at least one 
+             FEC correction event on this channel in this line within the 
+             current 1 day interval."
+        REFERENCE    
+            "ITU-T G.997.1, paragraph #7.2.1"
+        ::= { zxAnAdslAtucPerfDataEntry 3 }   
+
+    zxAnAdslAtucPerfDataPrev1DayFecs  OBJECT-TYPE
+        SYNTAX      Counter32
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of seconds during this interval that there was at least one 
+             FEC correction event on this channel in this line within the most 
+             recent previous 1-day period."
+        REFERENCE
+            "ITU-T G.997.1, paragraph #7.2.1"
+        ::= { zxAnAdslAtucPerfDataEntry 4 }  
+
+    zxAnAdslAtucPerfFailedFullInits  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of failed full initializations.
+             This performance parameter is a count of the total number of failed
+             full initializations during the accumulation period.
+             A failed full initialization is when showtime is not reached at the
+             end of the full initialization procedure."
+        REFERENCE   "ITU-T G.997.1, paragraph #7.2.1.3.2"
+        ::= { zxAnAdslAtucPerfDataEntry 5 }
+   
+    zxAnAdslAtucC15MFailedFullInits  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of failed full initializations in the current 15 minute
+             interval."
+        REFERENCE   "ITU-T G.997.1, paragraph #7.2.1.3.2"
+        ::= { zxAnAdslAtucPerfDataEntry 6 }
+   
+    zxAnAdslAtucC1DFailedFullInits  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of failed full initializations during the current day."
+        REFERENCE   "ITU-T G.997.1, paragraph #7.2.1.3.2"
+        ::= { zxAnAdslAtucPerfDataEntry 7 }
+   
+    zxAnAdslAtucPrev1DFailFullInits  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of failed full initializations in the most recent previous
+             1-day period."
+        REFERENCE   "ITU-T G.997.1, paragraph #7.2.1.3.2"
+        ::= { zxAnAdslAtucPerfDataEntry 8 }
+
+    zxAnAdslAtucPerfDataReInits  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of re-initializations.
+             This performance parameter is a count of the total number of 
+             re-initializations during the accumulation period."
+        ::= { zxAnAdslAtucPerfDataEntry 9 }
+   
+    zxAnAdslAtucPerfDataC15MReInits  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of re-initializations in the current 15 minute interval."
+        ::= { zxAnAdslAtucPerfDataEntry 10 }
+   
+    zxAnAdslAtucPerfDataC1DReInits  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of re-initializations during the current day."
+        ::= { zxAnAdslAtucPerfDataEntry 11 }
+   
+    zxAnAdslAtucPerfPrev1DReInits  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of re-initializations in the most recent previous 1-day
+             period."
+        ::= { zxAnAdslAtucPerfDataEntry 12 }
+
+--------------------------------------------------------------------------------
+-- 2.3.4 ADSL ATUR Performance Data Table
+--------------------------------------------------------------------------------
+
+    zxAnAdslAturPerfDataTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnAdslAturPerfDataEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "ATUR performance data table."
+        ::= { zxAnAdslPerfObjects 5 }
+    
+    zxAnAdslAturPerfDataEntry  OBJECT-TYPE
+        SYNTAX      ZxAnAdslAturPerfDataEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "the entry for atur performance."
+        INDEX  { ifIndex }
+        ::= { zxAnAdslAturPerfDataTable 1 }
+    
+    ZxAnAdslAturPerfDataEntry ::= SEQUENCE {
+        zxAnAdslAturPerfDataFecs          Counter32,
+        zxAnAdslAturPerfDataCurr15MFecs   Counter32,
+        zxAnAdslAturPerfDataCurr1DayFecs  Counter32,
+        zxAnAdslAturPerfDataPrev1DayFecs  Counter32        
+        }
+    
+    zxAnAdslAturPerfDataFecs  OBJECT-TYPE
+        SYNTAX      Counter32
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of seconds during this interval that there was at least one 
+             FEC correction event on this channel."
+        REFERENCE    
+            "ITU-T G.997.1, paragraph #7.2.1"
+        ::= { zxAnAdslAturPerfDataEntry 1 }   
+
+    zxAnAdslAturPerfDataCurr15MFecs  OBJECT-TYPE
+        SYNTAX      Counter32
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of seconds during this interval that there was at least one 
+             FEC correction event on this channel in this line within the 
+             current 15 minute time interval."
+        REFERENCE
+            "ITU-T G.997.1, paragraph #7.2.1"
+        ::= { zxAnAdslAturPerfDataEntry 2 }
+
+    zxAnAdslAturPerfDataCurr1DayFecs  OBJECT-TYPE
+        SYNTAX      Counter32
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of seconds during this interval that there was at least one 
+             FEC correction event on this channel in this line within the 
+             current 1 day interval."
+        REFERENCE
+            "ITU-T G.997.1, paragraph #7.2.1"
+        ::= { zxAnAdslAturPerfDataEntry 3 }   
+
+    zxAnAdslAturPerfDataPrev1DayFecs  OBJECT-TYPE
+        SYNTAX      Counter32
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of seconds during this interval that there was at least one 
+             FEC correction event on this channel in this line within the most 
+             recent previous 1-day period."
+        REFERENCE
+            "ITU-T G.997.1, paragraph #7.2.1"
+        ::= { zxAnAdslAturPerfDataEntry 4 }
+
+--------------------------------------------------------------------------------        
+-- 2.3.5 ADSL ATUC Channel Performance Data Table
+--------------------------------------------------------------------------------
+
+    zxAnAdslAtucChanPerfDataTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnAdslAtucChanPerfDataEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "ATUC channel performance data table."
+        ::= { zxAnAdslPerfObjects 6 }    
+
+    zxAnAdslAtucChanPerfDataEntry  OBJECT-TYPE
+        SYNTAX      ZxAnAdslAtucChanPerfDataEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnAdslAtucChanPerfDataTable entry."
+        INDEX  { ifIndex }
+        ::= { zxAnAdslAtucChanPerfDataTable 1 }    
+
+    ZxAnAdslAtucChanPerfDataEntry ::= SEQUENCE {
+        zxAnAtucChanPerfCurr15MRtxDtu     Counter32,
+        zxAnAtucChanPerfCurr15MRtxCDtu    Counter32,
+        zxAnAtucChanPerfCurr15MRtxUcDtu   Counter32,                             
+        zxAnAtucChanPerfCurr1DRtxDtu      Counter32,
+        zxAnAtucChanPerfCurr1DRtxCDtu     Counter32,
+        zxAnAtucChanPerfCurr1DRtxUcDtu    Counter32          
+        }
+
+   zxAnAtucChanPerfCurr15MRtxDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             This is a counter that is incremented each time a DTU has been
+             retransmitted by the transmitter in the current 15 minute 
+             interval. Multiple retransmission of the same DTU is counted 
+             as many times as it has been retransmitted."         
+        ::= { zxAnAdslAtucChanPerfDataEntry 1 }
+
+    zxAnAtucChanPerfCurr15MRtxCDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU has been 
+             detected in error and has been successfully corrected by a 
+             retransmission in the current 15 minute interval"
+        ::= { zxAnAdslAtucChanPerfDataEntry 2 }   
+
+    zxAnAtucChanPerfCurr15MRtxUcDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU is detected
+             in error and has not been corrected by a retransmission in the 
+             current 15 minute interval."
+        ::= { zxAnAdslAtucChanPerfDataEntry 3 }   
+
+    zxAnAtucChanPerfCurr1DRtxDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU has been 
+             retransmitted by the transmitter in the current day interval. 
+             Multiple retransmission of the same DTU is counted as many times 
+             as it has been retransmitted."
+        ::= { zxAnAdslAtucChanPerfDataEntry 4 }
+
+    zxAnAtucChanPerfCurr1DRtxCDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU has been 
+             detected in error and has been successfully corrected by a 
+             retransmission in the current day interval"
+        ::= { zxAnAdslAtucChanPerfDataEntry 5 }   
+
+    zxAnAtucChanPerfCurr1DRtxUcDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU is detected
+             in error and has not been corrected by a retransmission."
+        ::= { zxAnAdslAtucChanPerfDataEntry 6 } 
+
+--------------------------------------------------------------------------------
+-- 2.3.6 ADSL ATUR Channel Performance Data Table
+--------------------------------------------------------------------------------
+
+    zxAnAdslAturChanPerfDataTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnAdslAturChanPerfDataEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "ATUR channel performance data table."
+        ::= { zxAnAdslPerfObjects 7 }    
+    
+    zxAnAdslAturChanPerfDataEntry  OBJECT-TYPE
+        SYNTAX      ZxAnAdslAturChanPerfDataEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnAdslAturChanPerfDataTable entry."
+        INDEX  { ifIndex }
+        ::= { zxAnAdslAturChanPerfDataTable 1 }    
+    
+    ZxAnAdslAturChanPerfDataEntry ::= SEQUENCE {
+        zxAnAturChanPerfCurr15MRtxDtu     Counter32,
+        zxAnAturChanPerfCurr15MRtxCDtu    Counter32,
+        zxAnAturChanPerfCurr15MRtxUcDtu   Counter32,                             
+        zxAnAturChanPerfCurr1DRtxDtu      Counter32,
+        zxAnAturChanPerfCurr1DRtxCDtu     Counter32,
+        zxAnAturChanPerfCurr1DRtxUcDtu    Counter32         
+        }            
+
+    zxAnAturChanPerfCurr15MRtxDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU has been
+             retransmitted by the transmitter in the current 15 minute 
+             interval. Multiple retransmission of the same DTU is counted 
+             as many times as it has been retransmitted."         
+        ::= { zxAnAdslAturChanPerfDataEntry 1 }
+
+    zxAnAturChanPerfCurr15MRtxCDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU has been 
+             detected in error and has been successfully corrected by a 
+             retransmission in the current 15 minute interval"
+        ::= { zxAnAdslAturChanPerfDataEntry 2 }   
+
+    zxAnAturChanPerfCurr15MRtxUcDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU is detected
+             in error and has not been corrected by a retransmission in the 
+             current 15 minute interval."
+        ::= { zxAnAdslAturChanPerfDataEntry 3 }   
+
+    zxAnAturChanPerfCurr1DRtxDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU has been 
+             retransmitted by the transmitter in the current day interval. 
+             Multiple retransmission of the same DTU is counted as many times 
+             as it has been retransmitted."
+        ::= { zxAnAdslAturChanPerfDataEntry 4 }
+
+    zxAnAturChanPerfCurr1DRtxCDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU has been 
+             detected in error and has been successfully corrected by a 
+             retransmission in the current day interval"
+        ::= { zxAnAdslAturChanPerfDataEntry 5 }   
+
+    zxAnAturChanPerfCurr1DRtxUcDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU is detected
+             in error and has not been corrected by a retransmission."
+        ::= { zxAnAdslAturChanPerfDataEntry 6 } 
+
+--------------------------------------------------------------------------------
+-- 2.3.7 ADSL ATUC Channel Interval Performance Data Table
+--------------------------------------------------------------------------------
+
+    zxAnAdslAtucChanIntervalTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnAdslAtucChanIntervalEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "ATUC channel interval performance data table."          
+       ::= { zxAnAdslPerfObjects 8 }
+    
+    zxAnAdslAtucChanIntervalEntry  OBJECT-TYPE
+        SYNTAX      ZxAnAdslAtucChanIntervalEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnAdslAtucChanIntervalTable entry."
+        INDEX
+        {
+            ifIndex,
+            adslAtucChanIntervalNumber
+        }
+        ::= { zxAnAdslAtucChanIntervalTable 1 }
+    
+    ZxAnAdslAtucChanIntervalEntry  ::= SEQUENCE {
+        zxAnAdslAtucChanIntervalRtxDtu     Counter32,
+        zxAnAdslAtucChanIntervalRtxCDtu    Counter32,
+        zxAnAdslAtucChanIntervalRtxUcDtu   Counter32,
+        zxAnAdslAtucChanIntervalFecs       Counter32,
+        zxAnAdslAtucChanIntervalMonTime    Integer32
+    }
+         
+    zxAnAdslAtucChanIntervalRtxDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU has been 
+             retransmitted by the transmitter during this interval. Multiple
+             retransmission of the same DTU is counted as many times as it 
+             has been retransmitted."
+       ::= { zxAnAdslAtucChanIntervalEntry 1 }
+
+    zxAnAdslAtucChanIntervalRtxCDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU has been 
+             detected in error and has been successfully corrected by a 
+             retransmission during this interval."       
+        ::= { zxAnAdslAtucChanIntervalEntry 2 }   
+
+    zxAnAdslAtucChanIntervalRtxUcDtu OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU is detected
+             in error and has not been corrected by a retransmission. during 
+             this interval."
+        ::= { zxAnAdslAtucChanIntervalEntry 3 }
+
+    zxAnAdslAtucChanIntervalFecs OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of seconds during this interval that there was at least one
+             FEC correction event on this channel in this line."
+        REFERENCE   "ITU-T G.997.1, paragraph #7.2.1.2.1"
+        ::= { zxAnAdslAtucChanIntervalEntry 4 }
+
+    zxAnAdslAtucChanIntervalMonTime OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Total seconds monitored in this interval."
+        ::= { zxAnAdslAtucChanIntervalEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.3.8 ADSL ATUR Channel Interval Performance Data Table
+--------------------------------------------------------------------------------
+
+    zxAnAdslAturChanIntervalTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnAdslAturChanIntervalEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "ATUR channel interval performance data table."
+       ::= { zxAnAdslPerfObjects 9 }
+    
+    zxAnAdslAturChanIntervalEntry  OBJECT-TYPE
+        SYNTAX      ZxAnAdslAturChanIntervalEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnAdslAturChanIntervalTable entry."
+        INDEX
+        {
+            ifIndex,
+            adslAturChanIntervalNumber
+        }        
+        ::= { zxAnAdslAturChanIntervalTable 1 }
+    
+    ZxAnAdslAturChanIntervalEntry  ::= SEQUENCE {
+        zxAnAdslAturChanIntervalRtxDtu     Counter32,
+        zxAnAdslAturChanIntervalRtxCDtu    Counter32,
+        zxAnAdslAturChanIntervalRtxUcDtu   Counter32,
+        zxAnAdslAturChanIntervalFecs       Counter32,
+        zxAnAdslAturChanIntervalMonTime    Integer32
+    }
+         
+    zxAnAdslAturChanIntervalRtxDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU has been 
+             retransmitted by the transmitter during this interval. Multiple
+             retransmission of the same DTU is counted as many times as it 
+             has been retransmitted."
+       ::= { zxAnAdslAturChanIntervalEntry 1 }
+
+    zxAnAdslAturChanIntervalRtxCDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU has been 
+             detected in error and has been successfully corrected by a 
+             retransmission during this interval."       
+        ::= { zxAnAdslAturChanIntervalEntry 2 }   
+
+    zxAnAdslAturChanIntervalRtxUcDtu OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU is detected
+             in error and has not been corrected by a retransmission. during 
+             this interval."
+        ::= { zxAnAdslAturChanIntervalEntry 3 }
+
+    zxAnAdslAturChanIntervalFecs OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of seconds during this interval that there was at least one
+             FEC correction event on this channel in this line."
+        REFERENCE   "ITU-T G.997.1, paragraph #7.2.1.2.1"
+        ::= { zxAnAdslAturChanIntervalEntry 4 }
+
+    zxAnAdslAturChanIntervalMonTime  OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Total seconds monitored in this interval."
+        ::= { zxAnAdslAturChanIntervalEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.3.9 ADSL ATUC Channel History 1 Day Performance Data Table
+--------------------------------------------------------------------------------
+
+    zxAnAdslAtucChanHist1DayTable         OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnAdslAtucChanHist1DayEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "ATUC channel history 1 day performance data table."
+        ::= { zxAnAdslPerfObjects 10 }
+
+    zxAnAdslAtucChanHist1DayEntry  OBJECT-TYPE
+        SYNTAX      ZxAnAdslAtucChanHist1DayEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnAdslAtucChanHist1DayTable entry."
+        INDEX  
+        { 
+            ifIndex,
+            zxAnAdslAtucChanHist1DayNumber 
+        }
+        ::= { zxAnAdslAtucChanHist1DayTable 1 }
+
+    ZxAnAdslAtucChanHist1DayEntry  ::= SEQUENCE {
+        zxAnAdslAtucChanHist1DayNumber         INTEGER, 
+        zxAnAdslAtucChanHist1DayRtxDtu         Counter32,
+        zxAnAdslAtucChanHist1DayRtxCDtu        Counter32,
+        zxAnAdslAtucChanHist1DayRtxUcDtu       Counter32,
+        zxAnAdslAtucChanH1DValidInterval       TruthValue
+    }
+
+    zxAnAdslAtucChanHist1DayNumber OBJECT-TYPE
+        SYNTAX      INTEGER(1..30)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The interval number."
+        ::= { zxAnAdslAtucChanHist1DayEntry 1 }
+
+    zxAnAdslAtucChanHist1DayRtxDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU has been 
+             retransmitted by the transmitter during this interval. Multiple 
+             retransmission of the same DTU is counted as many times as it 
+             has been retransmitted."
+        ::= { zxAnAdslAtucChanHist1DayEntry 2 }
+
+    zxAnAdslAtucChanHist1DayRtxCDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU has been 
+             detected in error and has been successfully corrected by a 
+             retransmission during this interval."       
+        ::= { zxAnAdslAtucChanHist1DayEntry 3 }   
+
+    zxAnAdslAtucChanHist1DayRtxUcDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU is detected
+             in error and has not been corrected by a retransmission during 
+             this interval."
+        ::= { zxAnAdslAtucChanHist1DayEntry 4 }
+
+    zxAnAdslAtucChanH1DValidInterval  OBJECT-TYPE
+        SYNTAX      TruthValue
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "This variable indicates if the data for this interval is valid."
+        ::= { zxAnAdslAtucChanHist1DayEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.3.10 ADSL ATUR Channel History 1 Day Performance Data Table
+--------------------------------------------------------------------------------
+
+    zxAnAdslAturChanHist1DayTable         OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnAdslAturChanHist1DayEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "ATUR channel history 1 day performance data table."
+        ::= { zxAnAdslPerfObjects 11 }
+
+    zxAnAdslAturChanHist1DayEntry  OBJECT-TYPE
+        SYNTAX      ZxAnAdslAturChanHist1DayEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnAdslAturChanHist1DayTable entry."
+        INDEX  
+        { 
+            ifIndex,
+            zxAnAdslAturChanHist1DayNumber 
+        }
+        ::= { zxAnAdslAturChanHist1DayTable 1 }
+
+    ZxAnAdslAturChanHist1DayEntry  ::= SEQUENCE {
+        zxAnAdslAturChanHist1DayNumber         INTEGER, 
+        zxAnAdslAturChanHist1DayRtxDtu         Counter32,
+        zxAnAdslAturChanHist1DayRtxCDtu        Counter32,
+        zxAnAdslAturChanHist1DayRtxUcDtu       Counter32,
+        zxAnAdslAturChanH1DValidInterval       TruthValue
+    }
+
+    zxAnAdslAturChanHist1DayNumber OBJECT-TYPE
+        SYNTAX      INTEGER(1..30)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The interval number."
+        ::= { zxAnAdslAturChanHist1DayEntry 1 }
+
+    zxAnAdslAturChanHist1DayRtxDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU has been 
+             retransmitted by the transmitter during this interval. Multiple
+             retransmission of the same DTU is counted as many times as it 
+             has been retransmitted."
+        ::= { zxAnAdslAturChanHist1DayEntry 2 }
+
+    zxAnAdslAturChanHist1DayRtxCDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU has been 
+             detected in error and has been successfully corrected by a 
+             retransmission during this interval."       
+        ::= { zxAnAdslAturChanHist1DayEntry 3 }   
+
+    zxAnAdslAturChanHist1DayRtxUcDtu  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GINP configuration parameters.
+             this is a counter that is incremented each time a DTU is detected
+             in error and has not been corrected by a retransmission during 
+             this interval."
+        ::= { zxAnAdslAturChanHist1DayEntry 4 }
+
+    zxAnAdslAturChanH1DValidInterval  OBJECT-TYPE
+        SYNTAX      TruthValue
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "This variable indicates if the data for this interval is valid."
+        ::= { zxAnAdslAturChanHist1DayEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.3.11 ADSL ATUC Interval Performance Data Table
+--------------------------------------------------------------------------------
+
+    zxAnAdslAtucIntervalTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnAdslAtucIntervalEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "ATUC interval performance data table."          
+        ::= { zxAnAdslPerfObjects 12 }
+    
+    zxAnAdslAtucIntervalEntry  OBJECT-TYPE
+        SYNTAX      ZxAnAdslAtucIntervalEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnAdslAtucIntervalTable entry."
+        INDEX  {
+            ifIndex,
+            zxAnAdslAtucIntervalNumber
+        }
+        ::= { zxAnAdslAtucIntervalTable 1 }
+    
+    ZxAnAdslAtucIntervalEntry  ::= SEQUENCE {
+        zxAnAdslAtucIntervalNumber           Integer32, 
+        zxAnAdslAtucIntvlFailedFullInits     Counter32,
+        zxAnAdslAtucIntvlReInits             Counter32
+    }
+
+    zxAnAdslAtucIntervalNumber OBJECT-TYPE
+        SYNTAX      Integer32(1..96)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The interval number."
+        ::= { zxAnAdslAtucIntervalEntry 1 }
+         
+    zxAnAdslAtucIntvlFailedFullInits  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of failed full initializations on the line during this
+             interval."
+        REFERENCE   "ITU-T G.997.1, paragraph #7.2.1.3.2"
+        ::= { zxAnAdslAtucIntervalEntry 2 }
+
+    zxAnAdslAtucIntvlReInits  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Count of re-initializations on the line during this interval."
+        ::= { zxAnAdslAtucIntervalEntry 3 }
+
+--------------------------------------------------------------------------------
+-- 3.ADSL Notification Objects
+--------------------------------------------------------------------------------
+
+    zxAnAdslAtuxRateOverThresh  NOTIFICATION-TYPE
+        OBJECTS 
+        { 
+            adslAtucChanConfInterleaveMaxTxRate,
+            adslAtucChanCurrTxRate  
+        }
+        STATUS  current
+        DESCRIPTION
+            "This trap will be sent when zxAnAdslAtucConnRateTolerance or 
+             zxAnAdslAtucThreshConnRate reached."
+        ::= { zxAnAdslNotifications 1 }
+
+    zxAnAdslAtuxRateUnderThresh  NOTIFICATION-TYPE
+        OBJECTS 
+        { 
+            adslAtucChanConfInterleaveMaxTxRate,
+            adslAtucChanCurrTxRate  
+        }
+        STATUS  current
+        DESCRIPTION
+            "This trap will be sent when zxAnAdslAtuxRateOverThreshTrap is 
+             cleared."
+        ::= { zxAnAdslNotifications 2 }    
+
+    zxAnAdslAtucHighConnRateAlm  NOTIFICATION-TYPE
+        OBJECTS 
+        {
+            adslAtucChanConfInterleaveMaxTxRate,
+            adslAtucChanCurrTxRate, 
+            zxAnAdslMaxThreshAtucConnRate,
+            zxAnAdslMaxAtucConnRateTolerance
+        }
+        STATUS  current
+        DESCRIPTION
+            "This trap will be sent when zxAnAdslMaxAtucConnRateTolerance or 
+             zxAnAdslMaxThreshAtucConnRate reached."
+        ::= { zxAnAdslNotifications 3 }
+
+    zxAnAdslAtucHighConnRateClr  NOTIFICATION-TYPE
+        OBJECTS 
+        { 
+            adslAtucChanConfInterleaveMaxTxRate,
+            adslAtucChanCurrTxRate, 
+            zxAnAdslMaxThreshAtucConnRate,
+            zxAnAdslMaxAtucConnRateTolerance
+        }
+        STATUS  current
+        DESCRIPTION
+            "This trap will be sent when zxAnAdslAtucHighConnRateTrap is 
+             cleared."
+        ::= { zxAnAdslNotifications 4 }    
+
+    zxAnAdslAtucLowConnRateAlm  NOTIFICATION-TYPE
+        OBJECTS 
+        { 
+            adslAtucChanConfInterleaveMaxTxRate,
+            adslAtucChanCurrTxRate, 
+            zxAnAdslAtucThreshConnRate,
+            zxAnAdslAtucConnRateTolerance
+        }
+        STATUS  current
+        DESCRIPTION
+            "This trap will be sent when zxAnAdslAtucConnRateTolerance or 
+             zxAnAdslAtucThreshConnRate reached."
+        ::= { zxAnAdslNotifications 5 }
+
+    zxAnAdslAtucLowConnRateClr  NOTIFICATION-TYPE
+        OBJECTS 
+        { 
+            adslAtucChanConfInterleaveMaxTxRate,
+            adslAtucChanCurrTxRate, 
+            zxAnAdslAtucThreshConnRate,
+            zxAnAdslAtucConnRateTolerance
+        }
+        STATUS  current
+        DESCRIPTION
+            "This trap will be sent when zxAnAdslAtucLowConnRateTrap is 
+             cleared."
+        ::= { zxAnAdslNotifications 6 }            
+
+    zxAnAdslAturHighConnRateAlm  NOTIFICATION-TYPE
+        OBJECTS 
+        { 
+            adslAturChanConfInterleaveMaxTxRate,
+            adslAturChanCurrTxRate, 
+            zxAnAdslMaxThreshAturConnRate,
+            zxAnAdslMaxAturConnRateTolerance
+        }
+        STATUS  current
+        DESCRIPTION
+            "This trap will be sent when zxAnAdslMaxAturConnRateTolerance or 
+             zxAnAdslMaxThreshAturConnRate reached."
+        ::= { zxAnAdslNotifications 7 }
+
+    zxAnAdslAturHighConnRateClr  NOTIFICATION-TYPE
+        OBJECTS 
+        { 
+            adslAturChanConfInterleaveMaxTxRate,
+            adslAturChanCurrTxRate, 
+            zxAnAdslMaxThreshAturConnRate,
+            zxAnAdslMaxAturConnRateTolerance
+        }
+        STATUS  current
+        DESCRIPTION
+            "This trap will be sent when zxAnAdslAturHighConnRateTrap is 
+             cleared."
+        ::= { zxAnAdslNotifications 8 }    
+
+    zxAnAdslAturLowConnRateAlm  NOTIFICATION-TYPE
+        OBJECTS 
+        {
+            adslAturChanConfInterleaveMaxTxRate,
+            adslAturChanCurrTxRate, 
+            zxAnAdslAturThreshConnRate,
+            zxAnAdslAturConnRateTolerance
+        }
+        STATUS  current
+        DESCRIPTION
+            "This trap will be sent when zxAnAdslAturConnRateTolerance or 
+             zxAnAdslAturThreshConnRate reached."
+        ::= { zxAnAdslNotifications 9 }
+
+    zxAnAdslAturLowConnRateClr  NOTIFICATION-TYPE
+        OBJECTS 
+        { 
+            adslAturChanConfInterleaveMaxTxRate,
+            adslAturChanCurrTxRate, 
+            zxAnAdslAturThreshConnRate,
+            zxAnAdslAturConnRateTolerance
+        }
+        STATUS  current
+        DESCRIPTION
+            "This trap will be sent when zxAnAdslAturLowConnRateTrap is 
+             cleared."
+        ::= { zxAnAdslNotifications 10 }
+
+END

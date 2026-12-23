@@ -1,0 +1,3195 @@
+
+ZTE-AN-DHCP-RELAY-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY,OBJECT-TYPE,Integer32, 
+        enterprises, IpAddress, Counter32           FROM SNMPv2-SMI
+        RowStatus,DisplayString,TEXTUAL-CONVENTION,
+        TruthValue,DateAndTime,MacAddress           FROM SNMPv2-TC
+        MODULE-COMPLIANCE, OBJECT-GROUP, NOTIFICATION-TYPE
+                                                    FROM SNMPv2-CONF
+        ifIndex                                     FROM IF-MIB
+        InetAddress,InetAddressType,
+        InetAddressPrefixLength                     FROM INET-ADDRESS-MIB
+        zxAnSubIfIndex                              FROM ZTE-AN-IF-MIB
+        VlanId                                      FROM ZTE-AN-TC-MIB
+        zxAnLayer3                                  FROM ZTE-AN-SMI;
+    
+    
+    zxAnDhcpRelayMib MODULE-IDENTITY
+        LAST-UPDATED     "201403200000Z"
+        ORGANIZATION     "ZTE Corporation"
+        CONTACT-INFO     "Xu LiRong  ZTE Corporation
+                          Mail: xu.lirong@zte.com.cn
+                          Tel : +86-21-68897625"
+        DESCRIPTION      
+            "This MIB defines DHCP relay provided to configure
+             Dynamic Host Configuration Protocol (DHCP) relay 
+             and DHCPv6 relay options on the device and enable the 
+             device to function as a DHCP relay agent. 
+             A DHCP relay agent forwards DHCP request 
+             and reply packets between a DHCP client and a DHCP server."
+        REVISION        "201403200000Z"
+        DESCRIPTION     "Adding relay type."
+        REVISION        "201311210000Z"
+        DESCRIPTION     "Adding server unavailable trap."
+        REVISION        "201306181515Z"
+        DESCRIPTION     "Initial version of this MIB module."
+        ::= { zxAnLayer3 61 } 
+   
+   
+-------------------------------------------------------------------------------
+
+    zxAnDhcpRelayObjects         OBJECT IDENTIFIER ::= { zxAnDhcpRelayMib 2 }
+    zxAnDhcpRelayNotifications   OBJECT IDENTIFIER ::= { zxAnDhcpRelayMib 3 }
+        
+    zxAnDrDhcpV4Objects   OBJECT IDENTIFIER ::= { zxAnDhcpRelayObjects 2 }
+    zxAnDrDhcpV6Objects   OBJECT IDENTIFIER ::= { zxAnDhcpRelayObjects 3 }
+    
+    zxAnDrDhcpV4Traps    
+        OBJECT IDENTIFIER ::= { zxAnDhcpRelayNotifications 1 }
+    zxAnDrDhcpV6Traps    
+        OBJECT IDENTIFIER ::= { zxAnDhcpRelayNotifications 2 }
+
+-------------------------------------------------------------------------------
+-- DHCPv4 global configuration objects 
+-------------------------------------------------------------------------------
+    zxAnDrDhcpV4GlobalObjects 
+        OBJECT IDENTIFIER ::= { zxAnDrDhcpV4Objects 1 }  
+
+    zxAnDrDhcpV4MaxUsers   OBJECT-TYPE
+        SYNTAX      Integer32(1..8192)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "DHCP relay max access user number." 
+        DEFVAL      { 8192 }
+        ::= { zxAnDrDhcpV4GlobalObjects 1 }
+        
+    zxAnDrDhcpV4ProxyLeaseTime OBJECT-TYPE
+        SYNTAX        Integer32(30..3600)
+        UNITS         "seconds"
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   "Client lease time of proxy, it is only valid 
+                       when the L3 interface works in proxy mode."
+        DEFVAL        { 60 }
+        ::= { zxAnDrDhcpV4GlobalObjects 2 }
+        
+    zxAnDrDhcpV4Cos OBJECT-TYPE
+        SYNTAX      Integer32(0..7|255)
+          MAX-ACCESS  read-write
+          STATUS      current
+          DESCRIPTION
+              "Modify CoS of DHCP relay packets.
+             For example, if the value is 6, when receiving 
+             a DHCP message from DHCP client which CoS value is 3, 
+             DHCP relay forwards the message with CoS 6 to DHCP server.
+             255 means DHCP relay does not modify DHCP message CoS. " 
+          DEFVAL     { 255 }
+        ::= { zxAnDrDhcpV4GlobalObjects 3 }   
+        
+    zxAnDrDhcpV4ReplyForwardMode OBJECT-TYPE
+        SYNTAX      INTEGER {
+            unrestricted(1),
+            restricted(2)
+            }
+          MAX-ACCESS  read-write
+          STATUS      current
+          DESCRIPTION
+              "unrestricted(1): Forwarding all DHCP replies unrestrictedly.
+               restricted(2):  Forwarding all DHCP replies restrictedly." 
+          DEFVAL      { restricted }
+        ::= { zxAnDrDhcpV4GlobalObjects 4 }
+        
+    zxAnDrDhcpV4ServerId OBJECT-TYPE
+        SYNTAX      IpAddress
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Server identifier, which defined in DHCP option54.
+            Server identifier in DHCP message will be replaced with 
+            zxAnDrDhcpV4ServerId.
+            If the value of zxAnDrDhcpV4ServerId is 0.0.0.0, it means 
+            server identifier in DHCP message will not be replaced." 
+        DEFVAL      { '00000000'h }
+        ::= { zxAnDrDhcpV4GlobalObjects 5 }
+  
+    zxAnDrDhcpV4OnlineUsers OBJECT-TYPE
+       SYNTAX      Integer32 
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+           "The total number of DHCPv4 online users."           
+       ::= { zxAnDrDhcpV4GlobalObjects 6 }
+
+-----------------------------------------------------------------------------
+---- DHCPv4 relay packet statistics objects 
+-----------------------------------------------------------------------------
+
+    zxAnDrDhcpV4PktStatsObjects 
+        OBJECT IDENTIFIER ::= { zxAnDrDhcpV4GlobalObjects 50 }
+        
+    zxAnDrDhcpV4InDiscoverPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP discover packets received by the DHCPv4 relay." 
+        ::= { zxAnDrDhcpV4PktStatsObjects 1 }
+        
+    zxAnDrDhcpV4InOfferPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP offer packets received by the DHCPv4 relay."
+        ::= { zxAnDrDhcpV4PktStatsObjects 2 }
+        
+    zxAnDrDhcpV4InRequestPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP request packets received by the DHCPv4 relay."
+        ::= { zxAnDrDhcpV4PktStatsObjects 3 }
+        
+    zxAnDrDhcpV4InDeclinePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP decline packets received by the DHCPv4 relay."
+        ::= { zxAnDrDhcpV4PktStatsObjects 4 }
+        
+    zxAnDrDhcpV4InAckPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP acknowledge packets received by the DHCPv4 
+              relay."
+        ::= { zxAnDrDhcpV4PktStatsObjects 5 }
+    
+    zxAnDrDhcpV4InNakPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP NAK packets received by the DHCPv4 relay."
+        ::= { zxAnDrDhcpV4PktStatsObjects 6 }
+        
+    zxAnDrDhcpV4InReleasePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP release packets received by the DHCPv4 relay." 
+        ::= { zxAnDrDhcpV4PktStatsObjects 7} 
+        
+    zxAnDrDhcpV4InInformPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP inform packets received by the DHCPv4 relay." 
+        ::= { zxAnDrDhcpV4PktStatsObjects 8 }
+        
+     zxAnDrDhcpV4OutDiscoverPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP discover packets transmitted by the DHCPv4 
+              relay." 
+        ::= { zxAnDrDhcpV4PktStatsObjects 9 }
+        
+    zxAnDrDhcpV4OutOfferPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP offer packets transmitted by the DHCPv4 relay." 
+        ::= { zxAnDrDhcpV4PktStatsObjects 10 }
+        
+    zxAnDrDhcpV4OutRequestPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP request packets transmitted by the DHCPv4 
+              relay." 
+        ::= { zxAnDrDhcpV4PktStatsObjects 11 }
+        
+    zxAnDrDhcpV4OutDeclinePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP decline packets transmitted by the DHCPv4
+              relay." 
+        ::= { zxAnDrDhcpV4PktStatsObjects 12 }
+        
+    zxAnDrDhcpV4OutAckPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP acknowledge packets transmitted by the DHCPv4
+              relay." 
+        ::= { zxAnDrDhcpV4PktStatsObjects 13 }
+    
+    zxAnDrDhcpV4OutNakPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP NAK packets transmitted by the DHCPv4 relay." 
+        ::= { zxAnDrDhcpV4PktStatsObjects 14 }
+        
+    zxAnDrDhcpV4OutReleasePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP release packets transmitted by the DHCPv4 
+              relay." 
+        ::= { zxAnDrDhcpV4PktStatsObjects 15} 
+        
+    zxAnDrDhcpV4OutInformPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP inform packets transmitted by the DHCPv4 
+              relay." 
+        ::= { zxAnDrDhcpV4PktStatsObjects 16 }
+        
+   zxAnDrDhcpV4DrpDiscoverPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP discover packets dropped by the DHCPv4 relay." 
+        ::= { zxAnDrDhcpV4PktStatsObjects 17 }
+        
+    zxAnDrDhcpV4DrpOfferPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP offer packets dropped by the DHCPv4 relay." 
+        ::= { zxAnDrDhcpV4PktStatsObjects 18 }
+        
+    zxAnDrDhcpV4DrpRequestPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP request packets dropped by the DHCPv4 relay." 
+        ::= { zxAnDrDhcpV4PktStatsObjects 19 }
+        
+    zxAnDrDhcpV4DrpDeclinePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP decline packets dropped by the DHCPv4 relay." 
+        ::= { zxAnDrDhcpV4PktStatsObjects 20 }
+        
+    zxAnDrDhcpV4DrpAckPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP acknowledge packets dropped by the DHCPv4 
+              relay." 
+        ::= { zxAnDrDhcpV4PktStatsObjects 21 }
+    
+    zxAnDrDhcpV4DrpNakPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP NAK packets dropped by the DHCPv4 relay." 
+        ::= { zxAnDrDhcpV4PktStatsObjects 22 }
+        
+    zxAnDrDhcpV4DrpReleasePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP release packets dropped by the DHCPv4 relay." 
+        ::= { zxAnDrDhcpV4PktStatsObjects 23} 
+        
+    zxAnDrDhcpV4DrpInformPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP inform packets dropped by the DHCPv4 relay." 
+        ::= { zxAnDrDhcpV4PktStatsObjects 24 }
+        
+    zxAnDrDhcpV4PktStatsEnable    OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enables or disables the DHCPv4 relay packet statistics function." 
+        DEFVAL  
+            { enabled }
+        ::= { zxAnDrDhcpV4PktStatsObjects 100 }
+                
+   zxAnDrDhcpV4PktStatsReset OBJECT-TYPE
+        SYNTAX      INTEGER {
+            reset(1)
+            }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Clear all the DHCPv4 relay packet statistics variables.
+             When get this variable, always return 1." 
+        ::= { zxAnDrDhcpV4PktStatsObjects 101 }
+
+-------------------------------------------------------------------------------
+-- DHCPv4 relay server group configuration objects 
+------------------------------------------------------------------------------- 
+    zxAnDrDhcpV4SvrGrpTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnDrDhcpV4SvrGrpEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "This table provides to configure DHCPv4 relay server groups.
+                          
+             When a relay server group is created in a device supporting this
+             table, a corresponding entry of this table will be added.
+                
+             When a server group is destroyed in a device supporting this
+             table, a corresponding entry of this table will be deleted.
+             "
+        ::= { zxAnDrDhcpV4Objects 2 }
+    
+    zxAnDrDhcpV4SvrGrpEntry  OBJECT-TYPE
+        SYNTAX      ZxAnDrDhcpV4SvrGrpEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A row instance contains the configuration to create
+             or destroy DHCPv4 relay server group.
+             
+             zxAnDrDhcpV4SvrGrpDesc, zxAnDrDhcpV4SvrGrpWorkMode,
+             zxAnDrDhcpV4SvrMaxRetries and zxAnDrDhcpV4SvrUnavailableTime
+             are all optional.
+             "     
+        INDEX       { zxAnDrDhcpV4SvrGrpId }    
+        ::= { zxAnDrDhcpV4SvrGrpTable 1 }
+        
+    ZxAnDrDhcpV4SvrGrpEntry ::=    SEQUENCE {
+        zxAnDrDhcpV4SvrGrpId               Integer32,
+        zxAnDrDhcpV4SvrGrpDesc             DisplayString,
+        zxAnDrDhcpV4SvrGrpWorkMode         INTEGER,
+        zxAnDrDhcpV4SvrMaxRetries          Integer32,
+        zxAnDrDhcpV4SvrUnavailableTime     Integer32,        
+        zxAnDrDhcpV4SvrGrpRowStatus        RowStatus
+        }
+        
+    zxAnDrDhcpV4SvrGrpId OBJECT-TYPE
+        SYNTAX        Integer32(1..20)
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION   "DHCP relay server group number."
+        ::= { zxAnDrDhcpV4SvrGrpEntry 1 }
+        
+    zxAnDrDhcpV4SvrGrpDesc OBJECT-TYPE
+        SYNTAX     DisplayString( SIZE(0..32))
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION   
+            "Configure description of DHCP relay server group."
+        DEFVAL     { "" }
+        ::= { zxAnDrDhcpV4SvrGrpEntry 2 }     
+        
+    zxAnDrDhcpV4SvrGrpWorkMode  OBJECT-TYPE
+        SYNTAX        INTEGER {
+            allSimultaneously(1),
+            roundRobin(2),
+            primaryFirst(3)
+            }
+
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION   
+            "allSimultaneously(1) : DHCP relay forwards DHCP messages to 
+                                    all DHCP servers simultaneously.
+             roundRobin(2): DHCP relay forwards DHCP messages to 
+                            DHCP servers in a round-robin manner.
+             primaryFirst(3):DHCP relay always forwards DHCP messages to 
+                             primary DHCP server when primary server 
+                             works well,  and it forwards messages to 
+                             secondary server only after primary server
+                             is down.
+            "
+        DEFVAL     { roundRobin }
+        ::= { zxAnDrDhcpV4SvrGrpEntry 3 }
+        
+    zxAnDrDhcpV4SvrMaxRetries OBJECT-TYPE
+        SYNTAX     Integer32(5..20)
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION   
+            "Maximum retry times of DHCP relay server in this group.
+            If the server does not respond to more than maximum retry times 
+            continuously, it will be considered unavailable."
+        DEFVAL     { 10 }
+        ::= { zxAnDrDhcpV4SvrGrpEntry 4 }          
+        
+    zxAnDrDhcpV4SvrUnavailableTime OBJECT-TYPE
+        SYNTAX     Integer32(5..3600)
+        UNITS      "seconds"
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION   
+            "Unavailable time of DHCP relay server in this group.
+            Since server is considered unavailable, no DHCP message will 
+            forwards to it, and after unavailable time, DHCP message will 
+            forwards to it again."
+        DEFVAL     { 60 }
+        ::= { zxAnDrDhcpV4SvrGrpEntry 5 }         
+        
+    zxAnDrDhcpV4SvrGrpRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This object is used to manage the creation and deletion
+             of rows in this table. It only supports 'active(1)'
+             ,'createAndGo(4)'and 'destroy(6)' value.
+             
+             If this object is set to 'createAndGo(4)', the relay server
+             group is active(1).
+             
+             Setting this object value to destroy(6),
+             the relay server group is deleted."
+        ::= { zxAnDrDhcpV4SvrGrpEntry 50} 
+
+-------------------------------------------------------------------------------
+-- DHCP relay server group server configuration objects 
+-------------------------------------------------------------------------------
+    zxAnDrDhcpV4SvrGrpSvrTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnDrDhcpV4SvrGrpSvrEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table provides to configure servers in the 
+             DHCPv4 relay server groups."
+        ::= { zxAnDrDhcpV4Objects 3 }
+    
+    zxAnDrDhcpV4SvrGrpSvrEntry  OBJECT-TYPE
+        SYNTAX      ZxAnDrDhcpV4SvrGrpSvrEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A row instance contains relay server IP address,
+            relay server forwarding mode and relay server 
+            primary/secondary category
+            
+            To create a server, zxAnDrDhcpV4SvrGrpSvrIpAddress and 
+            zxAnDrDhcpV4SvrGrpSvrForwardMode are mandatory 
+            with zxAnDrDhcpV4SvrGrpSvrRowStatus.
+            
+            zxAnDrDhcpV4SvrGrpSvrCategory is optional."     
+        INDEX  { zxAnDrDhcpV4SvrGrpId, 
+                 zxAnDrDhcpV4SvrGrpSvrId }    
+        ::= { zxAnDrDhcpV4SvrGrpSvrTable 1 }
+        
+    ZxAnDrDhcpV4SvrGrpSvrEntry ::=     SEQUENCE {
+        zxAnDrDhcpV4SvrGrpSvrId             Integer32,
+        zxAnDrDhcpV4SvrGrpSvrIpAddress      IpAddress, 
+        zxAnDrDhcpV4SvrGrpSvrForwardMode    INTEGER,
+        zxAnDrDhcpV4SvrGrpSvrCategory       INTEGER,
+        zxAnDrDhcpV4SvrGrpSvrRowStatus      RowStatus
+        }
+    
+    zxAnDrDhcpV4SvrGrpSvrId OBJECT-TYPE
+        SYNTAX        Integer32(1..8)
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION   "DHCP relay server ID."
+        ::= { zxAnDrDhcpV4SvrGrpSvrEntry 1 }
+    
+    zxAnDrDhcpV4SvrGrpSvrIpAddress OBJECT-TYPE
+        SYNTAX        IpAddress
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION   "Server IP address of the DHCP relay."
+        ::= { zxAnDrDhcpV4SvrGrpSvrEntry 2 } 
+         
+    zxAnDrDhcpV4SvrGrpSvrForwardMode OBJECT-TYPE
+        SYNTAX        INTEGER {
+            standard(1),
+            security(2)                      
+            }
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION   
+            "standard(1): standard DHCP forwarding mode for relay
+             security(2): security DHCP forwarding mode for relay."
+        DEFVAL { standard }
+        ::= { zxAnDrDhcpV4SvrGrpSvrEntry 3 } 
+     
+    zxAnDrDhcpV4SvrGrpSvrCategory OBJECT-TYPE
+        SYNTAX        INTEGER {
+            primary(1),
+            secondary(2)
+            }
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION   "The server is the primary or secondary."
+        DEFVAL { secondary }
+        ::= { zxAnDrDhcpV4SvrGrpSvrEntry 4 } 
+        
+    zxAnDrDhcpV4SvrGrpSvrRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This object is used to manage the creation and deletion
+             of rows in this table. It only supports 'active(1)'
+             ,'createAndGo(4)'and 'destroy(6)' value.
+             
+             If this object is set to 'createAndGo(4)', the relay server
+             is active(1).
+             
+             Setting this object value to destroy(6),
+             the relay server is deleted."
+        ::= { zxAnDrDhcpV4SvrGrpSvrEntry 50} 
+
+-------------------------------------------------------------------------------
+-- DHCPv4 relay server policy configuration objects 
+------------------------------------------------------------------------------- 
+    zxAnDrDhcpV4SvrPolicyTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnDrDhcpV4SvrPolicyEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "This table provides to configure 
+             DHCPv4 relay server policy.
+                          
+             When a relay server policy is created in a device 
+             supporting this table, a corresponding entry of this 
+             table will be added.
+                
+             When a server policy is destroyed in a device 
+             supporting this table, a corresponding entry of 
+             this table will be deleted.
+             "
+        ::= { zxAnDrDhcpV4Objects 4 }
+    
+    zxAnDrDhcpV4SvrPolicyEntry  OBJECT-TYPE
+        SYNTAX      ZxAnDrDhcpV4SvrPolicyEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A row instance contains the configuration to create
+             or destroy DHCPv4 relay server policy.
+             
+            zxAnDrDhcpV4SvrPolicySvrGrpId and 
+            zxAnDrDhcpV4SvrPolicyVClassId are both optional."     
+        INDEX  { zxAnDrDhcpV4SvrPolicyIndex }    
+        ::= { zxAnDrDhcpV4SvrPolicyTable 1 }
+        
+    ZxAnDrDhcpV4SvrPolicyEntry ::=    SEQUENCE {
+        zxAnDrDhcpV4SvrPolicyIndex      Integer32,
+        zxAnDrDhcpV4SvrPolicySvrGrpId   Integer32,
+        zxAnDrDhcpV4SvrPolicyVClassId   DisplayString,
+        zxAnDrDhcpV4SvrPolicyRowStatus  RowStatus
+        }
+        
+    zxAnDrDhcpV4SvrPolicyIndex OBJECT-TYPE
+        SYNTAX        Integer32(1..20)
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION   "DHCP relay server policy index."
+        ::= { zxAnDrDhcpV4SvrPolicyEntry 1 } 
+        
+    zxAnDrDhcpV4SvrPolicySvrGrpId  OBJECT-TYPE
+        SYNTAX        Integer32(0..20)
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION   
+            "Server group ID of this policy."
+        DEFVAL     { 0 }
+        ::= { zxAnDrDhcpV4SvrPolicyEntry 2 } 
+        
+    zxAnDrDhcpV4SvrPolicyVClassId OBJECT-TYPE
+        SYNTAX      DisplayString( SIZE(0..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION   
+            "Vendor class identifier of this policy."
+        DEFVAL     { "" }
+        ::= { zxAnDrDhcpV4SvrPolicyEntry 3 } 
+        
+    zxAnDrDhcpV4SvrPolicyRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This object is used to manage the creation and deletion
+             of rows in this table. It only supports 'active(1)'
+             ,'createAndGo(4)'and 'destroy(6)' value.
+             
+             If this object is set to 'createAndGo(4)', the relay server
+             policy group is active(1).
+             
+             Setting this object value to destroy(6),
+             the relay server policy is deleted."
+        ::= { zxAnDrDhcpV4SvrPolicyEntry 50} 
+
+-------------------------------------------------------------------------------
+--  IP bundle configuration objects 
+------------------------------------------------------------------------------- 
+    zxAnDrDhcpV4IpBundleTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnDrDhcpV4IpBundleEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "This table provides IP address allocation strategy 
+             is to take the same service package equipment division 
+             in a IP bundle.
+             It is the efficient use of IP resources.
+             "
+        ::= { zxAnDrDhcpV4Objects 5 }
+    
+    zxAnDrDhcpV4IpBundleEntry  OBJECT-TYPE
+        SYNTAX      ZxAnDrDhcpV4IpBundleEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A row instance contains the configuration to create
+             or destroy IP bundle."     
+        INDEX  { zxAnDrDhcpV4IpBundleName }    
+        ::= { zxAnDrDhcpV4IpBundleTable 1 }
+        
+    ZxAnDrDhcpV4IpBundleEntry ::=    SEQUENCE {
+        zxAnDrDhcpV4IpBundleName        DisplayString,
+        zxAnDrDhcpV4IpBundleRowStatus   RowStatus
+        }
+        
+    zxAnDrDhcpV4IpBundleName OBJECT-TYPE
+        SYNTAX        DisplayString( SIZE(1..32))
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION   "IP bundle name."
+        ::= { zxAnDrDhcpV4IpBundleEntry 1 } 
+        
+    zxAnDrDhcpV4IpBundleRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This object is used to manage the creation and deletion
+             of rows in this table. It only supports 'active(1)'
+             ,'createAndGo(4)'and 'destroy(6)' value.
+             
+             If this object is set to 'createAndGo(4)', the ip bundle
+             is active(1).
+             
+             Setting this object value to destroy(6),
+             the IP bundle is deleted."
+        ::= { zxAnDrDhcpV4IpBundleEntry 50} 
+
+-------------------------------------------------------------------------------
+-- IP bundle parameter configuration objects 
+------------------------------------------------------------------------------- 
+    zxAnDrDhcpV4IpBundleIpAddrTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnDrDhcpV4IpBundleIpAddrEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "This table provides to configure attributes of 
+             DHCPv4 relay server policy groups."
+        ::= { zxAnDrDhcpV4Objects 6 }
+    
+    zxAnDrDhcpV4IpBundleIpAddrEntry  OBJECT-TYPE
+        SYNTAX      ZxAnDrDhcpV4IpBundleIpAddrEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "   To create an IPv4 address, 
+                zxAnDrDhcpV4IpBundleIpCategory are 
+                mandatory with zxAnDrDhcpV4IpBundleIpRowStatus."     
+        INDEX  { zxAnDrDhcpV4IpBundleName,
+                 zxAnDrDhcpV4IpBundleIpAddr,
+                 zxAnDrDhcpV4IpBundleIpAddrMask}    
+        ::= { zxAnDrDhcpV4IpBundleIpAddrTable 1 }
+        
+    ZxAnDrDhcpV4IpBundleIpAddrEntry ::=    SEQUENCE {
+        zxAnDrDhcpV4IpBundleIpAddr         IpAddress,
+        zxAnDrDhcpV4IpBundleIpAddrMask     IpAddress,
+        zxAnDrDhcpV4IpBundleIpCategory     INTEGER,
+        zxAnDrDhcpV4IpBundleIpRowStatus    RowStatus
+        }
+        
+    zxAnDrDhcpV4IpBundleIpAddr  OBJECT-TYPE
+        SYNTAX     IpAddress
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION  
+            "The IP address to which this entry's addressing information
+             pertains."
+        ::= { zxAnDrDhcpV4IpBundleIpAddrEntry 1 } 
+        
+    zxAnDrDhcpV4IpBundleIpAddrMask OBJECT-TYPE
+        SYNTAX     IpAddress
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION  
+               "The subnet mask associated with the IP address of this
+                entry. The value of the mask is an IP address with all the
+                network bits set to 1 and all the hosts bits set to 0."
+        ::= { zxAnDrDhcpV4IpBundleIpAddrEntry 2 }
+    
+    zxAnDrDhcpV4IpBundleIpCategory OBJECT-TYPE
+        SYNTAX     INTEGER {
+            primary(1),
+            secondary(2)
+                 }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION  
+               "Represents the IP address category.
+                
+                primary(1);    -  primary addressing information.
+                secondary(2):  -  secondary IP addressing information.
+                                 There may be more than one secondary IP 
+                                 addressing information."
+        ::= { zxAnDrDhcpV4IpBundleIpAddrEntry 3 }
+    
+    zxAnDrDhcpV4IpBundleIpRowStatus OBJECT-TYPE
+        SYNTAX     RowStatus
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION  
+               "This object is used to manage the creation and deletion
+                of rows in this table. It only supports 'active(1)',
+                'createAndGo(4)'and 'destroy(6)' value.
+                
+                To create a row in this table, a manager must set this 
+                object to createAndGo(4).
+                
+                To delete a row in this table, a manager must set this 
+                object to destroy(6). 
+                
+                To get this object, the agent always return active(1)."
+        ::= { zxAnDrDhcpV4IpBundleIpAddrEntry 50 }
+
+-------------------------------------------------------------------------------
+-- IP bundle server policy parameter configuration objects 
+------------------------------------------------------------------------------- 
+    zxAnDrDhcpV4IBSvrPolicyTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnDrDhcpV4IBSvrPolicyEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "This table provides the DHCPv4 relay server policy 
+             for the equipment in an IP bundle."
+        ::= { zxAnDrDhcpV4Objects 7 }
+    
+    zxAnDrDhcpV4IBSvrPolicyEntry  OBJECT-TYPE
+        SYNTAX      ZxAnDrDhcpV4IBSvrPolicyEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "IP bundle server policy entry."     
+        INDEX  { zxAnDrDhcpV4IpBundleName,
+                 zxAnDrDhcpV4IBSvrPolicySvrIp,
+                 zxAnDrDhcpV4IBSvrPolicyVClassId}    
+        ::= { zxAnDrDhcpV4IBSvrPolicyTable 1 }
+        
+    ZxAnDrDhcpV4IBSvrPolicyEntry ::=    SEQUENCE {
+        zxAnDrDhcpV4IBSvrPolicySvrIp        IpAddress,
+        zxAnDrDhcpV4IBSvrPolicyVClassId     DisplayString,
+        zxAnDrDhcpV4IBSvrPolicyRowStatus    RowStatus
+        }
+        
+    zxAnDrDhcpV4IBSvrPolicySvrIp  OBJECT-TYPE
+        SYNTAX      IpAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "Server IP address of the DHCPv4 relay."
+        ::= { zxAnDrDhcpV4IBSvrPolicyEntry 1 } 
+        
+    zxAnDrDhcpV4IBSvrPolicyVClassId OBJECT-TYPE
+        SYNTAX      DisplayString( SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION   
+            "Vendor class identifier."
+        ::= { zxAnDrDhcpV4IBSvrPolicyEntry 2 } 
+
+    zxAnDrDhcpV4IBSvrPolicyRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "This object is used to manage the creation and deletion
+             of rows in this table. It only supports 'active(1)',
+             'createAndGo(4)'and 'destroy(6)' value.
+                
+             To create a row in this table, a manager must set this 
+             object to createAndGo(4).
+                
+             To delete a row in this table, a manager must set this 
+             object to destroy(6). 
+                
+             To get this object, the agent always return active(1)."
+        ::= { zxAnDrDhcpV4IBSvrPolicyEntry 50 }
+
+-------------------------------------------------------------------------------
+-- DHCP relay interface configuration objects 
+------------------------------------------------------------------------------- 
+    zxAnDrDhcpV4IfConfTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnDrDhcpV4IfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table is to provide DHCP relay service apply to 
+             L3 interface. "
+        ::= { zxAnDrDhcpV4Objects 21 }
+    
+    zxAnDrDhcpV4IfConfEntry  OBJECT-TYPE
+        SYNTAX      ZxAnDrDhcpV4IfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This list contains DHCP Relay parameters 
+             of VLAN sub interface.
+             
+             zxAnDrDhcpV4IfConfSvrPolicy,
+             zxAnDrDhcpV4IfConfSvrGrpId, zxAnDrDhcpV4IfConfIpBundleEnable,
+             zxAnDrDhcpV4IfConfAgentIpAddress and 
+             zxAnDrDhcpV4IfConfForwardSrcIp
+             are all optional.
+             " 
+        INDEX  { ifIndex}    
+        ::= { zxAnDrDhcpV4IfConfTable 1 }
+       
+    ZxAnDrDhcpV4IfConfEntry ::=  SEQUENCE {
+        zxAnDrDhcpV4IfConfSvrPolicy      INTEGER,
+        zxAnDrDhcpV4IfConfSvrGrpId       Integer32,
+        zxAnDrDhcpV4IfConfIpBundleEnable INTEGER,
+        zxAnDrDhcpV4IfConfAgentIpAddress IpAddress,
+        zxAnDrDhcpV4IfConfForwardSrcIp   IpAddress
+
+        } 
+        
+    zxAnDrDhcpV4IfConfSvrPolicy OBJECT-TYPE
+        SYNTAX        INTEGER {
+            venderClassId(1),
+            serverGroup(2)
+            }         
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "venderClassId(1): DHCP relay choose server 
+                          according to option60.
+             serverGroup(2): DHCP relay choose server 
+                             according to server group."
+        DEFVAL        { serverGroup }
+        ::= { zxAnDrDhcpV4IfConfEntry 1 }
+        
+    zxAnDrDhcpV4IfConfSvrGrpId OBJECT-TYPE
+        SYNTAX        Integer32(0..20)
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "DHCP relay server group ID."
+        DEFVAL        { 0 }
+        ::= { zxAnDrDhcpV4IfConfEntry 2 } 
+        
+    zxAnDrDhcpV4IfConfIpBundleEnable   OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+            }         
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "Enable IP bundle policy in this L3 interface or not." 
+        DEFVAL      { disabled }
+        ::= { zxAnDrDhcpV4IfConfEntry 3 }                        
+        
+    zxAnDrDhcpV4IfConfAgentIpAddress OBJECT-TYPE
+        SYNTAX        IpAddress
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "DHCP relay agent IP address."
+        DEFVAL        { 0 }
+        ::= { zxAnDrDhcpV4IfConfEntry 4 }    
+     
+    zxAnDrDhcpV4IfConfForwardSrcIp OBJECT-TYPE
+        SYNTAX        IpAddress
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "The source IP of DHCP relay send DHCP message to DHCP server."
+        DEFVAL        { 0 }
+        ::= { zxAnDrDhcpV4IfConfEntry 5 }
+      
+-------------------------------------------------------------------------------
+-- DHCPv4 relay interface agent policy configuration objects 
+------------------------------------------------------------------------------- 
+    zxAnDrDhcpV4IfAgentPolicyTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnDrDhcpV4IfAgentPolicyEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table provides the DHCPv4 relay agent policy for
+             L3 interface."
+        ::= { zxAnDrDhcpV4Objects 22 }
+    
+    zxAnDrDhcpV4IfAgentPolicyEntry  OBJECT-TYPE
+        SYNTAX      ZxAnDrDhcpV4IfAgentPolicyEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This list contains DHCP relay agent policy parameters 
+             of L3 interface." 
+        INDEX  { ifIndex,
+                 zxAnDrDhcpV4IfAgentVClassId }    
+        ::= { zxAnDrDhcpV4IfAgentPolicyTable 1 }
+       
+    ZxAnDrDhcpV4IfAgentPolicyEntry ::=  SEQUENCE {
+        zxAnDrDhcpV4IfAgentVClassId        DisplayString,
+        zxAnDrDhcpV4IfAgentPolicyAgentIp   IpAddress,
+        zxAnDrDhcpV4IfAgentRowStatus       RowStatus
+        } 
+        
+    zxAnDrDhcpV4IfAgentVClassId OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Vendor class identifier."
+        ::= { zxAnDrDhcpV4IfAgentPolicyEntry 1 }
+                               
+    zxAnDrDhcpV4IfAgentPolicyAgentIp OBJECT-TYPE
+        SYNTAX        IpAddress
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION   
+            "DHCP relay agent IP address."
+        ::= { zxAnDrDhcpV4IfAgentPolicyEntry 2 }    
+        
+    zxAnDrDhcpV4IfAgentRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "This object is used to manage the creation and deletion
+             of rows in this table. It only supports 'active(1)',
+             'createAndGo(4)'and 'destroy(6)' value.
+                
+             To create a row in this table, a manager must set this 
+             object to createAndGo(4).
+                
+             To delete a row in this table, a manager must set this 
+             object to destroy(6). 
+                
+             To get this object, the agent always return active(1)."
+        ::= { zxAnDrDhcpV4IfAgentPolicyEntry 50 }
+     
+-------------------------------------------------------------------
+-- DHCP relay user view table 
+------------------------------------------------------------------- 
+
+    zxAnDrDhcpV4UserViewTable OBJECT-TYPE 
+        SYNTAX      SEQUENCE OF ZxAnDrDhcpV4UserViewEntry 
+        MAX-ACCESS  not-accessible 
+        STATUS      current 
+        DESCRIPTION 
+               "This table provides the DHCPv4 relay 
+                user information learnt by the interface
+                capable of this feature.
+                
+                ifIndex is the L3 interface includes VLAN
+                and super VLAN."        
+        ::= { zxAnDrDhcpV4Objects 31 }
+    
+    zxAnDrDhcpV4UserViewEntry OBJECT-TYPE 
+        SYNTAX      ZxAnDrDhcpV4UserViewEntry
+        MAX-ACCESS  not-accessible 
+        STATUS      current 
+        DESCRIPTION 
+               "A row instance contains MAC address, IP address of
+                DHCP client, IP address of DHCP server,
+                user port, protocol state,leased time
+                and status of this instance."
+        INDEX { ifIndex,
+                zxAnDrDhcpV4UserViewMac } 
+        ::= { zxAnDrDhcpV4UserViewTable 1 }
+    
+    ZxAnDrDhcpV4UserViewEntry ::= SEQUENCE {
+        zxAnDrDhcpV4UserViewMac             MacAddress,
+        zxAnDrDhcpV4UserViewClntIpAddr      IpAddress,
+        zxAnDrDhcpV4UserViewSvrIpAddr       IpAddress,
+        zxAnDrDhcpV4UserViewClntUserPort    DisplayString,
+        zxAnDrDhcpV4UserViewState           INTEGER,
+        zxAnDrDhcpV4UserViewLeasedTime      DateAndTime,
+        zxAnDrDhcpV4UserViewRowStatus       RowStatus
+        }
+        
+    zxAnDrDhcpV4UserViewMac  OBJECT-TYPE
+        SYNTAX      MacAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "MAC address of a DHCP client host."
+        ::= { zxAnDrDhcpV4UserViewEntry 1 }
+        
+    zxAnDrDhcpV4UserViewClntIpAddr OBJECT-TYPE
+        SYNTAX      IpAddress
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "IP address of DHCP client got form DHCP server."
+        ::= { zxAnDrDhcpV4UserViewEntry 2 }
+        
+    zxAnDrDhcpV4UserViewSvrIpAddr OBJECT-TYPE
+        SYNTAX      IpAddress
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "IP address of DHCP server."
+        ::= { zxAnDrDhcpV4UserViewEntry 3 }
+        
+    zxAnDrDhcpV4UserViewClntUserPort OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "User port information of DHCP client."
+        ::= { zxAnDrDhcpV4UserViewEntry 4 }
+        
+    zxAnDrDhcpV4UserViewState OBJECT-TYPE
+        SYNTAX      INTEGER {
+            offering(1),
+            bound(2)
+            }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "State of DHCP process."
+        ::= { zxAnDrDhcpV4UserViewEntry 5 }
+    
+    zxAnDrDhcpV4UserViewLeasedTime OBJECT-TYPE
+        SYNTAX      DateAndTime
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Leased time of this DHCPv4 relay users."
+        ::= { zxAnDrDhcpV4UserViewEntry 6 }
+        
+    zxAnDrDhcpV4UserViewRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This object is used to manage the deletion of rows
+             in this table. This object only supports 'active(1)', 
+             and 'destroy(6)' value. 
+
+             Whenever DHCPv4 relay user is learnt by the interface, 
+             an entry will be created in this table with its RowStatus
+             object set to 'active(1)'. 
+             
+             Setting this object value to 'destroy(6)' will clear 
+             the DHCPv4 relay user information."
+        ::= { zxAnDrDhcpV4UserViewEntry 50} 
+
+--------------------------------------------------------------------------------
+-- DHCPv4 relay interface packet statistics table
+--------------------------------------------------------------------------------
+    zxAnDrDhcpV4IfPktStatsTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnDrDhcpV4IfPktStatsEntry 
+        MAX-ACCESS  not-accessible 
+        STATUS      current 
+        DESCRIPTION 
+               "DHCPv4 relay interface packet statistics table."
+        ::= { zxAnDrDhcpV4Objects 50 }
+
+    zxAnDrDhcpV4IfPktStatsEntry OBJECT-TYPE 
+        SYNTAX      ZxAnDrDhcpV4IfPktStatsEntry
+        MAX-ACCESS  not-accessible 
+        STATUS      current 
+        DESCRIPTION 
+               "An entry of zxAnDrDhcpV4IfPktStatsTable."
+       INDEX { ifIndex,
+               zxAnSubIfIndex }
+        ::= { zxAnDrDhcpV4IfPktStatsTable 1 }
+
+    ZxAnDrDhcpV4IfPktStatsEntry ::= SEQUENCE {
+        zxAnDrDhcpV4IfInDiscoverPkts      Counter32,
+        zxAnDrDhcpV4IfInOfferPkts         Counter32,
+        zxAnDrDhcpV4IfInRequestPkts       Counter32,
+        zxAnDrDhcpV4IfInDeclinePkts       Counter32,
+        zxAnDrDhcpV4IfInAckPkts           Counter32,
+        zxAnDrDhcpV4IfInNakPkts           Counter32,
+        zxAnDrDhcpV4IfInReleasePkts       Counter32,
+        zxAnDrDhcpV4IfInInformPkts        Counter32,
+        zxAnDrDhcpV4IfOutDiscoverPkts     Counter32,
+        zxAnDrDhcpV4IfOutOfferPkts        Counter32,
+        zxAnDrDhcpV4IfOutRequestPkts      Counter32,
+        zxAnDrDhcpV4IfOutDeclinePkts      Counter32,
+        zxAnDrDhcpV4IfOutAckPkts          Counter32,
+        zxAnDrDhcpV4IfOutNakPkts          Counter32,
+        zxAnDrDhcpV4IfOutReleasePkts      Counter32,
+        zxAnDrDhcpV4IfOutInformPkts       Counter32,
+        zxAnDrDhcpV4IfDrpDiscoverPkts     Counter32,
+        zxAnDrDhcpV4IfDrpOfferPkts        Counter32,
+        zxAnDrDhcpV4IfDrpRequestPkts      Counter32,
+        zxAnDrDhcpV4IfDrpDeclinePkts      Counter32,
+        zxAnDrDhcpV4IfDrpAckPkts          Counter32,
+        zxAnDrDhcpV4IfDrpNakPkts          Counter32,
+        zxAnDrDhcpV4IfDrpReleasePkts      Counter32,
+        zxAnDrDhcpV4IfDrpInformPkts       Counter32,
+        zxAnDrDhcpV4IfPktStatsEnable      INTEGER,
+        zxAnDrDhcpV4IfPktStatsReset       INTEGER,
+        zxAnDrDhcpV4IfPktStatsRowStatus   RowStatus
+        }
+
+    zxAnDrDhcpV4IfInDiscoverPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP discover packets received by the DHCPv4 relay 
+              interface."
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 1 }
+
+    zxAnDrDhcpV4IfInOfferPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP offer packets received by the DHCPv4 relay 
+              interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 2 }
+        
+    zxAnDrDhcpV4IfInRequestPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP request packets received by the DHCPv4 relay 
+              interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 3 }
+        
+    zxAnDrDhcpV4IfInDeclinePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP decline packets received by the DHCPv4 relay 
+              interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 4 }
+        
+    zxAnDrDhcpV4IfInAckPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP acknowledge packets received by the DHCPv4 
+              relay interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 5 }
+    
+    zxAnDrDhcpV4IfInNakPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP NAK packets received by the DHCPv4 relay 
+              interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 6 }
+        
+    zxAnDrDhcpV4IfInReleasePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP release packets received by the DHCPv4 relay 
+              interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 7} 
+        
+    zxAnDrDhcpV4IfInInformPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP inform packets received by the DHCPv4 relay 
+              interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 8 }
+        
+     zxAnDrDhcpV4IfOutDiscoverPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP discover packets transmitted by the DHCPv4 
+              relay interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 9 }
+        
+    zxAnDrDhcpV4IfOutOfferPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP offer packets transmitted by the DHCPv4 relay 
+              interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 10 }
+        
+    zxAnDrDhcpV4IfOutRequestPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP request packets transmitted by the DHCPv4 relay 
+              interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 11 }
+        
+    zxAnDrDhcpV4IfOutDeclinePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP decline packets transmitted by the DHCPv4 relay 
+              interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 12 }
+        
+    zxAnDrDhcpV4IfOutAckPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP acknowledge packets transmitted by the DHCPv4 
+              relay interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 13 }
+    
+    zxAnDrDhcpV4IfOutNakPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP NAK packets transmitted by the DHCPv4 relay 
+              interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 14 }
+        
+    zxAnDrDhcpV4IfOutReleasePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP release packets transmitted by the DHCPv4 relay 
+              interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 15} 
+        
+    zxAnDrDhcpV4IfOutInformPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP inform packets transmitted by the DHCPv4 relay 
+              interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 16 }
+        
+   zxAnDrDhcpV4IfDrpDiscoverPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP discover packets dropped by the DHCPv4 relay 
+              interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 17 }
+        
+    zxAnDrDhcpV4IfDrpOfferPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP offer packets dropped by the DHCPv4 relay 
+              interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 18 }
+        
+    zxAnDrDhcpV4IfDrpRequestPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP request packets dropped by the DHCPv4 relay 
+              interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 19 }
+        
+    zxAnDrDhcpV4IfDrpDeclinePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP decline packets dropped by the DHCPv4 relay 
+              interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 20 }
+        
+    zxAnDrDhcpV4IfDrpAckPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP acknowledge packets dropped by the DHCPv4 relay 
+              interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 21 }
+    
+    zxAnDrDhcpV4IfDrpNakPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP NAK packets dropped by the DHCPv4 relay 
+              interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 22 }
+        
+    zxAnDrDhcpV4IfDrpReleasePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP release packets dropped by the DHCPv4 relay 
+              interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 23} 
+        
+    zxAnDrDhcpV4IfDrpInformPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP inform packets dropped by the DHCPv4 relay 
+              interface." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 24 }
+        
+    zxAnDrDhcpV4IfPktStatsEnable OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enables or disables the DHCPv4 relay interface packet statistics 
+             function."
+        DEFVAL  
+            { enabled }
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 98}
+
+    zxAnDrDhcpV4IfPktStatsReset OBJECT-TYPE
+        SYNTAX      INTEGER {
+            reset(1)
+            }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Clear all the DHCPv4 relay interface packet statistics variables.
+             When get this variable, always return 1." 
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 99}
+        
+    zxAnDrDhcpV4IfPktStatsRowStatus   OBJECT-TYPE
+        SYNTAX         RowStatus
+        MAX-ACCESS     read-create
+        STATUS         current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnPvcIfCurrStatsEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnDrDhcpV4IfPktStatsEntry 100 }
+
+-------------------------------------------------------------------
+-- DHCP relay trap
+------------------------------------------------------------------- 
+    zxAnDrDhcpV4AllServerUnavailAlm NOTIFICATION-TYPE
+        OBJECTS 
+            {
+                zxAnDrDhcpV4SvrGrpDesc
+            }
+        STATUS  current
+        DESCRIPTION
+            "NE sends requests to all DHCP servers which are considered as 
+            a group, once NE doesn't receive any reply from DHCP servers group 
+            during a period, this trap will be sent with server group ID."
+        ::= { zxAnDrDhcpV4Traps 1 } 
+         
+    zxAnDrDhcpV4AllServerUnavailClr NOTIFICATION-TYPE
+        OBJECTS 
+            {
+                zxAnDrDhcpV4SvrGrpDesc
+            }
+        STATUS  current
+        DESCRIPTION
+            "Once NE receives reply from DHCP server group, 
+             zxAnDrDhcpV4AllServerUnavailAlm will be cleared by sending
+             this trap."
+        ::= { zxAnDrDhcpV4Traps 2 }    
+         
+-------------------------------------------------------------------------------
+-- DHCPv6 global configurature objects 
+-------------------------------------------------------------------------------
+    zxAnDrDhcpV6GlobalObjects 
+        OBJECT IDENTIFIER ::= { zxAnDrDhcpV6Objects 1 }  
+        
+    zxAnDrDhcpV6ForwardMode OBJECT-TYPE
+        SYNTAX      INTEGER {
+             fast(1),
+             steady(2),
+             secure(3)
+            }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "DHCPv6 forwarding mode.
+             fast(1) :  DHCPv6 relay forwards messages directly, 
+                  no user data saved.
+             steady(2): DHCPv6 relay forwards messages directly, saving user
+                  data which can be queried from zxAnDrDhcpV6UserViewTable.
+             secure(3): DHCPv6 relay checks messages before forwarding, 
+                  saving user data which can be queried 
+                  from zxAnDrDhcpV6UserViewTable.
+            "
+        DEFVAL { steady }
+        ::= { zxAnDrDhcpV6GlobalObjects 1 }
+        
+    zxAnDrDhcpV6RelayType OBJECT-TYPE
+        SYNTAX      INTEGER {
+             ldraEnabled(1),
+             ldraDisabled(2)
+            }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "DHCPv6 relay type.
+            ldra means the protocol RFC6221(Lightweight DHCPv6 Relay Agent).
+            ldraEnabled(1): DHCPv6 relay forwards the DHCPv6 message 
+            with adding relay-forward message.
+            ldraDisabled(2):DHCPv6 relay forwards the DHCPv6 request message 
+            without adding relay-forward message.           
+            "
+        DEFVAL { ldraDisabled }
+        ::= { zxAnDrDhcpV6GlobalObjects 2 }
+  
+    zxAnDrDhcpV6OnlineUsers OBJECT-TYPE
+       SYNTAX      Integer32
+       MAX-ACCESS  read-only
+       STATUS      current
+       DESCRIPTION
+           "The total number of DHCPv6 online users."           
+       ::= { zxAnDrDhcpV6GlobalObjects 3 }
+       
+-------------------------------------------------------------------------------
+-- DHCPv6 relay packet statistics objects 
+-------------------------------------------------------------------------------         
+        
+    zxAnDrDhcpV6PktStatsObjects 
+        OBJECT IDENTIFIER ::= { zxAnDrDhcpV6GlobalObjects 50 }
+    
+    zxAnDrDhcpV6InSolicitPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP solicit packets received by the DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 1 }
+        
+    zxAnDrDhcpV6InAdvertisePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP advertise packets received by the DHCPv6 
+              relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 2 }
+        
+    zxAnDrDhcpV6InRequestPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP request packets received by the DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 3 }
+        
+    zxAnDrDhcpV6InConfirmPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP confirm packets received by the DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 4 }
+        
+    zxAnDrDhcpV6InRenewPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP renew packets received by the DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 5 }
+    
+    zxAnDrDhcpV6InRebindPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP rebind packets received by the DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 6 }
+        
+    zxAnDrDhcpV6InReplyPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP reply packets received by the DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 7} 
+        
+    zxAnDrDhcpV6InReleasePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP release packets received by the DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 8 }
+        
+     zxAnDrDhcpV6InDeclinePkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP decline packets received by the DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 9 }
+        
+    zxAnDrDhcpV6InReconfigurePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP reconfigure packets received by the DHCPv6
+              relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 10 }
+        
+    zxAnDrDhcpV6InInfoRequestPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP information-request packets received by the 
+              DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 11 }
+        
+    zxAnDrDhcpV6InRelayForwPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP relay-forw packets received by the DHCPv6
+              relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 12 }
+        
+    zxAnDrDhcpV6InRelayReplyPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP relay-reply packets received by the DHCPv6 
+              relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 13 }
+
+    zxAnDrDhcpV6OutSolicitPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP solicit packets transmitted by the DHCPv6 
+              relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 14 }
+        
+    zxAnDrDhcpV6OutAdvertisePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP advertise packets transmitted by the DHCPv6 
+              relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 15 }
+        
+    zxAnDrDhcpV6OutRequestPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP request packets transmitted by the DHCPv6
+              relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 16 }
+        
+    zxAnDrDhcpV6OutConfirmPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP confirm packets transmitted by the DHCPv6
+              relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 17 }
+        
+    zxAnDrDhcpV6OutRenewPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP renew packets transmitted by the DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 18 }
+    
+    zxAnDrDhcpV6OutRebindPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP rebind packets transmitted by the DHCPv6
+              relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 19 }
+        
+    zxAnDrDhcpV6OutReplyPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP reply packets transmitted by the DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 20} 
+        
+    zxAnDrDhcpV6OutReleasePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP release packets transmitted by the DHCPv6 
+              relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 21 }
+        
+     zxAnDrDhcpV6OutDeclinePkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP decline packets transmitted by the DHCPv6 
+              relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 22 }
+        
+    zxAnDrDhcpV6OutReconfigurePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP reconfigure packets transmitted by the DHCPv6
+              relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 23 }
+        
+    zxAnDrDhcpV6OutInfoRequestPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP information-request packets transmitted by the 
+              DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 24 }
+        
+    zxAnDrDhcpV6OutRelayForwPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP relay-forw packets transmitted by the DHCPv6
+              relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 25 }
+        
+    zxAnDrDhcpV6OutRelayReplyPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP relay-reply packets transmitted by the DHCPv6
+              relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 26 }
+        
+    zxAnDrDhcpV6DrpSolicitPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP solicit packets dropped by the DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 27 }
+        
+    zxAnDrDhcpV6DrpAdvertisePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP advertise packets dropped by the DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 28 }
+        
+    zxAnDrDhcpV6DrpRequestPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP request packets dropped by the DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 29 }
+        
+    zxAnDrDhcpV6DrpConfirmPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP confirm packets dropped by the DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 30 }
+        
+    zxAnDrDhcpV6DrpRenewPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP renew packets dropped by the DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 31 }
+    
+    zxAnDrDhcpV6DrpRebindPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP rebind packets dropped by the DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 32 }
+        
+    zxAnDrDhcpV6DrpReplyPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP reply packets dropped by the DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 33} 
+        
+    zxAnDrDhcpV6DrpReleasePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP release packets dropped by the DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 34 }
+        
+     zxAnDrDhcpV6DrpDeclinePkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP decline packets dropped by the DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 35 }
+        
+    zxAnDrDhcpV6DrpReconfigurePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP reconfigure packets dropped by the DHCPv6
+              relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 36 }
+        
+    zxAnDrDhcpV6DrpInfoRequestPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP information-request packets dropped by the 
+              DHCPv6 relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 37 }
+        
+    zxAnDrDhcpV6DrpRelayForwPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP relay-forw packets dropped by the DHCPv6 
+              relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 38 }
+        
+    zxAnDrDhcpV6DrpRelayReplyPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP relay-reply packets dropped by the DHCPv6 
+              relay." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 39 }
+        
+    zxAnDrDhcpV6PktStatsEnable    OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enables or disables the DHCPv6 relay packet statistics function." 
+        DEFVAL  
+            { enabled }
+        ::= { zxAnDrDhcpV6PktStatsObjects 100 }
+                
+   zxAnDrDhcpV6PktStatsReset OBJECT-TYPE
+        SYNTAX      INTEGER {
+            reset(1)
+            }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Clear all the DHCPv6 relay packet statistics variables.
+             When get this variable, always return 1." 
+        ::= { zxAnDrDhcpV6PktStatsObjects 101 }
+    
+-------------------------------------------------------------------------------
+-- DHCPv6 relay server group configuration objects 
+------------------------------------------------------------------------------- 
+    zxAnDrDhcpV6SvrGrpTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnDrDhcpV6SvrGrpEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "This table provides to configure DHCPv6 relay server groups.
+                          
+             When a relay server group is created in a device supporting this
+             table, a corresponding entry of this table will be added.
+                
+             When a server group is destroyed in a device supporting this
+             table, a corresponding entry of this table will be deleted.
+             "
+        ::= { zxAnDrDhcpV6Objects 2 }
+    
+    zxAnDrDhcpV6SvrGrpEntry  OBJECT-TYPE
+        SYNTAX      ZxAnDrDhcpV6SvrGrpEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A row instance contains the configuration to create
+             or destroy DHCPv6 relay server group.
+             
+             zxAnDrDhcpV6SvrGrpDesc, zxAnDrDhcpV6SvrGrpWorkMode,
+             zxAnDrDhcpV6SvrMaxRetries and zxAnDrDhcpV6SvrUnavailableTime
+             are all optional.
+             "     
+        INDEX       { zxAnDrDhcpV6SvrGrpId }    
+        ::= { zxAnDrDhcpV6SvrGrpTable 1 }
+        
+    ZxAnDrDhcpV6SvrGrpEntry ::=    SEQUENCE {
+        zxAnDrDhcpV6SvrGrpId               Integer32,
+        zxAnDrDhcpV6SvrGrpDesc             DisplayString,
+        zxAnDrDhcpV6SvrGrpWorkMode         INTEGER,
+        zxAnDrDhcpV6SvrMaxRetries          Integer32,
+        zxAnDrDhcpV6SvrUnavailableTime     Integer32,        
+        zxAnDrDhcpV6SvrGrpRowStatus        RowStatus
+        }
+        
+    zxAnDrDhcpV6SvrGrpId OBJECT-TYPE
+        SYNTAX        Integer32(1..20)
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION   "DHCPv6 relay server group ID."
+        ::= { zxAnDrDhcpV6SvrGrpEntry 1 }
+        
+    zxAnDrDhcpV6SvrGrpDesc OBJECT-TYPE
+        SYNTAX     DisplayString( SIZE(0..32))
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION   
+            "Configure description of DHCPv6 relay server group."
+        DEFVAL     { "" }
+        ::= { zxAnDrDhcpV6SvrGrpEntry 2 }     
+        
+    zxAnDrDhcpV6SvrGrpWorkMode  OBJECT-TYPE
+        SYNTAX        INTEGER {
+            allSimultaneously(1),
+            roundRobin(2),
+            primaryFirst(3)
+            }
+
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION   
+            "allSimultaneously(1) : DHCPv6 relay forwards DHCPv6 messages to 
+                                    all DHCPv6 servers simultaneously.
+             roundRobin(2): DHCPv6 relay forwards DHCPv6 messages to 
+                            DHCPv6 servers in a round-robin manner.
+             primaryFirst(3):DHCPv6 relay always forwards DHCPv6 messages to 
+                          primary DHCPv6 server when primary server works well,
+                          and it forwards messages to secondary server only 
+                          after primary server is down.
+            "
+        DEFVAL     { roundRobin }
+        ::= { zxAnDrDhcpV6SvrGrpEntry 3 }
+        
+    zxAnDrDhcpV6SvrMaxRetries OBJECT-TYPE
+        SYNTAX     Integer32(5..20)
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION   
+            "Maximum retry times of DHCPv6 relay server in this group.
+            If the server does not respond to more than maximum retry times 
+            continuously, it will be considered unavailable."
+        DEFVAL     { 10 }
+        ::= { zxAnDrDhcpV6SvrGrpEntry 4 }          
+        
+    zxAnDrDhcpV6SvrUnavailableTime OBJECT-TYPE
+        SYNTAX     Integer32(5..3600)
+        UNITS      "seconds"
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION   
+            "Unavailable time of DHCPv6 relay server in this group.
+            Since server is considered unavailable, no DHCPv6 message will 
+            forwards to it, and after unavailable time, DHCPv6 message will 
+            forwards to it again."
+        DEFVAL     { 60 }
+        ::= { zxAnDrDhcpV6SvrGrpEntry 5 }         
+        
+    zxAnDrDhcpV6SvrGrpRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This object is used to manage the creation and deletion
+             of rows in this table. It only supports 'active(1)'
+             ,'createAndGo(4)'and 'destroy(6)' value.
+             
+             If this object is set to 'createAndGo(4)', the relay server
+             group is active(1).
+             
+             Setting this object value to destroy(6),
+             the relay server group is deleted."
+        ::= { zxAnDrDhcpV6SvrGrpEntry 50} 
+        
+-------------------------------------------------------------------------------
+-- DHCPv6 relay server group server configuration objects 
+-------------------------------------------------------------------------------
+    zxAnDrDhcpV6SvrGrpSvrTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnDrDhcpV6SvrGrpSvrEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table provides to configure servers in the 
+             DHCPv6 relay server groups."
+        ::= { zxAnDrDhcpV6Objects 3 }
+    
+    zxAnDrDhcpV6SvrGrpSvrEntry  OBJECT-TYPE
+        SYNTAX      ZxAnDrDhcpV6SvrGrpSvrEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A row instance contains relay server IP address,
+            relay server forwarding mode and relay server 
+            primary/secondary category
+            
+            To create a server, zxAnDrDhcpV6SvrGrpSvrIpAddress
+            is mandatory  with zxAnDrDhcpV6SvrGrpSvrRowStatus.
+            
+            zxAnDrDhcpV6SvrGrpSvrL3Interface and 
+            zxAnDrDhcpV6SvrGrpSvrCategory is optional."     
+        INDEX  { zxAnDrDhcpV6SvrGrpId, 
+                 zxAnDrDhcpV6SvrGrpSvrId }    
+        ::= { zxAnDrDhcpV6SvrGrpSvrTable 1 }
+        
+    ZxAnDrDhcpV6SvrGrpSvrEntry ::=     SEQUENCE {
+        zxAnDrDhcpV6SvrGrpSvrId             Integer32,
+        zxAnDrDhcpV6SvrGrpSvrIpAddress      InetAddress,
+        zxAnDrDhcpV6SvrGrpSvrL3Interface    Integer32,      
+        zxAnDrDhcpV6SvrGrpSvrCategory       INTEGER,
+        zxAnDrDhcpV6SvrGrpSvrRowStatus      RowStatus
+        }
+    
+    zxAnDrDhcpV6SvrGrpSvrId OBJECT-TYPE
+        SYNTAX        Integer32(1..8)
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION   "DHCPv6 relay server ID."
+        ::= { zxAnDrDhcpV6SvrGrpSvrEntry 1 }
+        
+    zxAnDrDhcpV6SvrGrpSvrIpAddress OBJECT-TYPE
+        SYNTAX        InetAddress
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION   "Server IP address of the DHCPv6 relay."
+        ::= { zxAnDrDhcpV6SvrGrpSvrEntry 2 } 
+        
+    zxAnDrDhcpV6SvrGrpSvrL3Interface OBJECT-TYPE
+        SYNTAX        Integer32 (0..2147483647)
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION   
+            "L3 interface of server IPv6 address, 
+             includes VLAN and super VLAN."
+        DEFVAL { 0 }
+        ::= { zxAnDrDhcpV6SvrGrpSvrEntry 3 } 
+         
+    zxAnDrDhcpV6SvrGrpSvrCategory OBJECT-TYPE
+        SYNTAX        INTEGER {
+            primary(1),
+            secondary(2)
+            }
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION   "The server is the primary or secondary."
+        DEFVAL { secondary }
+        ::= { zxAnDrDhcpV6SvrGrpSvrEntry 4 } 
+        
+    zxAnDrDhcpV6SvrGrpSvrRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This object is used to manage the creation and deletion
+             of rows in this table. It only supports 'active(1)'
+             ,'createAndGo(4)'and 'destroy(6)' value.
+             
+             If this object is set to 'createAndGo(4)', the relay server
+             is active(1).
+             
+             Setting this object value to destroy(6),
+             the relay server is deleted."
+        ::= { zxAnDrDhcpV6SvrGrpSvrEntry 50} 
+        
+-------------------------------------------------------------------------------
+-- DHCPv6 relay server policy using default server group configuration objects 
+------------------------------------------------------------------------------- 
+    zxAnDrDhcpV6SvrPolicyTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnDrDhcpV6SvrPolicyEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "This table provides to configure 
+             DHCPv6 relay server policy.
+                          
+             When a relay server policy is created in a device 
+             supporting this table, a corresponding entry of this 
+             table will be added.
+                
+             When a server policy is destroyed in a device 
+             supporting this table, a corresponding entry of 
+             this table will be deleted.
+             "
+        ::= { zxAnDrDhcpV6Objects 4 }
+    
+    zxAnDrDhcpV6SvrPolicyEntry  OBJECT-TYPE
+        SYNTAX      ZxAnDrDhcpV6SvrPolicyEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A row instance contains the configuration to create
+             or destroy DHCPv6 relay server policy.
+             
+             If the DHCPv6 relay policy specifies the optimal conditions, 
+             DHCPv6 relay selects server according to the VLAN. 
+             
+             When DHCPV6 relay receives message form DHCPV6 client, 
+             it will find VLAN entry according to DHCPv6 messages
+             VLAN, getting the server according to VLAN.
+             
+             Otherwise, it selects zxAnDrDhcpV6SvrPolicyDftSvrGrpId directly.
+                          
+             There are two operating modes of selecting server.             
+             case 1:
+             if zxAnDrDhcpV6SvrPolicyOptimalEn is enable(1),
+             these MIB objects should be configured:
+             zxAnDrDhcpV6SvrVlanPolicyStartId
+             zxAnDrDhcpV6SvrVlanPolicyEndId
+             zxAnDrDhcpV6SvrVlanPolicySvrGrp
+             zxAnDrDhcpV6SvrVlanPolicyStatus
+             
+             case 2:
+             if zxAnDrDhcpV6SvrPolicyOptimalEn is disabled(2),
+             these MIB objects should be configured:
+             zxAnDrDhcpV6SvrPolicyDftSvrGrpId
+             zxAnDrDhcpV6SvrPolicyRowStatus"
+        INDEX  { zxAnDrDhcpV6SvrPolicyName }    
+        ::= { zxAnDrDhcpV6SvrPolicyTable 1 }
+        
+    ZxAnDrDhcpV6SvrPolicyEntry ::=    SEQUENCE {
+        zxAnDrDhcpV6SvrPolicyName           DisplayString,
+        zxAnDrDhcpV6SvrPolicyOptimalEn      INTEGER,
+        zxAnDrDhcpV6SvrPolicyDftSvrGrpId    Integer32,
+        zxAnDrDhcpV6SvrPolicyRowStatus      RowStatus
+        }
+        
+    zxAnDrDhcpV6SvrPolicyName OBJECT-TYPE
+        SYNTAX        DisplayString( SIZE(1..16))                
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION   "DHCPv6 relay server policy name."
+        ::= { zxAnDrDhcpV6SvrPolicyEntry 1 }
+        
+    zxAnDrDhcpV6SvrPolicyOptimalEn OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+            }  
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION   
+            "enabled(1):selecting server according to VLAN, 
+                        using zxAnDrDhcpV6SvrVlanPolicyTable.
+             disabled(2): selecting server from server group which ID is 
+                        zxAnDrDhcpV6SvrPolicyDftSvrGrpId."
+        DEFVAL     {disabled}
+        ::= { zxAnDrDhcpV6SvrPolicyEntry 2 }         
+        
+    zxAnDrDhcpV6SvrPolicyDftSvrGrpId  OBJECT-TYPE
+        SYNTAX        Integer32(0..20)
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION   
+            "Default server group ID of this policy."
+        DEFVAL     { 0 }
+        ::= { zxAnDrDhcpV6SvrPolicyEntry 3 }
+        
+    zxAnDrDhcpV6SvrPolicyRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This object is used to manage the creation and deletion
+             of rows in this table. It only supports 'active(1)'
+             ,'createAndGo(4)'and 'destroy(6)' value.
+             
+             If this object is set to 'createAndGo(4)', the relay server
+             policy is active(1).
+             
+             Setting this object value to destroy(6),
+             the relay server policy is deleted."
+        ::= { zxAnDrDhcpV6SvrPolicyEntry 50} 
+        
+-------------------------------------------------------------------------------
+-- DHCPv6 relay server policy according to VLAN configuration objects 
+------------------------------------------------------------------------------- 
+    zxAnDrDhcpV6SvrVlanPolicyTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnDrDhcpV6SvrVlanPolicyEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "This table provides to configure 
+             DHCPv6 relay server VLAN policy.
+                          
+             When a relay server VLAN policy is created in a device 
+             supporting this table, a corresponding entry of this 
+             table will be added.
+                
+             When a server VLAN policy is destroyed in a device 
+             supporting this table, a corresponding entry of 
+             this table will be deleted.
+             "
+        ::= { zxAnDrDhcpV6Objects 5 }
+    
+    zxAnDrDhcpV6SvrVlanPolicyEntry  OBJECT-TYPE
+        SYNTAX      ZxAnDrDhcpV6SvrVlanPolicyEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A row instance contains the configuration to create
+             or destroy DHCPv6 relay server policy.
+             
+             It's usage refers to the description of
+             zxAnDrDhcpV6SvrPolicyEntry" 
+        INDEX  { zxAnDrDhcpV6SvrPolicyName,
+                 zxAnDrDhcpV6SvrVlanPolicyStartId,
+                 zxAnDrDhcpV6SvrVlanPolicyEndId  }        
+        ::= { zxAnDrDhcpV6SvrVlanPolicyTable 1 }
+        
+    ZxAnDrDhcpV6SvrVlanPolicyEntry ::=    SEQUENCE {
+        zxAnDrDhcpV6SvrVlanPolicyStartId      VlanId,
+        zxAnDrDhcpV6SvrVlanPolicyEndId        VlanId,
+        zxAnDrDhcpV6SvrVlanPolicySvrGrp       Integer32,
+        zxAnDrDhcpV6SvrVlanPolicyStatus       RowStatus
+        }
+        
+    zxAnDrDhcpV6SvrVlanPolicyStartId  OBJECT-TYPE
+        SYNTAX        VlanId
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION   
+            "Starting VLAN ID of this policy."
+        ::= { zxAnDrDhcpV6SvrVlanPolicyEntry 1 } 
+        
+    zxAnDrDhcpV6SvrVlanPolicyEndId  OBJECT-TYPE
+        SYNTAX        VlanId
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION   
+            "Ending VLAN ID of this policy."
+        ::= { zxAnDrDhcpV6SvrVlanPolicyEntry 2 } 
+    
+    zxAnDrDhcpV6SvrVlanPolicySvrGrp  OBJECT-TYPE
+        SYNTAX        Integer32(0..20)
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION   
+            "Server group ID of this policy."
+        DEFVAL     { 0 }
+        ::= { zxAnDrDhcpV6SvrVlanPolicyEntry 3 } 
+        
+    zxAnDrDhcpV6SvrVlanPolicyStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This object is used to manage the creation and deletion
+             of rows in this table. It only supports 'active(1)'
+             ,'createAndGo(4)'and 'destroy(6)' value.
+             
+             If this object is set to 'createAndGo(4)', the relay server
+             VLAN policy is active(1).
+             
+             Setting this object value to destroy(6),
+             the relay server VLAN policy is deleted."
+        ::= { zxAnDrDhcpV6SvrVlanPolicyEntry 50} 
+        
+-------------------------------------------------------------------------------
+-- DHCPv6 relay interface configuration objects 
+------------------------------------------------------------------------------- 
+    zxAnDrDhcpV6IfConfTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnDrDhcpV6IfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table is to provide DHCPv6 relay service apply to 
+             L3 interface. "
+        ::= { zxAnDrDhcpV6Objects 21 }
+    
+    zxAnDrDhcpV6IfConfEntry  OBJECT-TYPE
+        SYNTAX      ZxAnDrDhcpV6IfConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This list contains DHCPv6 relay parameters of L3 interface.
+             
+             All objects are optional.
+             
+             Configure agent IP, zxAnDrDhcpV6IfConfAgentIpAddress
+             is mandatory.
+             
+             Configure server IP, zxAnDrDhcpV6IfConfSvrIpAddress
+             is mandatory, zxAnDrDhcpV6IfConfSvrL3Interface
+             is optional.
+             " 
+        INDEX  { ifIndex}    
+        ::= { zxAnDrDhcpV6IfConfTable 1 }
+       
+    ZxAnDrDhcpV6IfConfEntry ::=  SEQUENCE {
+        zxAnDrDhcpV6IfConfSvrPolicyName  DisplayString,
+        zxAnDrDhcpV6IfConfAgentIpAddress InetAddress,
+        zxAnDrDhcpV6IfConfSvrIpAddress   InetAddress, 
+        zxAnDrDhcpV6IfConfSvrL3Interface Integer32
+        } 
+        
+    zxAnDrDhcpV6IfConfSvrPolicyName OBJECT-TYPE
+        SYNTAX        DisplayString(SIZE(0..16))
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "DHCPv6 relay policy name.
+             If policy name is not empty, this L3 interface selects the server 
+             according to policy, forwarding DHCPv6 messages to the selected
+             server.
+             If policy name is empty, this L3 interface forwards DHCPv6 messages
+             to the server which IP is zxAnDrDhcpV6IfConfSvrIpAddress."
+        DEFVAL        { "" }
+        ::= { zxAnDrDhcpV6IfConfEntry 1 }
+        
+    zxAnDrDhcpV6IfConfAgentIpAddress OBJECT-TYPE
+        SYNTAX        InetAddress
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "Agent IP address of the DHCPv6 relay."
+        DEFVAL        { '00000000000000000000000000000000'h }
+        ::= { zxAnDrDhcpV6IfConfEntry 2 } 
+        
+    zxAnDrDhcpV6IfConfSvrIpAddress OBJECT-TYPE
+        SYNTAX        InetAddress
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "Server IP address of the DHCPv6 server."
+        DEFVAL        { '00000000000000000000000000000000'h }
+        ::= { zxAnDrDhcpV6IfConfEntry 3 }    
+        
+    zxAnDrDhcpV6IfConfSvrL3Interface OBJECT-TYPE
+        SYNTAX        Integer32(0..2147483647)
+        MAX-ACCESS    read-write
+        STATUS        current
+        DESCRIPTION   
+            "L3 interfaces of DHCPv6 server IPv6 address, 
+            includes VLAN and super VLAN."
+        DEFVAL        { 0 }
+        ::= { zxAnDrDhcpV6IfConfEntry 4 } 
+
+-------------------------------------------------------------------
+-- DHCPv6 relay user view table 
+-------------------------------------------------------------------         
+    zxAnDrDhcpV6UserViewTable OBJECT-TYPE 
+        SYNTAX      SEQUENCE OF ZxAnDrDhcpV6UserViewEntry 
+        MAX-ACCESS  not-accessible 
+        STATUS      current 
+        DESCRIPTION 
+               "This table provides the DHCPv6 relay 
+                user information learnt by the interface
+                capable of this feature.
+                
+                ifIndex is the L3 interface includes VLAN
+                and super VLAN."        
+        ::= { zxAnDrDhcpV6Objects 31 }
+    
+    zxAnDrDhcpV6UserViewEntry OBJECT-TYPE 
+        SYNTAX      ZxAnDrDhcpV6UserViewEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current 
+        DESCRIPTION 
+               "A row instance contains MAC address, IP address of
+                DHCPv6 client, IP address of DHCPv6 server,
+                user port, protocol state,leased time
+                and status of this instance."
+        INDEX { ifIndex,
+                zxAnDrDhcpV6UserViewMac,
+                zxAnDrDhcpV6UserViewClntIpAddr} 
+        ::= { zxAnDrDhcpV6UserViewTable 1 }
+    
+    ZxAnDrDhcpV6UserViewEntry ::= SEQUENCE {
+        zxAnDrDhcpV6UserViewMac             MacAddress,
+        zxAnDrDhcpV6UserViewClntIpAddr      InetAddress,
+        zxAnDrDhcpV6UserViewClntIpPfxLen    Integer32,
+        zxAnDrDhcpV6UserViewState           INTEGER,
+        zxAnDrDhcpV6UserViewLeasedTime      DateAndTime
+        }
+        
+    zxAnDrDhcpV6UserViewMac  OBJECT-TYPE
+        SYNTAX      MacAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "MAC address of a DHCPv6 client host."
+        ::= { zxAnDrDhcpV6UserViewEntry 1 }
+        
+    zxAnDrDhcpV6UserViewClntIpAddr OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "IPv6 address/prefix of DHCPv6 client got form DHCPv6 server."
+        ::= { zxAnDrDhcpV6UserViewEntry 2 }
+        
+    zxAnDrDhcpV6UserViewClntIpPfxLen OBJECT-TYPE
+        SYNTAX      Integer32(1..128)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "IP address prefix length of DHCPv6 server."
+        ::= { zxAnDrDhcpV6UserViewEntry 3 }
+        
+    zxAnDrDhcpV6UserViewState OBJECT-TYPE
+        SYNTAX      INTEGER {
+            advertising(1),
+            bound(2)
+            }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "State of DHCPv6 process."
+        ::= { zxAnDrDhcpV6UserViewEntry 4 }
+    
+    zxAnDrDhcpV6UserViewLeasedTime OBJECT-TYPE
+        SYNTAX      DateAndTime
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Leased time of this DHCPv6 relay users."
+        ::= { zxAnDrDhcpV6UserViewEntry 5 }
+
+--------------------------------------------------------------------------------
+-- DHCPv6 relay interface packet statistics table
+--------------------------------------------------------------------------------
+    zxAnDrDhcpV6IfPktStatsTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnDrDhcpV6IfPktStatsEntry 
+        MAX-ACCESS  not-accessible
+        STATUS      current 
+        DESCRIPTION 
+               "DHCPv6 relay interface packet statistics table."
+        ::= { zxAnDrDhcpV6Objects 50 }
+
+    zxAnDrDhcpV6IfPktStatsEntry OBJECT-TYPE 
+        SYNTAX      ZxAnDrDhcpV6IfPktStatsEntry
+        MAX-ACCESS  not-accessible 
+        STATUS      current 
+        DESCRIPTION 
+               "An entry of zxAnDrDhcpV6IfPktStatsTable."
+        INDEX { ifIndex,
+               zxAnSubIfIndex }
+        ::= { zxAnDrDhcpV6IfPktStatsTable 1 }
+
+    ZxAnDrDhcpV6IfPktStatsEntry ::= SEQUENCE {
+        zxAnDrDhcpV6IfInSolicitPkts       Counter32,
+        zxAnDrDhcpV6IfInAdvertisePkts     Counter32,
+        zxAnDrDhcpV6IfInRequestPkts       Counter32,
+        zxAnDrDhcpV6IfInConfirmPkts       Counter32,
+        zxAnDrDhcpV6IfInRenewPkts         Counter32,
+        zxAnDrDhcpV6IfInRebindPkts        Counter32,
+        zxAnDrDhcpV6IfInReplyPkts         Counter32,
+        zxAnDrDhcpV6IfInReleasePkts       Counter32,
+        zxAnDrDhcpV6IfInDeclinePkts       Counter32,
+        zxAnDrDhcpV6IfInReconfigurePkts   Counter32,
+        zxAnDrDhcpV6IfInInfoReqPkts       Counter32,
+        zxAnDrDhcpV6IfInRelayForwPkts     Counter32,
+        zxAnDrDhcpV6IfInRelayReplyPkts    Counter32,
+        zxAnDrDhcpV6IfOutSolicitPkts      Counter32,
+        zxAnDrDhcpV6IfOutAdvertisePkts    Counter32,
+        zxAnDrDhcpV6IfOutRequestPkts      Counter32,
+        zxAnDrDhcpV6IfOutConfirmPkts      Counter32,
+        zxAnDrDhcpV6IfOutRenewPkts        Counter32,
+        zxAnDrDhcpV6IfOutRebindPkts       Counter32,
+        zxAnDrDhcpV6IfOutReplyPkts        Counter32,
+        zxAnDrDhcpV6IfOutReleasePkts      Counter32,
+        zxAnDrDhcpV6IfOutDeclinePkts      Counter32,
+        zxAnDrDhcpV6IfOutReconfigurePkts  Counter32,
+        zxAnDrDhcpV6IfOutInfoReqPkts      Counter32,
+        zxAnDrDhcpV6IfOutRelayForwPkts    Counter32,
+        zxAnDrDhcpV6IfOutRelayReplyPkts   Counter32,
+        zxAnDrDhcpV6IfDrpSolicitPkts      Counter32,
+        zxAnDrDhcpV6IfDrpAdvertisePkts    Counter32,
+        zxAnDrDhcpV6IfDrpRequestPkts      Counter32,
+        zxAnDrDhcpV6IfDrpConfirmPkts      Counter32,
+        zxAnDrDhcpV6IfDrpRenewPkts        Counter32,
+        zxAnDrDhcpV6IfDrpRebindPkts       Counter32,
+        zxAnDrDhcpV6IfDrpReplyPkts        Counter32,
+        zxAnDrDhcpV6IfDrpReleasePkts      Counter32,
+        zxAnDrDhcpV6IfDrpDeclinePkts      Counter32,
+        zxAnDrDhcpV6IfDrpReconfigurePkts  Counter32,
+        zxAnDrDhcpV6IfDrpInfoReqPkts      Counter32,
+        zxAnDrDhcpV6IfDrpRelayForwPkts    Counter32,
+        zxAnDrDhcpV6IfDrpRelayReplyPkts   Counter32,
+        zxAnDrDhcpV6IfPktStatsEnable      INTEGER,
+        zxAnDrDhcpV6IfPktStatsReset       INTEGER,
+        zxAnDrDhcpV6IfPktStatsRowStatus   RowStatus
+        }
+
+    zxAnDrDhcpV6IfInSolicitPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP solicit packets received by the DHCPv6 relay 
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 2 }
+        
+    zxAnDrDhcpV6IfInAdvertisePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP advertise packets received by the DHCPv6 relay 
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 3 }
+        
+    zxAnDrDhcpV6IfInRequestPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP request packets received by the DHCPv6 relay 
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 4 }
+        
+    zxAnDrDhcpV6IfInConfirmPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP confirm packets received by the DHCPv6 relay 
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 5 }
+        
+    zxAnDrDhcpV6IfInRenewPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP renew packets received by the DHCPv6 relay 
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 6 }
+    
+    zxAnDrDhcpV6IfInRebindPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP rebind packets received by the DHCPv6 relay 
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 7 }
+        
+    zxAnDrDhcpV6IfInReplyPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP reply packets received by the DHCPv6 relay 
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 8} 
+        
+    zxAnDrDhcpV6IfInReleasePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP release packets received by the DHCPv6 relay 
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 9 }
+        
+     zxAnDrDhcpV6IfInDeclinePkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP decline packets received by the DHCPv6 relay 
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 10 }
+        
+    zxAnDrDhcpV6IfInReconfigurePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP reconfigure packets received by the DHCPv6 
+              relay interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 11 }
+        
+    zxAnDrDhcpV6IfInInfoReqPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP information-request packets received by the 
+              DHCPv6 relay interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 12 }
+        
+    zxAnDrDhcpV6IfInRelayForwPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP relay-forw packets received by the DHCPv6 relay 
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 13 }
+        
+    zxAnDrDhcpV6IfInRelayReplyPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP relay-reply packets received by the DHCPv6 
+              relay interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 14 }
+
+    zxAnDrDhcpV6IfOutSolicitPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP solicit packets transmitted by the DHCPv6 
+              relay interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 15 }
+        
+    zxAnDrDhcpV6IfOutAdvertisePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP advertise packets transmitted by the DHCPv6 
+              relay interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 16 }
+        
+    zxAnDrDhcpV6IfOutRequestPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP request packets transmitted by the DHCPv6 relay
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 17 }
+        
+    zxAnDrDhcpV6IfOutConfirmPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP confirm packets transmitted by the DHCPv6 relay
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 18 }
+        
+    zxAnDrDhcpV6IfOutRenewPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP renew packets transmitted by the DHCPv6 relay
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 19 }
+    
+    zxAnDrDhcpV6IfOutRebindPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP rebind packets transmitted by the DHCPv6 relay
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 20 }
+        
+    zxAnDrDhcpV6IfOutReplyPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP reply packets transmitted by the DHCPv6 relay
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 21} 
+        
+    zxAnDrDhcpV6IfOutReleasePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP release packets transmitted by the DHCPv6 
+              relay interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 22 }
+        
+     zxAnDrDhcpV6IfOutDeclinePkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP decline packets transmitted by the DHCPv6 
+              relay interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 23 }
+        
+    zxAnDrDhcpV6IfOutReconfigurePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP reconfigure packets transmitted by the DHCPv6 
+              relay interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 24 }
+        
+    zxAnDrDhcpV6IfOutInfoReqPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP information-request packets transmitted by the 
+              DHCPv6 relay interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 25 }
+        
+    zxAnDrDhcpV6IfOutRelayForwPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP relay-forw packets transmitted by the DHCPv6 
+              relay interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 26 }
+        
+    zxAnDrDhcpV6IfOutRelayReplyPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP relay-reply packets transmitted by the DHCPv6 
+              relay interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 27 }
+
+    zxAnDrDhcpV6IfDrpSolicitPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP solicit packets dropped by the DHCPv6 relay
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 28 }
+        
+    zxAnDrDhcpV6IfDrpAdvertisePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP advertise packets dropped by the DHCPv6 relay
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 29 }
+        
+    zxAnDrDhcpV6IfDrpRequestPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP request packets dropped by the DHCPv6 relay
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 30 }
+        
+    zxAnDrDhcpV6IfDrpConfirmPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP confirm packets dropped by the DHCPv6 relay 
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 31 }
+        
+    zxAnDrDhcpV6IfDrpRenewPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP renew packets dropped by the DHCPv6 relay 
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 32 }
+    
+    zxAnDrDhcpV6IfDrpRebindPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP rebind packets dropped by the DHCPv6 relay 
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 33 }
+        
+    zxAnDrDhcpV6IfDrpReplyPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP reply packets dropped by the DHCPv6 relay 
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 34} 
+        
+    zxAnDrDhcpV6IfDrpReleasePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP release packets dropped by the DHCPv6 relay 
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 35 }
+        
+     zxAnDrDhcpV6IfDrpDeclinePkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP decline packets dropped by the DHCPv6 relay 
+              interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 36 }
+        
+    zxAnDrDhcpV6IfDrpReconfigurePkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP reconfigure packets dropped by the DHCPv6 
+              relay interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 37 }
+        
+    zxAnDrDhcpV6IfDrpInfoReqPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP information-request packets dropped by the 
+              DHCPv6 relay interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 38 }
+        
+    zxAnDrDhcpV6IfDrpRelayForwPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP relay-forw packets dropped by the DHCPv6 
+              relay interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 39 }
+        
+    zxAnDrDhcpV6IfDrpRelayReplyPkts OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The number of DHCP relay-reply packets dropped by the DHCPv6 
+              relay interface." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 40 }
+
+    zxAnDrDhcpV6IfPktStatsEnable OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enables or disables the DHCPv6 relay interface packet statistics 
+             function." 
+        DEFVAL  
+            { enabled }
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 98}
+
+    zxAnDrDhcpV6IfPktStatsReset OBJECT-TYPE
+        SYNTAX      INTEGER {
+            reset(1)
+            }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Clear all the DHCPv6 relay interface packet statistics variables.
+             When get this variable, always return 1." 
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 99}
+        
+    zxAnDrDhcpV6IfPktStatsRowStatus   OBJECT-TYPE
+        SYNTAX         RowStatus
+        MAX-ACCESS     read-create
+        STATUS         current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnPvcIfCurrStatsEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnDrDhcpV6IfPktStatsEntry 100 }
+
+-------------------------------------------------------------------
+-- DHCPv6 relay trap
+------------------------------------------------------------------- 
+    zxAnDrDhcpV6ServerUnavailableAlm NOTIFICATION-TYPE
+        OBJECTS 
+            {
+                zxAnDrDhcpV6SvrGrpSvrIpAddress
+            }
+        STATUS  current
+        DESCRIPTION
+            "NE sends the DHCPv6 messages to a specific DHCP server, 
+             if the DHCP server does not reply, this trap will 
+             be sent with the server IP."
+        ::= { zxAnDrDhcpV6Traps 1 }   
+     
+    zxAnDrDhcpV6ServerUnavailableClr NOTIFICATION-TYPE
+        OBJECTS 
+            {
+                zxAnDrDhcpV6SvrGrpSvrIpAddress
+            }
+        STATUS  current
+        DESCRIPTION
+            "Once NE receives reply from DHCP server, 
+             zxAnDrDhcpV6ServerUnavailableAlm will be cleared by sending
+             this trap."
+        ::= { zxAnDrDhcpV6Traps 2 }     
+        
+    zxAnDrDhcpV6AllServerUnavailAlm NOTIFICATION-TYPE
+        OBJECTS 
+            {
+                zxAnDrDhcpV6SvrGrpDesc
+            }
+        STATUS  current
+        DESCRIPTION
+            "NE sends requests to all DHCPv6 servers which are considered as 
+            a group, once NE doesn't receive any reply from DHCPv6 servers group 
+            during a period, this trap will be sent with server group ID."
+        ::= { zxAnDrDhcpV6Traps 3 }   
+     
+    zxAnDrDhcpV6AllServerUnavailClr NOTIFICATION-TYPE
+        OBJECTS 
+            {
+                zxAnDrDhcpV6SvrGrpDesc
+            }
+        STATUS  current
+        DESCRIPTION
+            "Once NE receives reply from DHCPv6 server group, 
+             zxAnDrDhcpV6AllServerUnavailAlm will be cleared by sending
+             this trap."
+        ::= { zxAnDrDhcpV6Traps 4 } 
+       
+        
+-------------------------------------------------------------------
+-- DHCP conformance
+-------------------------------------------------------------------         
+    zxAnDhcpRelayConformance    
+        OBJECT IDENTIFIER ::= { zxAnDhcpRelayMib 4 }
+    
+    zxAnDhcpRelayCompliances    
+        OBJECT IDENTIFIER ::= { zxAnDhcpRelayConformance 1 }
+    zxAnDhcpRelayGroups         
+        OBJECT IDENTIFIER ::= { zxAnDhcpRelayConformance 2 } 
+        
+        
+    zxAnDrDhcpV4Compliances MODULE-COMPLIANCE
+        STATUS  current
+        DESCRIPTION
+            "The compliance statement for implementing 
+             IPV4 DHCP relay MIB."
+        MODULE
+        MANDATORY-GROUPS { 
+                            zxAnDrDhcpV4GlobalGroup,
+                            zxAnDrDhcpV4SvrGrpGroup,
+                            zxAnDrDhcpV4SvrGrpSvrGroup,
+                            zxAnDrDhcpV4SvrPolicyGrpGroup,
+                            zxAnDrDhcpV4IfConfGroup, 
+                            zxAnDrDhcpV4UserViewGroup,
+                            zxAnDrDhcpV4TrapGroup}
+        GROUP           zxAnDrDhcpV4IpBundleGroup
+        DESCRIPTION
+            "This group is mandatory only for IP bundle service."
+                
+        GROUP           zxAnDrDhcpV4IpBundleIpAddrGroup
+        DESCRIPTION
+            "This group is mandatory only for IP bundle service."
+        ::= { zxAnDhcpRelayCompliances 1 }  
+        
+    zxAnDrDhcpV6Compliances MODULE-COMPLIANCE
+        STATUS  current
+        DESCRIPTION
+               "The compliance statement for implementing 
+                IPV6 DHCP relay MIB."
+        MODULE
+        MANDATORY-GROUPS { 
+                            zxAnDrDhcpV6GlobalGroup,
+                            zxAnDrDhcpV6SvrPolicyGroup,
+                            zxAnDrDhcpV6SvrVlanPolicyGroup,
+                            zxAnDrDhcpV6IfConfGroup,
+                            zxAnDrDhcpV6UserViewGroup,
+                            zxAnDrDhcpV6TrapGroup
+                         }
+        GROUP           zxAnDrDhcpV6SvrGrpGroup
+        DESCRIPTION
+            "This group is mandatory only without DHCPv6 relay server 
+             in the zxAnDrDhcpV6IfConfGroup."
+                
+        GROUP           zxAnDrDhcpV6SvrGrpSvrGroup
+        DESCRIPTION
+            "This group is mandatory only without DHCPv6 relay server 
+             in the zxAnDrDhcpV6IfConfGroup."
+        ::= { zxAnDhcpRelayCompliances 2 }     
+
+
+    zxAnDrDhcpV4GlobalGroup OBJECT-GROUP
+        OBJECTS         { zxAnDrDhcpV4MaxUsers,
+                          zxAnDrDhcpV4ProxyLeaseTime,
+                          zxAnDrDhcpV4Cos,
+                          zxAnDrDhcpV4ReplyForwardMode,
+                          zxAnDrDhcpV4ServerId }
+        STATUS          current
+        DESCRIPTION
+               "The object is used to configure as well as 
+                show information regarding DHCPv4 global configuration."
+        ::= { zxAnDhcpRelayGroups 1 }
+        
+    zxAnDrDhcpV4SvrGrpGroup OBJECT-GROUP
+        OBJECTS         { zxAnDrDhcpV4SvrGrpWorkMode,
+                          zxAnDrDhcpV4SvrUnavailableTime,
+                          zxAnDrDhcpV4SvrGrpDesc,
+                          zxAnDrDhcpV4SvrMaxRetries,
+                          zxAnDrDhcpV4SvrGrpRowStatus }
+        STATUS          current
+        DESCRIPTION
+               "The object is used to configure as well as 
+                show information regarding DHCPv4 server group
+                configuration."
+        ::= { zxAnDhcpRelayGroups 2 }
+        
+    zxAnDrDhcpV4SvrGrpSvrGroup OBJECT-GROUP
+        OBJECTS         { zxAnDrDhcpV4SvrGrpSvrIpAddress,
+                          zxAnDrDhcpV4SvrGrpSvrForwardMode,
+                          zxAnDrDhcpV4SvrGrpSvrCategory,
+                          zxAnDrDhcpV4SvrGrpSvrRowStatus }
+        STATUS          current
+        DESCRIPTION
+               "The object is used to configure as well as 
+                show information regarding DHCPv4 server
+                configuration."
+        ::= { zxAnDhcpRelayGroups 3 }
+        
+    zxAnDrDhcpV4SvrPolicyGrpGroup OBJECT-GROUP
+        OBJECTS         { zxAnDrDhcpV4SvrPolicySvrGrpId,
+                          zxAnDrDhcpV4SvrPolicyVClassId,
+                          zxAnDrDhcpV4SvrPolicyRowStatus }
+        STATUS          current
+        DESCRIPTION
+               "The object is used to configure as well as 
+                show information regarding DHCPv4 server
+                policy group configuration."
+        ::= { zxAnDhcpRelayGroups 4 }
+    
+    zxAnDrDhcpV4IfConfGroup OBJECT-GROUP
+        OBJECTS         { zxAnDrDhcpV4IfConfAgentIpAddress,
+                          zxAnDrDhcpV4IfConfSvrGrpId,
+                          zxAnDrDhcpV4IfConfSvrPolicy,
+                          zxAnDrDhcpV4IfConfForwardSrcIp,
+                          zxAnDrDhcpV4IfConfIpBundleEnable }
+        STATUS          current
+        DESCRIPTION
+               "The object is used to configure as well as 
+                show information regarding DHCPv4 interface
+                configuration."
+        ::= { zxAnDhcpRelayGroups 5 }
+        
+    zxAnDrDhcpV4IpBundleGroup OBJECT-GROUP
+        OBJECTS         { zxAnDrDhcpV4IpBundleRowStatus }
+        STATUS          current
+        DESCRIPTION
+               "The object is used to configure as well as 
+                show information regarding DHCPv4 IP bundle
+                configuration."
+        ::= { zxAnDhcpRelayGroups 6 }
+        
+    zxAnDrDhcpV4IpBundleIpAddrGroup OBJECT-GROUP
+        OBJECTS         { zxAnDrDhcpV4IpBundleIpCategory,
+                          zxAnDrDhcpV4IpBundleRowStatus }
+        STATUS          current
+        DESCRIPTION
+               "The object is used to configure as well as 
+                show information regarding DHCPv4 IP bundle
+                IP address configuration."
+        ::= { zxAnDhcpRelayGroups 7 }
+    
+    
+    zxAnDrDhcpV4UserViewGroup      OBJECT-GROUP
+        OBJECTS         { zxAnDrDhcpV4UserViewClntIpAddr,
+                          zxAnDrDhcpV4UserViewSvrIpAddr,
+                          zxAnDrDhcpV4UserViewClntUserPort,
+                          zxAnDrDhcpV4UserViewState,
+                          zxAnDrDhcpV4UserViewLeasedTime}
+        STATUS          current
+        DESCRIPTION
+               "The object is used to clear as well as 
+                show information regarding DHCPv4 relay
+                user information."
+        ::= { zxAnDhcpRelayGroups 8 }
+        
+    zxAnDrDhcpV4TrapGroup      OBJECT-GROUP
+        OBJECTS         { zxAnDrDhcpV4AllServerUnavailAlm,
+                          zxAnDrDhcpV4AllServerUnavailClr }
+        STATUS          current
+        DESCRIPTION
+               "The object is used to indicate 
+                the relay server unavailable notification."
+        ::= { zxAnDhcpRelayGroups 9 }
+        
+    zxAnDrDhcpV6GlobalGroup OBJECT-GROUP
+        OBJECTS         { zxAnDrDhcpV6ForwardMode }
+        STATUS          current
+        DESCRIPTION
+               "The object is used to configure as well as 
+                show information regarding DHCPv6 global configuration."
+        ::= { zxAnDhcpRelayGroups 20 }  
+    
+    zxAnDrDhcpV6SvrPolicyGroup OBJECT-GROUP
+        OBJECTS         { zxAnDrDhcpV6SvrPolicyDftSvrGrpId,
+                          zxAnDrDhcpV6SvrPolicyOptimalEn,
+                          zxAnDrDhcpV6SvrPolicyRowStatus }
+        STATUS          current
+        DESCRIPTION
+               "The object is used to configure as well as 
+                show information regarding DHCPv6 server policy
+                configuration."
+        ::= { zxAnDhcpRelayGroups 21 }  
+        
+    zxAnDrDhcpV6SvrVlanPolicyGroup OBJECT-GROUP
+        OBJECTS         { zxAnDrDhcpV6SvrVlanPolicySvrGrp,
+                          zxAnDrDhcpV6SvrVlanPolicyStatus }
+        STATUS          current
+        DESCRIPTION
+               "The object is used to configure as well as 
+                show information regarding DHCPv6 server policy
+                VLAN configuration."
+        ::= { zxAnDhcpRelayGroups 22 }
+        
+    zxAnDrDhcpV6IfConfGroup OBJECT-GROUP
+        OBJECTS         { zxAnDrDhcpV6IfConfSvrPolicyName,
+                          zxAnDrDhcpV6IfConfAgentIpAddress,
+                          zxAnDrDhcpV6IfConfSvrIpAddress,
+                          zxAnDrDhcpV6IfConfSvrL3Interface }
+        STATUS          current
+        DESCRIPTION
+               "The object is used to configure as well as 
+                show information regarding DHCPv6 interface
+                configuration."
+        ::= { zxAnDhcpRelayGroups 23 }  
+        
+    zxAnDrDhcpV6UserViewGroup      OBJECT-GROUP
+        OBJECTS         { zxAnDrDhcpV6UserViewClntIpPfxLen,
+                          zxAnDrDhcpV6UserViewState,
+                          zxAnDrDhcpV4UserViewLeasedTime}
+        STATUS          current
+        DESCRIPTION
+               "The object is used to show information regarding 
+               DHCPv6 relay user information."
+        ::= { zxAnDhcpRelayGroups 24 } 
+        
+    zxAnDrDhcpV6SvrGrpGroup OBJECT-GROUP
+        OBJECTS         { zxAnDrDhcpV6SvrGrpDesc,
+                          zxAnDrDhcpV6SvrGrpWorkMode,
+                          zxAnDrDhcpV6SvrMaxRetries,
+                          zxAnDrDhcpV6SvrUnavailableTime,
+                          zxAnDrDhcpV6SvrGrpRowStatus }
+        STATUS          current
+        DESCRIPTION
+               "The object is used to configure as well as 
+                show information regarding DHCPv6 server group
+                configuration."
+        ::= { zxAnDhcpRelayGroups 25 }
+        
+    zxAnDrDhcpV6SvrGrpSvrGroup OBJECT-GROUP
+        OBJECTS         { zxAnDrDhcpV6SvrGrpSvrIpAddress,
+                          zxAnDrDhcpV6SvrGrpSvrL3Interface,
+                          zxAnDrDhcpV6SvrGrpSvrCategory,
+                          zxAnDrDhcpV6SvrGrpSvrRowStatus }
+        STATUS          current
+        DESCRIPTION
+               "The object is used to configure as well as 
+                show information regarding DHCPv6 server group
+                configuration."
+        ::= { zxAnDhcpRelayGroups 26 } 
+    
+    zxAnDrDhcpV6TrapGroup      OBJECT-GROUP
+        OBJECTS         { zxAnDrDhcpV6ServerUnavailableAlm,
+                          zxAnDrDhcpV6ServerUnavailableClr }
+        STATUS          current
+        DESCRIPTION
+               "The object is used to indicate 
+                the relay server unavailable notification."
+        ::= { zxAnDhcpRelayGroups 27 }
+END

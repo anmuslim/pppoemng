@@ -1,0 +1,344 @@
+ZTE-AN-RTC-MIB    DEFINITIONS ::= BEGIN
+    IMPORTS     
+        RowStatus                         FROM SNMPv2-TC
+        DisplayString                     FROM SNMPv2-TC
+        TruthValue                        FROM SNMPv2-TC
+        DateAndTime                       FROM SNMPv2-TC
+        MODULE-IDENTITY                   FROM SNMPv2-SMI
+        OBJECT-TYPE                       FROM SNMPv2-SMI
+        Integer32                         FROM SNMPv2-SMI
+        Counter64                         FROM SNMPv2-SMI
+        Unsigned32                        FROM SNMPv2-SMI
+        NOTIFICATION-TYPE                 FROM SNMPv2-SMI
+        zxAccessNode                      FROM ZTE-AN-SMI
+        zxAnSystem                        FROM ZTE-AN-SMI
+        MODULE-COMPLIANCE                 FROM SNMPv2-CONF
+        OBJECT-GROUP                      FROM SNMPv2-CONF
+        NOTIFICATION-GROUP                FROM SNMPv2-CONF;
+
+    zxAnRtcMib  MODULE-IDENTITY
+        LAST-UPDATED    "201107260000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Wang Lin     ZTE Corporation
+                         Mail: wang.lin30@zte.com.cn
+                         Tel : +86-21-68897315
+                         
+                         Xun Jun      ZTE Corporation
+                         Mail: xu.jun7@zte.com.cn
+                         Tel : +86-21-68897315
+                         
+                         Chen AiMin    ZTE Corporation
+                         Mail: chen.aimin@zte.com.cn
+                         Tel : +86-21-68897128"
+        DESCRIPTION     
+            "This MIB defines zte Access Node RTC(Real time clock) 
+            configuration."
+        
+        REVISION        "201107260000Z"
+        DESCRIPTION
+            "Add multi-variables usage rules for variables of time zone 
+            configuration."
+        REVISION        "201105260000Z"
+        DESCRIPTION
+            "Initial version of this MIB module."
+        ::=  { zxAnSystem 15 }  
+    
+-------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. NE Time and Zone Configuration
+-- 2. Summer Time Configuration
+-- 3. Summer Time Trap
+
+-- Following conformance information is defined.
+-- 4. zxAnRtcConformance
+
+-------------------------------------------------------------------------------
+    zxAnRtcObjects                   OBJECT IDENTIFIER::={zxAnRtcMib       2  }
+
+    zxAnRtcTimeAndZoneObjects        OBJECT IDENTIFIER::={zxAnRtcObjects   1  }
+    zxAnRtcTimeAndZoneGlobalObjects  OBJECT IDENTIFIER
+                                            ::={zxAnRtcTimeAndZoneObjects  1  }
+    zxAnRtcSummerTimeObjects         OBJECT IDENTIFIER::={zxAnRtcObjects   2  }
+    zxAnRtcSummerTimeGlobalObjects   OBJECT IDENTIFIER
+                                            ::={zxAnRtcSummerTimeObjects   1  }
+    zxAnRtcNotifications             OBJECT IDENTIFIER ::= {zxAnRtcMib     3  }
+    zxAnRtcSummerTimeTraps           OBJECT IDENTIFIER 
+                                            ::= {zxAnRtcNotifications      2  } 
+       
+-------------------------------------------------------------------------------
+-- 1. NE Time and Zone Configuration
+-------------------------------------------------------------------------------  
+    zxAnRtcSysDateTime   OBJECT-TYPE     
+       SYNTAX      DateAndTime
+       MAX-ACCESS  read-write
+       STATUS      current
+       DESCRIPTION "Date and time of access node, the format is yyyymmddHHMMSS.
+                      tokens    contents     range
+                      yyyy       year        0000-3000
+                      mm         month       1..12
+                      dd         day         1..31
+                      HH         hour        0..23
+                      MM         minute      0..59
+                      SS         second      0..59
+
+                      For example, 21 April 2009 00:00:00 GMT
+                      should be given as
+                          '20090421000000'
+                    "
+       ::=  {  zxAnRtcTimeAndZoneGlobalObjects  1  }
+
+    zxAnRtcZoneType OBJECT-TYPE     
+       SYNTAX      INTEGER  { east ( 1 ) , west ( 2 ) , zero ( 3 ) } 
+       MAX-ACCESS  read-write
+       STATUS      current
+       DESCRIPTION "Time zone type. There are three types:
+                    - east: east time zone
+                    - west: west time zone
+                    - zero: GMT time zone.
+                    
+                    The multi-variables binding rule should be complied with 
+                    when a manager configures time zone. According to this rule, 
+                    all the related mib variables must be included in one SNMP 
+                    set operation. 
+                    
+                    There are two types of variables: mandatory and optional.
+                    All of the mandatory variables must be included in one SNMP
+                    set operation. Optional variables may be included in one 
+                    SNMP set operation with the mandatory variables, but must 
+                    not be used alone. 
+                    
+                    To configure time zone, the mandatory and optional variables 
+                    are as follows:
+                    mandatoty: zxAnRtcZoneType, zxAnRtcZoneAlias,
+                               zxAnRtcZoneHours, zxAnRtcZoneMinutes
+                    optional : none
+                   "
+       ::=  {  zxAnRtcTimeAndZoneGlobalObjects  2  }
+
+    zxAnRtcZoneAlias   OBJECT-TYPE     
+       SYNTAX      DisplayString  ( SIZE ( 1 .. 32  ) )
+       MAX-ACCESS  read-write
+       STATUS      current
+       DESCRIPTION "Zone alias name.
+       
+                    This variable must comply with the multi-variables binding 
+                    rule described in zxAnRtcZoneType."
+       ::=  {  zxAnRtcTimeAndZoneGlobalObjects  3  }    
+       
+    zxAnRtcZoneHours   OBJECT-TYPE     
+       SYNTAX      Integer32(0..13)
+       MAX-ACCESS  read-write
+       STATUS      current
+       DESCRIPTION "zxAnRtcZoneType.
+                    - If zxAnRtcZoneType is west, the value range is 0-12. 
+                    - If zxAnRtcZoneType is east, the value range is 0-13.
+                    - If zxAnRtcZoneType is zero, the value must be zero.
+                    
+                    This variable must comply with the multi-variables binding 
+                    rule described in zxAnRtcZoneType."
+       ::=  {  zxAnRtcTimeAndZoneGlobalObjects  4  }    
+     
+
+    zxAnRtcZoneMinutes   OBJECT-TYPE 
+        SYNTAX      Integer32(0..60)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "Minutes offset in a time zone.
+                     - If zxAnRtcZoneType is west, the value range is 0-60. 
+                     - If zxAnRtcZoneType is east, the value range is 0-60.
+                     - If zxAnRtcZoneType is zero, the value must be zero.
+        
+                     This variable must comply with the multi-variables
+                     binding rule described in zxAnRtcZoneType."
+        ::=  {  zxAnRtcTimeAndZoneGlobalObjects  5  }
+
+
+-------------------------------------------------------------------------------
+-- 2.Summer Time Configuration
+-------------------------------------------------------------------------------
+    zxAnRtcSummerTimeAdminStatus    OBJECT-TYPE 
+       SYNTAX             INTEGER  
+          { 
+              enable ( 1 ) , 
+              disable ( 2 ) 
+          } 
+       MAX-ACCESS       read-write
+       STATUS           current
+       DESCRIPTION      "An indication of whether the summer time feature
+                      is enabled on this device. When this object
+                      is set to enable, then zxAnRtcSummerTimeOffset,
+                      zxAnRtcSummerTimeStart and zxAnRtcSummerTimeEnd  objects 
+                      are set to default values. When this object is set
+                      to disable, then zxAnRtcSummerTimeOffset, 
+                      zxAnRtcSummerTimeStart,zxAnRtcSummerTimeEnd objects are 
+                      not instantiated and the summer time feature is disabled"
+       DEFVAL { disable }
+       ::=  {  zxAnRtcSummerTimeGlobalObjects  1  }
+       
+    zxAnRtcSummerTimeName   OBJECT-TYPE     
+       SYNTAX      DisplayString  ( SIZE ( 1 .. 32  ) )
+       MAX-ACCESS  read-write
+       STATUS      current
+       DESCRIPTION "Summer Time name."
+       ::=  {  zxAnRtcSummerTimeGlobalObjects  2  }    
+       
+    zxAnRtcSummerTimeType    OBJECT-TYPE 
+       SYNTAX             INTEGER  
+          { 
+              once ( 1 ) , 
+              recurring ( 2 ) 
+          } 
+       MAX-ACCESS       read-write
+       STATUS           current
+       DESCRIPTION      "If type is once,the summer time feature will work only
+                        once on this device.If type is  recurring,
+       the summer time feature will work every year on this device."
+       DEFVAL { once }
+       ::=  {  zxAnRtcSummerTimeGlobalObjects  3  }          
+       
+    zxAnRtcSummerTimeStart   OBJECT-TYPE     
+       SYNTAX      DisplayString(SIZE(17))
+       MAX-ACCESS  read-write
+       STATUS      current
+       DESCRIPTION "Indicates summer time starts at this time every year.
+                    It's format is: ww-dd-mm HH:MM:SS
+                      tokens    contents     range
+                      ww         week        1..5,ff last = ff
+                      dd         day         1..7
+                                            where sunday = 1, saturday = 7
+                      mm         month       1..12
+                                            where january = 1 december = 12
+                      HH         hour        0..23
+                      MM         minute      0..59
+                      SS         second      0..59
+                      For example, the first Monday in Feb at 13:30pm
+                      should be given as
+                          01-02-02 13:30:00
+                      For the last Tuesday in dec at 1:20am should be
+                      given as
+                         ff-03-12 01:20:00
+                      This object is not instantiated when 
+                      zxAnRtcSummerTimeAdminStatus object is set to false."
+       DEFVAL { "ff-01-03 02:00:00" }
+       ::=  {  zxAnRtcSummerTimeGlobalObjects  4  }
+       
+    zxAnRtcSummerTimeEnd   OBJECT-TYPE     
+       SYNTAX      DisplayString(SIZE(17))
+       MAX-ACCESS  read-write
+       STATUS      current
+       DESCRIPTION "Indicates summer time ends at this time every year.
+                    It's format is: ww-dd-mm HH:MM:SS
+                      tokens    contents     range
+                      ww         week        1..5,ff last = ff
+                      dd         day         1..7
+                                            where sunday = 1, saturday = 7
+                      mm         month       1..12
+                                            where january = 1 december = 12
+                      HH         hour        0..23
+                      MM         minute      0..59
+                      SS         second      0..59
+                      For example, the first Monday in Feb at 13:30pm
+                      should be given as
+                          01-02-02 13:30:00
+                      For the last Tuesday in dec at 1:20am should be
+                      given as
+                         ff-03-12 01:20:00
+                      This object is not instantiated when 
+                      zxAnRtcSummerTimeAdminStatus object is set to false."
+       DEFVAL { "ff-01-10 02:00:00" }                      
+       ::=  {  zxAnRtcSummerTimeGlobalObjects  5  }              
+
+    zxAnRtcSummerTimeOffset   OBJECT-TYPE 
+        SYNTAX          Integer32(1 .. 300)
+        UNITS           "minute"
+        MAX-ACCESS      read-write
+        STATUS          current
+        DESCRIPTION     "The value of this object indicates number of
+                      minutes to add  or to subtract during summer time.
+                      This object is not instantiated when
+                      zxAnRtcSummerTimeAdminStatus object is set to false."
+        DEFVAL { 60 }
+        ::=  {  zxAnRtcSummerTimeGlobalObjects  6  }
+        
+    zxAnRtcSummerTimeOperStatus    OBJECT-TYPE 
+       SYNTAX             INTEGER  
+          { 
+              summerTime ( 1 ) , 
+              standard ( 2 ) 
+          } 
+       MAX-ACCESS       read-only
+       STATUS           current
+       DESCRIPTION      "An indication of whether the summer time feature
+                      is worked on this device. "
+       ::=  {  zxAnRtcSummerTimeGlobalObjects  7  }
+       
+--------------------------------------------------------------------------------
+-- 3. Summer time Trap
+--------------------------------------------------------------------------------
+    zxAnRtcSummerTimeStartTrap      NOTIFICATION-TYPE
+            OBJECTS { zxAnRtcSummerTimeName,zxAnRtcSummerTimeOffset, 
+                      zxAnRtcSummerTimeStart, zxAnRtcSummerTimeEnd  }
+            STATUS  current
+            DESCRIPTION
+                "It indicates the summer time feature is started on this 
+                 device."
+            ::= { zxAnRtcSummerTimeTraps 1 }
+
+    zxAnRtcSummerTimeEndTrap      NOTIFICATION-TYPE
+            OBJECTS { zxAnRtcSummerTimeName,zxAnRtcSummerTimeOffset, 
+                      zxAnRtcSummerTimeStart, zxAnRtcSummerTimeEnd  }
+            STATUS  current
+            DESCRIPTION
+                " It indicates the summer time feature is ended on this device."
+            ::= { zxAnRtcSummerTimeTraps 2 }               
+
+-------------------------------------------------------------------------------
+-- 4. zxAnRtcConformance
+-------------------------------------------------------------------------------
+    zxAnRtcCompliances     OBJECT IDENTIFIER   ::=  { zxAnRtcConformance   1  }
+    zxAnRtcGroups          OBJECT IDENTIFIER   ::=  { zxAnRtcConformance   2  }
+   
+    zxAnRtcConformance     OBJECT IDENTIFIER   ::=  { zxAnRtcMib           4  }
+    
+    zxAnRtcCompliance MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION 
+            "The compliance statement for SNMP entities which implement the
+            ZTE-AN-RTC-MIB."
+        MODULE -- this module
+        
+            MANDATORY-GROUPS { 
+                  zxAnRtcTimeAndZoneObjectsGroup,
+                  zxAnRtcSummerTimeObjectsGroup
+                }
+        ::= { zxAnRtcCompliances 1 }
+        
+    zxAnRtcTimeAndZoneObjectsGroup OBJECT-GROUP
+        OBJECTS { zxAnRtcSysDateTime, 
+                  zxAnRtcZoneType,
+                  zxAnRtcZoneAlias,
+                  zxAnRtcZoneHours,                   
+                  zxAnRtcZoneMinutes
+        }
+        STATUS current
+        DESCRIPTION 
+            "The collection of objects which are used to setting NE RTC, 
+            include time and timezone."
+        ::= { zxAnRtcGroups 1 }
+
+    zxAnRtcSummerTimeObjectsGroup OBJECT-GROUP
+        OBJECTS { zxAnRtcSummerTimeAdminStatus, 
+                  zxAnRtcSummerTimeName, 
+                  zxAnRtcSummerTimeType,
+                  zxAnRtcSummerTimeStart, 
+                  zxAnRtcSummerTimeEnd,
+                  zxAnRtcSummerTimeOffset,
+                  zxAnRtcSummerTimeOperStatus
+        }
+        STATUS current
+        DESCRIPTION 
+            "The collection of objects which are used to setting NE summer 
+            time."
+        ::= { zxAnRtcGroups 2 }     
+        
+END

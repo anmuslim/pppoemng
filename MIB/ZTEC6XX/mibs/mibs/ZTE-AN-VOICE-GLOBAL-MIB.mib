@@ -1,0 +1,3453 @@
+
+-------------------------------------------------------------------------------
+-- File Name : ZTE-AN-VOICE-GLOBAL-MIB.mib
+-- Date      : 2010-08-24
+-- Author    : ZTE Nms dept.
+
+--
+-- Zte Voice Global Mib for Access Node
+--
+-------------------------------------------------------------------------------
+
+ZTE-AN-VOICE-GLOBAL-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+    MODULE-IDENTITY     FROM SNMPv2-SMI
+    NOTIFICATION-TYPE   FROM SNMPv2-SMI
+    OBJECT-TYPE         FROM SNMPv2-SMI        
+    IpAddress           FROM SNMPv2-SMI
+    Counter32           FROM SNMPv2-SMI
+    Integer32           FROM SNMPv2-SMI
+    Counter64           FROM SNMPv2-SMI
+    Unsigned32          FROM SNMPv2-SMI
+    Gauge32             FROM SNMPv2-SMI
+    TEXTUAL-CONVENTION  FROM SNMPv2-TC    
+    MacAddress          FROM SNMPv2-TC    
+    DateAndTime         FROM SNMPv2-TC    
+    RowStatus           FROM SNMPv2-TC    
+    DisplayString       FROM SNMPv2-TC    
+    TruthValue          FROM SNMPv2-TC
+    InetAddressType     FROM INET-ADDRESS-MIB
+    InetAddress         FROM INET-ADDRESS-MIB;
+
+zxAnVoiceGlobalMib MODULE-IDENTITY
+    LAST-UPDATED    "201412050000Z"
+    ORGANIZATION    "zte Telcom Co. Ltd."
+    CONTACT-INFO    "E-mail: fu.hua@zte.com.cn
+                    Tel: 021-68896250"
+    DESCRIPTION     "This MIB defines voice global managed objects for
+                    Access Node."
+    REVISION        "201412050000Z"
+    DESCRIPTION     "Add line coding of E1/T1 interface and extend the range of 
+                     ringing profile ID."
+    REVISION        "201401080000Z"
+    DESCRIPTION     "Add E1/T1 Link Configuration Table. "
+    ::= { zxAn 5200 }
+    
+-------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 1. msagRingProfileTable
+-- 2. Voice Global Objects
+-- 3. zxAnVoiceFirstRingingTable
+-- 4. zxAnVoiceToneProfileTable
+-- 5. zxAnVoiceCtrlPortTable
+-- 6. zxAnVoiceDigitMapTable
+-- 7. Voice Port Number Stats Objects
+-- 8. zxAnDsx1Table
+-- 9. zxAnDsx1LinkTable
+--10. zxAnOnuDsx1ConnectTable
+--11. zxAnSelfSwitchPhoneNumberTable
+--12. zxAnDsx1TimeSlotStatusTable
+--13. Z interface Group Table
+--14. Z interface Local User Table
+--15. Z interface Remote User Table
+--16. Z interface E1/T1 Table
+--17. TRK Configuration Table
+--18. Voice MG Call Statistics Table
+--19. Voice H.248 Statistics Table
+--20. Voice H.248 Error Code Statistics Table
+--21. zxAnSelfSwitchPhoneNumber2Table
+-------------------------------------------------------------------------------
+zte OBJECT IDENTIFIER ::= { enterprises 3902 }
+zxAn OBJECT IDENTIFIER ::= { zte 1015 }
+zxAnVoiceMgmt OBJECT IDENTIFIER ::= { zxAnVoiceGlobalMib 3 }
+zxAnVoiceGlobalConfig OBJECT IDENTIFIER ::= { zxAnVoiceMgmt 1 }
+       
+-------------------------------------------------------------------------------
+-- 1. msagRingProfileTable
+-------------------------------------------------------------------------------   
+    msagRingProfileTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF MsagRingProfileEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION ""
+        ::= { zxAnVoiceGlobalConfig 6 }
+    
+    msagRingProfileEntry OBJECT-TYPE
+        SYNTAX      MsagRingProfileEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION ""
+        INDEX { msagRPRingProfile,msagRPId }
+        ::= { msagRingProfileTable 1 }
+    
+    MsagRingProfileEntry ::= SEQUENCE {
+        msagRPRingProfile               Integer32,
+        msagRPId                        Integer32,
+        msagRPTime                      Integer32,
+        msagRPOn1                       Integer32,
+        msagRPOff1                      Integer32,
+        msagRPOn2                       Integer32,
+        msagRPOff2                      Integer32,
+        msagRPOn3                       Integer32,
+        msagRPOff3                      Integer32,
+        msagRPOn4                       Integer32,
+        msagRPOff4                      Integer32,
+        msagRPOn5                       Integer32,
+        msagRPOff5                      Integer32,
+        msagRPRowStatus                 RowStatus
+        }
+    
+    msagRPRingProfile  OBJECT-TYPE
+        SYNTAX      Integer32(1..255)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Ringing profile ID.
+            1:MainLand,2:Hongkong,3:Singapore,4:Russia,5:Chile,6:Dominica,
+            7:Argentina,8:Croatia,9:Turkey,10:Singapore2,11:Malaysia,
+            12:Belgium,13:India,14:TaiWan,15:Srilanka,16:Austria,17:Greece,
+            18:Nepal,19:Colombia,20:Peru,21:Morocco,22:Hungary,
+            23:HongkongWharftt,24:Belarus,25:Serbia,26:Europe,27-225:other"
+        ::= { msagRingProfileEntry 1 }
+    
+    msagRPId  OBJECT-TYPE
+        SYNTAX       Integer32(0..15)
+        MAX-ACCESS   not-accessible
+        STATUS       current
+        DESCRIPTION  ""
+        ::= { msagRingProfileEntry 2 }
+    
+    msagRPTime  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION ""
+       ::= { msagRingProfileEntry 3 }
+    
+    msagRPOn1  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION ""
+        ::= { msagRingProfileEntry 4 }
+    
+    msagRPOff1  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION ""
+        ::= { msagRingProfileEntry 5 }
+    
+    msagRPOn2  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION ""
+        ::= { msagRingProfileEntry 6 }
+    
+    msagRPOff2  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION ""
+        ::= { msagRingProfileEntry 7 }
+
+    msagRPOn3  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION ""
+        ::= { msagRingProfileEntry 8 }
+
+    msagRPOff3  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION ""
+        ::= { msagRingProfileEntry 9 }
+
+    msagRPOn4  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION ""
+        ::= { msagRingProfileEntry 10 }
+
+    msagRPOff4  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION ""
+        ::= { msagRingProfileEntry 11 }
+
+    msagRPOn5  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION ""
+        ::= { msagRingProfileEntry 12 }
+
+    msagRPOff5  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION ""
+        ::= { msagRingProfileEntry 13 }
+
+    msagRPRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION ""
+        ::= { msagRingProfileEntry 14 }
+        
+--------------------------------------------------------------------------------
+-- 8. zxAnDsx1Table
+--------------------------------------------------------------------------------     
+    zxAnDsx1Table OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnDsx1Entry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION  "The E1/T1 Configuration table."
+    ::={zxAnVoiceGlobalConfig 16}
+
+    zxAnDsx1Entry OBJECT-TYPE
+        SYNTAX  ZxAnDsx1Entry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION  "An entry in the E1/T1 Configuration table."
+        INDEX { zxAnDsx1Rack, zxAnDsx1Shelf, zxAnDsx1Slot, zxAnDsx1LinkNo }
+    ::={zxAnDsx1Table 1}
+
+    ZxAnDsx1Entry::=
+        SEQUENCE{
+            zxAnDsx1Rack            Integer32,
+            zxAnDsx1Shelf           Integer32,
+            zxAnDsx1Slot            Integer32,
+            zxAnDsx1LinkNo          Integer32,
+            zxAnDsx1Loopback        INTEGER,
+            zxAnDsx1FramingMode     INTEGER,
+            zxAnDsx1LineCoding      INTEGER,
+            zxAnDsx1Status          BITS
+        }
+
+    zxAnDsx1Rack    OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Rack of E1/T1 interface."
+        ::= { zxAnDsx1Entry 1 }
+
+    zxAnDsx1Shelf   OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Shelf of E1/T1 interface."
+        ::= { zxAnDsx1Entry 2 }
+
+    zxAnDsx1Slot    OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "Slot of E1/T1 interface."
+        ::= { zxAnDsx1Entry 3 }
+  
+    zxAnDsx1LinkNo  OBJECT-TYPE
+        SYNTAX      Integer32(1..8)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Index of E1/T1 interface."
+        ::= { zxAnDsx1Entry 4 }
+  
+    zxAnDsx1Loopback    OBJECT-TYPE
+        SYNTAX      INTEGER {
+            noLoopback(1),
+            localLoopback(2),
+            remoteLineLoopback(3)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+            "This variable represents the loopback configuration of
+            E1/T1 interface.
+            The values mean:
+            noLoopback
+                Not in the loopback state.
+            localLoopback
+                The E1/T1 interface can transmit packets to the LE, 
+                but receives its own transmission back again and ignores
+                data from the LE.
+            remoteLineLoopback
+                With remote line loopback ,packets sent from the LE are 
+                received by the E1/T1 interface but also are immediately
+                retransmitted to the LE."
+        DEFVAL  { noLoopback }
+        ::= { zxAnDsx1Entry 5 }
+
+    zxAnDsx1FramingMode  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            withoutCrc(1),
+            withCrc(2),
+            sameAsPeers(3)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+            "This variable represents the framing mode configuration
+            of E1/T1 interface.
+            The values mean:
+            withoutCrc
+                select E1/T1 framing without CRC generation.
+            withCrc
+                specifies CRC enabled E1/T1 framing.
+            sameAsPeers
+                Specifies E1/T1 framing mode same as peers."
+        DEFVAL  { withCrc }
+        ::= { zxAnDsx1Entry 6 }  
+
+    zxAnDsx1LineCoding    OBJECT-TYPE
+        SYNTAX      INTEGER {
+            ami(1),
+            b8zs(2),
+            hdb3(3)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+            "This variable represents the line coding configuration
+            of E1/T1 interface.
+            
+            The values mean:
+            'ami' indicates alternate mark inversion (AMI) line coding on 
+            the E1/T1 interface.
+            
+            'b8zs' indicates binary 8 zero substitution (B8ZS) line coding on 
+            the E1/T1 interface.
+            
+            'hdb3' indicates high density bipolar of order 3 (HDB3) line coding
+            on the E1/T1 interface."
+        DEFVAL  { hdb3 }
+        ::= { zxAnDsx1Entry 7 }
+        
+    zxAnDsx1Status  OBJECT-TYPE
+        SYNTAX      BITS  { 
+                    los(0), 
+                    lfa(1), 
+                    rai(2), 
+                    ais(3),
+                    unused(4) 
+                    } 
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "This variable represents the status of E1/T1 interface. 
+            0 means normal.
+            los(0): Loss of signal.
+            lfa(1): Loss of frame alignment.
+            rai(2): Remote alarm indication.
+            ais(3): Alarm indication signal.
+            unused(4): The E1/T1 is unused.
+            For example: this object will be set to 0XE0 by NE if the status of 
+            the E1/T1 is LOS|LFA|RAI."
+        ::= { zxAnDsx1Entry 8 }              
+               
+    
+--------------------------------------------------------------------------------
+-- 2. Voice Global Objects
+--------------------------------------------------------------------------------
+
+    zxAnVoiceGlobalObjects OBJECT IDENTIFIER ::= { zxAnVoiceGlobalConfig 1000 }
+
+    zxAnVoiceSysMgmtObjects OBJECT IDENTIFIER ::= { zxAnVoiceGlobalObjects 10 }
+
+    zxAnVoiceGlobalMgmtCapabilities OBJECT-TYPE
+        SYNTAX      BITS {
+            nbPlatform(0),
+            selfSwitchPhoneNumber2Table(1),
+            vAgPortNumberStatsTable(2)
+            }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The voice global management capabilities of this equipment.
+            The bit value 1 means the function represented by this bit is
+            supported by this equipment.            
+            bit 1: value 1 means supporting narrowband platform.
+            bit 2: value 1 means supporting zxAnSelfSwitch2PhoneNumberTable and
+            not supporting zxAnSelfSwitchPhoneNumberTable any more.
+            bit 3: value 1 means supporting zxAnVoiceH248PortNumStatsTable and
+            zxAnVoiceSipPortNumStatsTable.
+            NOTE: No recommended to display it in NMS."
+        ::= {zxAnVoiceGlobalObjects 1}        
+
+    zxAnVoiceServiceLicense  OBJECT-TYPE
+        SYNTAX      BITS {
+            h248(0),
+            mgcp(1),
+            v5(2),
+            voipIsdn(3),
+            reserved1(4),
+            reserved2(5),
+            sip(6)                                                           
+            }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "The licenses of voice service." 
+        ::={zxAnVoiceGlobalObjects 2}           
+    
+    zxAnVoiceSysArea  OBJECT-TYPE
+        SYNTAX       INTEGER
+            {
+                mainland(1),
+                hongkong(2),
+                singapore(3),
+                russia(4),
+                europe(5),
+                turkey(9),
+                srilanka(15),
+                italy(33)
+            }
+        MAX-ACCESS   read-write
+        STATUS       current
+        DESCRIPTION  "The area of system."
+        ::= {zxAnVoiceSysMgmtObjects 1}
+
+    zxAnVoiceSysCallMatchType  OBJECT-TYPE
+        SYNTAX       INTEGER
+            {
+                longMatch(1),
+                shortMatch(2)
+            }
+        MAX-ACCESS   read-write
+        STATUS       current
+        DESCRIPTION  "The match type of called telephone number."
+        DEFVAL      {longMatch}
+        ::= {zxAnVoiceSysMgmtObjects 2} 
+
+    zxAnVoiceSysLoadDftRingProfile  OBJECT-TYPE
+        SYNTAX       INTEGER
+            {
+                load(1)
+            }
+        MAX-ACCESS   read-write
+        STATUS       current
+        DESCRIPTION  "To load default ring profile.
+                     This object differs from msagLoadDefaultRingProfile.
+                     This object is applied to uniform narrowband platform."
+        ::= {zxAnVoiceSysMgmtObjects 3} 
+
+-------------------------------------------------------------------------------
+-- 3. zxAnVoiceFirstRingingTable
+-------------------------------------------------------------------------------        
+    zxAnVoiceFirstRingingTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVoiceFirstRingingEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "First ringing table."
+        ::= {zxAnVoiceGlobalConfig 1002}
+
+    zxAnVoiceFirstRingingEntry OBJECT-TYPE
+        SYNTAX      ZxAnVoiceFirstRingingEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "First ringing entry."
+        INDEX { zxAnVoiceFirstRingingMgId }
+        ::= {zxAnVoiceFirstRingingTable 1}
+
+    ZxAnVoiceFirstRingingEntry::= SEQUENCE {
+        zxAnVoiceFirstRingingMgId            Integer32,
+        zxAnVoiceFirstRingingType            INTEGER,
+        zxAnVoiceFirstRingingTime            Integer32,
+        zxAnVoiceFirstRingingInterval        Integer32
+        }
+        
+    zxAnVoiceFirstRingingMgId  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "MG ID."
+        ::= {zxAnVoiceFirstRingingEntry 1}
+        
+    zxAnVoiceFirstRingingType  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            accordingToCid(1),
+            differentFromOtherRings(2),     
+            sameWithOtherRings(3)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "First ringing type, indicates whether the first ring is same with
+            other rings or not.
+            CID(Caller ID) signal is between the first and second ring.
+            accordingToCid(1) means that first ring is different
+            from other ring only when CID signal should be sent.
+            differentFromOtherRings(2) means that first ring is always different
+            from other rings.
+            sameWithOtherRings(3) means that first ring is always same with 
+            other rings."
+        DEFVAL { accordingToCid }
+        ::= {zxAnVoiceFirstRingingEntry 2}
+        
+    zxAnVoiceFirstRingingTime  OBJECT-TYPE
+        SYNTAX      Integer32(30..120)
+        UNITS       "10ms"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "The time of first ringing.
+            Not valid when zxAnVoiceFirstRingingType is 
+            sameWithOtherRings(3)."
+        DEFVAL { 60 }         
+        ::= {zxAnVoiceFirstRingingEntry 3} 
+        
+    zxAnVoiceFirstRingingInterval  OBJECT-TYPE
+        SYNTAX      Integer32(200..400)
+        UNITS       "10ms"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "The interval of first ring and second ring.
+            Not valid when zxAnVoiceFirstRingingType is 
+            sameWithOtherRings(3)."        
+        DEFVAL { 400 }        
+        ::= {zxAnVoiceFirstRingingEntry 4}
+        
+-------------------------------------------------------------------------------
+-- 4. zxAnVoiceToneProfileTable
+-------------------------------------------------------------------------------        
+    zxAnVoiceToneProfileTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVoiceToneProfileEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Tone profile table."
+        ::= {zxAnVoiceGlobalConfig 1003}
+
+    zxAnVoiceToneProfileEntry OBJECT-TYPE
+        SYNTAX      ZxAnVoiceToneProfileEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "Tone profile entry."
+        INDEX { zxAnVoiceToneArea, zxAnVoiceToneCategory }
+        ::= {zxAnVoiceToneProfileTable 1}
+
+    ZxAnVoiceToneProfileEntry::= SEQUENCE {
+        zxAnVoiceToneArea                       INTEGER,
+        zxAnVoiceToneCategory                   INTEGER,
+        zxAnVoiceToneDuration                   Integer32, 
+        zxAnVoiceToneFirstWaveFrequency         Integer32,
+        zxAnVoiceToneFirstWaveAmplitude         Integer32,
+        zxAnVoiceToneSecondWaveFrequency        Integer32,
+        zxAnVoiceToneSecondWaveAmplitude        Integer32,
+        zxAnVoiceToneThirdWaveFrequency         Integer32,
+        zxAnVoiceToneThirdWaveAmplitude         Integer32,
+        zxAnVoicFirstWaveTimeSlot               Integer32,
+        zxAnVoicSecondWaveTimeSlot              Integer32,
+        zxAnVoicThirdWaveTimeSlot               Integer32,    
+        zxAnVoiceFirstToneSendingTime           Integer32,
+        zxAnVoiceFirstToneBreakTime             Integer32,
+        zxAnVoiceSecondToneSendingTime          Integer32,
+        zxAnVoiceSecondToneBreakTime            Integer32,
+        zxAnVoiceThirdToneSendingTime           Integer32,
+        zxAnVoiceThirdToneBreakTime             Integer32
+        }
+        
+    zxAnVoiceToneArea  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            mainland(1),
+            hongkong(2),
+            singapore(3),
+            russia(4),
+            europe(5),
+            turkey(9),
+            srilanka(15)
+        }
+        MAX-ACCESS   not-accessible
+        STATUS       current
+        DESCRIPTION  
+            "The area of system."
+        ::= {zxAnVoiceToneProfileEntry 1} 
+        
+    zxAnVoiceToneCategory  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            dialTone(1),
+            ringbackTone(2),
+            busyTone(3),
+            congestionTone(4),
+            specialDialTone(5),
+            howlerTone(6),
+            verificationTone(7),
+            callWaitingTone(8),
+            stutterDialTone(9),
+            numberUnobtainableTone(10),
+            recallDialTone(11),
+            holdingTone(12),
+            callWaitingToneA(10013),
+            callWaitingToneB(10014),
+            callWaitingToneC(10015),
+            callWaitingToneD(10016),
+            callWaitingToneE(10017),
+            expensiveRouteWarningTone(10018),
+            bargeInTone(10019),
+            testNumberTone(10020),
+            intrusionTone(10021),
+            sitTone(10025),
+            busyHowlerTone(10031),
+            conferenceNoReadyTone(10032),
+            conferenceExitTone(10033),
+            advancedSpecialInfoTone(10035),
+            trunkBusyTone(10036),
+            advancedHoldingTone(10037),
+            interventionTone(10038),
+            wrongDialTone(10039)
+        }
+        MAX-ACCESS   not-accessible
+        STATUS       current
+        DESCRIPTION  
+            "Tone category."
+        ::= {zxAnVoiceToneProfileEntry 2}
+        
+    zxAnVoiceToneDuration  OBJECT-TYPE
+        SYNTAX      Integer32(1..65535)
+        UNITS       "100ms"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "Duration of the tone sent."
+        ::= {zxAnVoiceToneProfileEntry 3}                                              
+
+    zxAnVoiceToneFirstWaveFrequency  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        UNITS       "Hz"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "Frequency of the first wave."
+        ::= {zxAnVoiceToneProfileEntry 4}
+
+    zxAnVoiceToneFirstWaveAmplitude  OBJECT-TYPE
+        SYNTAX      Integer32(0..1000)
+        UNITS       "0.1dBov"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "Amplitude of the first wave."
+        ::= {zxAnVoiceToneProfileEntry 5}
+        
+    zxAnVoiceToneSecondWaveFrequency  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        UNITS       "Hz"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "Frequency of the second wave."
+        ::= {zxAnVoiceToneProfileEntry 6}
+
+    zxAnVoiceToneSecondWaveAmplitude  OBJECT-TYPE
+        SYNTAX      Integer32(0..1000)
+        UNITS       "0.1dBov"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "Amplitude of the second wave."
+        ::= {zxAnVoiceToneProfileEntry 7}
+        
+    zxAnVoiceToneThirdWaveFrequency  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        UNITS       "Hz"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "Frequency of the third wave."
+        ::= {zxAnVoiceToneProfileEntry 8}
+
+    zxAnVoiceToneThirdWaveAmplitude  OBJECT-TYPE
+        SYNTAX      Integer32(0..1000)
+        UNITS       "0.1dBov"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "Amplitude of the third wave."
+        ::= {zxAnVoiceToneProfileEntry 9}                
+
+    zxAnVoicFirstWaveTimeSlot  OBJECT-TYPE
+        SYNTAX      Integer32(0..255)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "DSP time slot used for first wave.
+            Only valid when system uses DSP to make tone."  
+        ::= {zxAnVoiceToneProfileEntry 10} 
+
+    zxAnVoicSecondWaveTimeSlot  OBJECT-TYPE
+        SYNTAX      Integer32(0..255)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "DSP time slot used for second wave.
+            Only valid when system uses DSP to make tone."                        
+        ::= {zxAnVoiceToneProfileEntry 11}
+
+    zxAnVoicThirdWaveTimeSlot  OBJECT-TYPE
+        SYNTAX      Integer32(0..255)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "DSP time slot used for third wave.
+            Only valid when system uses DSP to make tone."
+        ::= {zxAnVoiceToneProfileEntry 12} 
+        
+    zxAnVoiceFirstToneSendingTime  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        UNITS       "10ms"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "The sending time of first tone."
+        ::= {zxAnVoiceToneProfileEntry 13} 
+        
+    zxAnVoiceFirstToneBreakTime  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        UNITS       "10ms"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "The break time of first tone."
+        ::= {zxAnVoiceToneProfileEntry 14} 
+        
+    zxAnVoiceSecondToneSendingTime  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        UNITS       "10ms"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "The sending time of second tone."
+        ::= {zxAnVoiceToneProfileEntry 15} 
+        
+    zxAnVoiceSecondToneBreakTime  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        UNITS       "10ms"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "The break time of second tone."
+        ::= {zxAnVoiceToneProfileEntry 16}  
+        
+    zxAnVoiceThirdToneSendingTime  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        UNITS       "10ms"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "The sending time of third tone."
+        ::= {zxAnVoiceToneProfileEntry 17} 
+        
+    zxAnVoiceThirdToneBreakTime  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        UNITS       "10ms"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "The break time of third tone."
+        ::= {zxAnVoiceToneProfileEntry 18}
+  
+-------------------------------------------------------------------------------
+-- 5. zxAnVoiceCtrlPortTable
+-------------------------------------------------------------------------------
+    zxAnVoiceCtrlPortTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVoiceCtrlPortEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Control port table."
+        ::= {zxAnVoiceGlobalConfig 1004}
+
+    zxAnVoiceCtrlPortEntry OBJECT-TYPE
+        SYNTAX      ZxAnVoiceCtrlPortEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "Control port entry."
+        INDEX       { zxAnVoiceCtrlPortId }
+        ::= {zxAnVoiceCtrlPortTable 1}
+
+    ZxAnVoiceCtrlPortEntry::= SEQUENCE {
+        zxAnVoiceCtrlPortId        Integer32,
+        zxAnVoiceCtrlPortType      INTEGER,
+        zxAnVoiceCtrlPortNo        Integer32,
+        zxAnVoiceCtrlPortRowStatus RowStatus
+        }
+
+    zxAnVoiceCtrlPortId  OBJECT-TYPE
+        SYNTAX       Integer32(2..40)
+        MAX-ACCESS   not-accessible
+        STATUS       current
+        DESCRIPTION  "Control port index."
+        ::= {zxAnVoiceCtrlPortEntry 1}
+
+    zxAnVoiceCtrlPortType  OBJECT-TYPE
+        SYNTAX       INTEGER
+            {
+                udp(1),
+                tcp(2)
+            }
+        MAX-ACCESS   read-create
+        STATUS       current
+        DESCRIPTION  "Control port type."
+        DEFVAL      {udp}
+        ::= {zxAnVoiceCtrlPortEntry 2}
+
+    zxAnVoiceCtrlPortNo  OBJECT-TYPE
+        SYNTAX       Integer32(0..65535)
+        MAX-ACCESS   read-create
+        STATUS       current
+        DESCRIPTION  "Control port number."
+        ::= {zxAnVoiceCtrlPortEntry 3}
+
+    zxAnVoiceCtrlPortRowStatus  OBJECT-TYPE
+        SYNTAX       RowStatus
+        MAX-ACCESS   read-create
+        STATUS       current
+        DESCRIPTION  "The row status of this entry."
+        ::= {zxAnVoiceCtrlPortEntry 20}
+        
+-------------------------------------------------------------------------------
+-- 6. zxAnVoiceDigitMapTable
+-------------------------------------------------------------------------------  
+      
+    zxAnVoiceDigitMapTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVoiceDigitMapEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Digit map table."
+        ::={zxAnVoiceGlobalConfig 1005}
+
+    zxAnVoiceDigitMapEntry OBJECT-TYPE
+        SYNTAX      ZxAnVoiceDigitMapEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Digit map entry."
+        INDEX { zxAnVoiceDigitMapName }
+        ::= { zxAnVoiceDigitMapTable 1 }
+
+    ZxAnVoiceDigitMapEntry ::= SEQUENCE {
+        zxAnVoiceDigitMapName           DisplayString,
+        zxAnVoiceDigitMapType           INTEGER,
+        zxAnVoiceDigitMapBody           DisplayString,
+        zxAnVoiceDigitMapRowStatus      RowStatus
+    }
+    
+    zxAnVoiceDigitMapName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..20))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Digit map name."
+        ::= { zxAnVoiceDigitMapEntry 1 }    
+
+   zxAnVoiceDigitMapType  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            selfSwitch(1),
+            sip(2),
+            emergencyCall(3)
+            }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "selfSwitch(1) means this digit map rule will be used
+             when using self-switch.
+             sip(2) means this digit map rule will be used
+             when the caller is SIP user.
+             emergencyCall(3) defined the emergency number, 
+             such as 112, 119 and so on."        
+        ::= { zxAnVoiceDigitMapEntry 2 }
+        
+    zxAnVoiceDigitMapBody  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..4095))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+           "Digit map body.
+            eg. 9xxxxxxx|[5-8][0-8][0-8]xxxx|725xxxx|4568xxxx|458xxxx|1xx|2xxx"
+        ::= { zxAnVoiceDigitMapEntry 3 }
+
+    zxAnVoiceDigitMapRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "The row status of this entry."
+        ::= { zxAnVoiceDigitMapEntry 30 }
+        
+-------------------------------------------------------------------------------
+-- 9. zxAnDsx1LinkTable
+------------------------------------------------------------------------------- 
+    zxAnDsx1LinkTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnDsx1LinkEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "E1/T1 link configuration table."
+        ::={zxAnVoiceGlobalConfig 1006}
+
+    zxAnDsx1LinkEntry OBJECT-TYPE
+        SYNTAX      ZxAnDsx1LinkEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "E1/T1 slave shelf link configuration entry."
+        INDEX { zxAnDsx1MasterRack, zxAnDsx1MasterShelf, zxAnDsx1MasterSlot,
+                zxAnDsx1MasterLinkNo }
+        ::= { zxAnDsx1LinkTable 1 }
+
+    ZxAnDsx1LinkEntry ::= SEQUENCE {
+        zxAnDsx1MasterRack          Integer32,
+        zxAnDsx1MasterShelf         Integer32,
+        zxAnDsx1MasterSlot          Integer32,
+        zxAnDsx1MasterLinkNo        Integer32,
+        zxAnDsx1SlaveRack           Integer32,
+        zxAnDsx1SlaveShelf          Integer32,
+        zxAnDsx1SlaveSlot           Integer32,
+        zxAnDsx1SlaveLinkNo         Integer32,
+        zxAnDsx1LinkType            INTEGER,
+        zxAnDsx1LinkRowStatus       RowStatus
+    }
+    
+    zxAnDsx1MasterRack      OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "Master rack No. of E1/T1 link."
+        ::= { zxAnDsx1LinkEntry 1 }
+
+    zxAnDsx1MasterShelf     OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "Master shelf No. of E1/T1 link."
+        ::= { zxAnDsx1LinkEntry 2 }    
+    
+    zxAnDsx1MasterSlot      OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "Master slot No. of  E1/T1 link."
+        ::= { zxAnDsx1LinkEntry 3 }
+        
+    zxAnDsx1MasterLinkNo    OBJECT-TYPE
+        SYNTAX      Integer32(1..8)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "Master shelf E1/T1 link No.."
+        ::= { zxAnDsx1LinkEntry 4 }
+    
+    zxAnDsx1SlaveRack       OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "Slave rack No. of E1/T1 link."
+        ::= { zxAnDsx1LinkEntry 5 }
+
+    zxAnDsx1SlaveShelf      OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "Slave shelf No. of E1/T1 link."
+        ::= { zxAnDsx1LinkEntry 6 } 
+        
+    zxAnDsx1SlaveSlot      OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "Slave slot No. of  E1/T1 link."
+        ::= { zxAnDsx1LinkEntry 7 }            
+    
+    zxAnDsx1SlaveLinkNo     OBJECT-TYPE
+        SYNTAX      Integer32(1..8)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "Slave shelf E1/T1 link No.."
+        ::= { zxAnDsx1LinkEntry 8 }
+
+    zxAnDsx1LinkType        OBJECT-TYPE
+        SYNTAX      INTEGER {
+            communication(1),
+            normal(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "E1/T1 link type.
+            communication: it means that the TS16 of the E1/T1
+            is used to transmit communication data, and the other timeslots
+            are used to transmit narrowband service data.
+            normal: it means that all the timeslots of the E1/T1 are
+            used to transmit narrowband service data."
+        ::= { zxAnDsx1LinkEntry 9 }      
+
+    zxAnDsx1LinkRowStatus   OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4).
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+            
+            To get this object, the agent always returns active(1)." 
+        ::= { zxAnDsx1LinkEntry 50 } 
+        
+--------------------------------------------------------------------------------
+--10. zxAnOnuDsx1ConnectTable
+--------------------------------------------------------------------------------
+    zxAnOnuDsx1ConnectTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnOnuDsx1ConnectEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "The ONU's E1/T1 configuration table for connecting to other ONU."
+        ::= { zxAnVoiceGlobalConfig 1007 }
+
+    zxAnOnuDsx1ConnectEntry OBJECT-TYPE
+        SYNTAX      ZxAnOnuDsx1ConnectEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "An entry in the ONU's E1/T1 configuration table."
+        INDEX { zxAnOnuDsx1Rack, zxAnOnuDsx1Shelf, zxAnOnuDsx1Slot, 
+                zxAnOnuDsx1LinkNo }
+        ::= { zxAnOnuDsx1ConnectTable 1 }
+
+    ZxAnOnuDsx1ConnectEntry::=
+        SEQUENCE {
+            zxAnOnuDsx1Rack                  Integer32,
+            zxAnOnuDsx1Shelf                 Integer32,
+            zxAnOnuDsx1Slot                  Integer32,
+            zxAnOnuDsx1LinkNo                Integer32,
+            zxAnOnuDsx1ConnectToOnuDirectEn  INTEGER
+        }
+
+    zxAnOnuDsx1Rack  OBJECT-TYPE
+        SYNTAX      Integer32(1..44)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Rack of E1/T1 interface."
+        ::= { zxAnOnuDsx1ConnectEntry 1 }
+
+    zxAnOnuDsx1Shelf  OBJECT-TYPE
+        SYNTAX      Integer32(1..6)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "Shelf of E1/T1 interface."
+        ::= { zxAnOnuDsx1ConnectEntry 2 }
+
+    zxAnOnuDsx1Slot  OBJECT-TYPE
+        SYNTAX      Integer32(1..24)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "Slot of E1/T1 interface."
+        ::= { zxAnOnuDsx1ConnectEntry 3 }
+  
+    zxAnOnuDsx1LinkNo  OBJECT-TYPE
+        SYNTAX      Integer32(1..8)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "Index of E1/T1 interface."
+        ::= { zxAnOnuDsx1ConnectEntry 4 }
+  
+    zxAnOnuDsx1ConnectToOnuDirectEn  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+            "This variable represents whether this ONU's E1/T1 can be used to 
+             connect to other ONU's E1/T1 directly."
+        DEFVAL { disabled }
+        ::= { zxAnOnuDsx1ConnectEntry 5 }     
+
+--------------------------------------------------------------------------------
+--11. zxAnSelfSwitchPhoneNumberTable
+--------------------------------------------------------------------------------    
+    zxAnSelfSwitchPhoneNumberTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF ZxAnSelfSwitchPhoneNumberEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION 
+            "User phone number configuration table, only using for self-switch
+             business."                   
+        ::= { zxAnVoiceGlobalConfig 1008 }
+
+    zxAnSelfSwitchPhoneNumberEntry OBJECT-TYPE
+        SYNTAX     ZxAnSelfSwitchPhoneNumberEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION 
+            "User phone number configuration entry."
+        INDEX {zxAnSelfSwitchPhoneNumberId}
+        ::= { zxAnSelfSwitchPhoneNumberTable 1 }
+
+   ZxAnSelfSwitchPhoneNumberEntry ::=
+        SEQUENCE {
+          zxAnSelfSwitchPhoneNumberId        Integer32,
+          zxAnSelfSwitchPhoneNumber          DisplayString,
+          zxAnSelfSwitchPhoneNumberIp        IpAddress,
+          zxAnSelfSwitchPhoneNumRowStatus    RowStatus          
+        }
+       
+   zxAnSelfSwitchPhoneNumberId  OBJECT-TYPE
+        SYNTAX      Integer32(1..1000)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "The record ID."
+        ::= { zxAnSelfSwitchPhoneNumberEntry 1 }
+        
+   zxAnSelfSwitchPhoneNumber  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION   
+            "User phone number or user phone number segment."
+        ::= { zxAnSelfSwitchPhoneNumberEntry 2 }
+
+    zxAnSelfSwitchPhoneNumberIp   OBJECT-TYPE 
+        SYNTAX      IpAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "IP of the NE, which is the owner of the user phone number or 
+             user phone number segment configured by zxAnSelfSwitchPhoneNumber."
+        ::= { zxAnSelfSwitchPhoneNumberEntry 3 }
+
+    zxAnSelfSwitchPhoneNumRowStatus   OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4).
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnSelfSwitchPhoneNumberEntry 50 }                 
+
+--------------------------------------------------------------------------------
+--12. zxAnDsx1TimeSlotStatusTable
+--------------------------------------------------------------------------------    
+    zxAnDsx1TimeSlotStatusTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF ZxAnDsx1TimeSlotStatusEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION 
+            "The E1/T1 time slot status table."
+        ::= { zxAnVoiceGlobalConfig 1009 }
+
+    zxAnDsx1TimeSlotStatusEntry OBJECT-TYPE
+        SYNTAX     ZxAnDsx1TimeSlotStatusEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION 
+            "An entry in zxAnDsx1TimeSlotStatusTable."
+        INDEX {zxAnDsx1Rack,
+               zxAnDsx1Shelf,
+               zxAnDsx1Slot,
+               zxAnDsx1LinkNo,
+               zxAnDsx1TimeSlotNo}
+        ::= { zxAnDsx1TimeSlotStatusTable 1 }
+
+   ZxAnDsx1TimeSlotStatusEntry ::=
+        SEQUENCE {
+          zxAnDsx1TimeSlotNo        Integer32,
+          zxAnDsx1TimeSlotStatus    BITS
+        }
+       
+    zxAnDsx1TimeSlotNo  OBJECT-TYPE
+        SYNTAX      Integer32(0..31)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The time slot index of E1/T1 interface."
+        ::= { zxAnDsx1TimeSlotStatusEntry 1 }
+       
+    zxAnDsx1TimeSlotStatus  OBJECT-TYPE
+        SYNTAX      BITS{ 
+                    commOff(0), 
+                    powerOff(1), 
+                    fault(2), 
+                    blocking(3),
+                    testing(4), 
+                    seizure(5), 
+                    spc(6) 
+                    } 
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "It indicates the status of the time slot. 0 means idle.
+            For example: this object will be set to 0X07 by NE if the status of 
+            the time slot is Communication Off|Power Off|Fault."
+        ::= { zxAnDsx1TimeSlotStatusEntry 2 }
+        
+--------------------------------------------------------------------------------
+--13. Z interface Group Table
+--------------------------------------------------------------------------------
+    zxAnZIfObjects OBJECT IDENTIFIER ::= { zxAnVoiceGlobalConfig 1010 }
+    
+    zxAnZIfGroupTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnZIfGroupEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The Z interface group table."
+        ::= { zxAnZIfObjects 1 }
+
+    zxAnZIfGroupEntry OBJECT-TYPE
+        SYNTAX      ZxAnZIfGroupEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The Z interface group entry."
+        INDEX { zxAnZIfGroupId }
+        ::= { zxAnZIfGroupTable 1 }
+
+    ZxAnZIfGroupEntry ::=
+        SEQUENCE {
+          zxAnZIfGroupId         Integer32,
+          zxAnZIfGroupType       INTEGER,
+          zxAnZIfGroupRowStatus  RowStatus
+        }
+
+    zxAnZIfGroupId OBJECT-TYPE
+        SYNTAX      Integer32(1..8)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Z interface group ID."
+        ::= { zxAnZIfGroupEntry 1 }
+
+    zxAnZIfGroupType OBJECT-TYPE
+        SYNTAX      INTEGER {
+          local(1),
+          remote(2),
+          localWithRemote(3)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "Z interface group type."
+        ::= { zxAnZIfGroupEntry 2 }
+
+    zxAnZIfGroupRowStatus  OBJECT-TYPE
+        SYNTAX       RowStatus
+        MAX-ACCESS   read-create
+        STATUS       current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+        
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4).
+        
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnZIfGroupEntry 50 }
+
+--------------------------------------------------------------------------------
+--14. Z interface Local User Table
+--------------------------------------------------------------------------------      
+    zxAnZIfLocalUserTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnZIfLocalUserEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The Z interface local user table."
+        ::= { zxAnZIfObjects 2 }
+
+    zxAnZIfLocalUserEntry OBJECT-TYPE
+        SYNTAX     ZxAnZIfLocalUserEntry
+        MAX-ACCESS not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The Z interface local user entry."
+        INDEX { zxAnZIfLocalUserRack,
+              zxAnZIfLocalUserShelf,
+              zxAnZIfLocalUserSlot,
+              zxAnZIfLocalUserPort}
+        ::= { zxAnZIfLocalUserTable 1 }
+
+    ZxAnZIfLocalUserEntry ::=
+        SEQUENCE {
+            zxAnZIfLocalUserRack        Integer32,
+            zxAnZIfLocalUserShelf       Integer32,
+            zxAnZIfLocalUserSlot        Integer32,
+            zxAnZIfLocalUserPort        Integer32,
+            zxAnZIfLocalUserGroupId     Integer32,
+            zxAnZIfRemoteUserRack       Integer32,
+            zxAnZIfRemoteUserShelf      Integer32,
+            zxAnZIfRemoteUserSlot       Integer32,
+            zxAnZIfRemoteUserPort       Integer32,
+            zxAnZIfRemoteUserShelfType  Integer32,
+            zxAnZIfLocalUserOperNum     Integer32,
+            zxAnZIfLocalUserRowStatus   RowStatus
+        }
+
+    zxAnZIfLocalUserRack  OBJECT-TYPE
+        SYNTAX     Integer32
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION  
+            "Rack of Z interface local user."
+        ::= { zxAnZIfLocalUserEntry 1 }
+
+    zxAnZIfLocalUserShelf OBJECT-TYPE
+        SYNTAX     Integer32
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION   
+            "Shelf of Z interface local user."
+        ::= { zxAnZIfLocalUserEntry 2 }
+
+    zxAnZIfLocalUserSlot    OBJECT-TYPE
+        SYNTAX     Integer32
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION  
+            "Slot of Z interface local user."
+        ::= { zxAnZIfLocalUserEntry 3 }
+
+    zxAnZIfLocalUserPort    OBJECT-TYPE
+        SYNTAX     Integer32
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION  
+            "Port of Z interface local user."
+        ::= { zxAnZIfLocalUserEntry 4 }
+
+    zxAnZIfLocalUserGroupId OBJECT-TYPE
+        SYNTAX     Integer32
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION  
+            "Group ID of Z interface local user."
+        ::= { zxAnZIfLocalUserEntry 5 }
+
+    zxAnZIfRemoteUserRack  OBJECT-TYPE
+        SYNTAX     Integer32
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION   
+            "Rack of Z interface remote user."
+        ::= { zxAnZIfLocalUserEntry 6}
+
+    zxAnZIfRemoteUserShelf OBJECT-TYPE
+        SYNTAX     Integer32
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION   
+            "Shelf of Z interface remote user."
+        ::= { zxAnZIfLocalUserEntry 7}
+
+    zxAnZIfRemoteUserSlot    OBJECT-TYPE
+        SYNTAX     Integer32
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION  
+            "Slot of Z interface remote user."
+        ::= { zxAnZIfLocalUserEntry 8}
+
+    zxAnZIfRemoteUserPort    OBJECT-TYPE
+        SYNTAX     Integer32
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION   
+            "Port of Z interface remote user."
+        ::= { zxAnZIfLocalUserEntry 9}
+
+    zxAnZIfRemoteUserShelfType     OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "Shelf type of Z interface remote user."
+        ::= { zxAnZIfLocalUserEntry 10}
+       
+    zxAnZIfLocalUserOperNum         OBJECT-TYPE
+        SYNTAX      Integer32(1..64)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "The number of local users to create or destroy in batch."
+        ::= { zxAnZIfLocalUserEntry 11}
+       
+    zxAnZIfLocalUserRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4).
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+      ::= { zxAnZIfLocalUserEntry 50 }
+      
+--------------------------------------------------------------------------------
+--15. Z interface Remote User Table
+--------------------------------------------------------------------------------      
+    zxAnZIfRemoteUserTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnZIfRemoteUserEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The Z interface remote user table."
+        ::= { zxAnZIfObjects 3 }
+
+    zxAnZIfRemoteUserEntry OBJECT-TYPE
+        SYNTAX     ZxAnZIfRemoteUserEntry
+        MAX-ACCESS not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The Z interface remote user entry."
+        INDEX { zxAnZIfRemoteUserRackNo,
+                zxAnZIfRemoteUserShelfNo,
+                zxAnZIfRemoteUserSlotNo,
+                zxAnZIfRemoteUserPortNo }
+        ::= { zxAnZIfRemoteUserTable 1 }
+
+    ZxAnZIfRemoteUserEntry ::=
+        SEQUENCE {
+            zxAnZIfRemoteUserRackNo     Integer32,         
+            zxAnZIfRemoteUserShelfNo    Integer32,
+            zxAnZIfRemoteUserSlotNo     Integer32,
+            zxAnZIfRemoteUserPortNo     Integer32,
+            zxAnZIfRemoteUserGroupId    Integer32,
+            zxAnZIfRemoteUserOperNum    Integer32,
+            zxAnZIfRemoteUserRowStatus  RowStatus
+        }      
+
+    zxAnZIfRemoteUserRackNo  OBJECT-TYPE
+        SYNTAX     Integer32
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION   
+            "Rack of Z interface remote user."
+        ::= { zxAnZIfRemoteUserEntry 1 }
+
+    zxAnZIfRemoteUserShelfNo OBJECT-TYPE
+        SYNTAX     Integer32
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION   
+            "Shelf of Z interface remote user."
+        ::= { zxAnZIfRemoteUserEntry 2 }
+
+    zxAnZIfRemoteUserSlotNo    OBJECT-TYPE
+        SYNTAX     Integer32
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION  
+            "Slot of Z interface remote user."
+        ::= { zxAnZIfRemoteUserEntry 3 }
+
+    zxAnZIfRemoteUserPortNo    OBJECT-TYPE
+        SYNTAX     Integer32
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION   
+            "Port of Z interface remote user."
+        ::= { zxAnZIfRemoteUserEntry 4 }
+        
+    zxAnZIfRemoteUserGroupId OBJECT-TYPE
+        SYNTAX     Integer32(1..8)
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION  
+            "Group ID of Z interface remote user."
+        ::= { zxAnZIfRemoteUserEntry 5 }
+       
+    zxAnZIfRemoteUserOperNum         OBJECT-TYPE
+        SYNTAX      Integer32(1..64)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "The number of remote users to create or destroy in batch."
+        ::= { zxAnZIfRemoteUserEntry 6 }
+       
+    zxAnZIfRemoteUserRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4).
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+      ::= { zxAnZIfRemoteUserEntry 50 } 
+      
+--------------------------------------------------------------------------------
+--16. Z interface E1/T1 Table
+--------------------------------------------------------------------------------     
+    zxAnZIfDsx1Table OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnZIfDsx1Entry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION  
+           "The E1/T1 configuration of Z interface table."
+    ::={ zxAnZIfObjects 4 }
+
+    zxAnZIfDsx1Entry OBJECT-TYPE
+        SYNTAX  ZxAnZIfDsx1Entry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION  
+            "The E1/T1 configuration of Z interface entry."
+        INDEX {  zxAnZIfDsx1Rack, 
+                 zxAnZIfDsx1Shelf, 
+                 zxAnZIfDsx1Slot, 
+                 zxAnZIfDsx1LinkNo 
+              }
+    ::= { zxAnZIfDsx1Table 1 }
+
+    ZxAnZIfDsx1Entry ::=
+        SEQUENCE {
+            zxAnZIfDsx1Rack            Integer32,
+            zxAnZIfDsx1Shelf           Integer32,
+            zxAnZIfDsx1Slot            Integer32,
+            zxAnZIfDsx1LinkNo          Integer32,
+            zxAnZIfDsx1GroupId         Integer32,
+            zxAnZIfDsx1Type            INTEGER,
+            zxAnZIfDsx1RowStatus       RowStatus
+        }
+
+    zxAnZIfDsx1Rack    OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Rack of E1/T1."
+        ::= { zxAnZIfDsx1Entry 1 }
+
+    zxAnZIfDsx1Shelf   OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Shelf of E1/T1."
+        ::= { zxAnZIfDsx1Entry 2 }
+
+    zxAnZIfDsx1Slot    OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "Slot of E1/T1."
+        ::= { zxAnZIfDsx1Entry 3 }
+  
+    zxAnZIfDsx1LinkNo  OBJECT-TYPE
+        SYNTAX      Integer32(1..8)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Index of E1/T1."
+        ::= { zxAnZIfDsx1Entry 4 } 
+        
+    zxAnZIfDsx1GroupId  OBJECT-TYPE
+        SYNTAX      Integer32(1..8)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "Z interface group ID of E1/T1."
+        ::= { zxAnZIfDsx1Entry 5 } 
+        
+    zxAnZIfDsx1Type  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            normal(1),
+            signaling(2)        
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "Type of E1/T1.
+            normal: it means that all the timeslots of the E1/T1 are
+            used to transmit Z interface service data.
+            signaling: it means that the TS16 of the E1/T1
+            is used to transmit Z interface signal data, and the other timeslots
+            are used to transmit Z interface service data."
+        ::= { zxAnZIfDsx1Entry 6 }
+        
+    zxAnZIfDsx1RowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4).
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+      ::= { zxAnZIfDsx1Entry 50 }                                                     
+      
+--------------------------------------------------------------------------------
+--17. TRK Configuration Table
+--------------------------------------------------------------------------------
+    
+    zxAnTrkConfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnTrkConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The TRK configuration table."
+        ::= { zxAnVoiceGlobalConfig 1011  }
+
+    zxAnTrkConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnTrkConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The TRK configuration entry."
+        INDEX { 
+                 zxAnTrkConfRack, 
+                 zxAnTrkConfShelf, 
+                 zxAnTrkConfSlot
+              }
+        ::= { zxAnTrkConfTable 1 }
+
+     ZxAnTrkConfEntry ::=
+        SEQUENCE {
+            zxAnTrkConfRack                Integer32,
+            zxAnTrkConfShelf               Integer32,
+            zxAnTrkConfSlot                Integer32,
+            zxAnTrkConfFlashDuration       Integer32,
+            zxAnTrkConfPulseMakeTime       Integer32,
+            zxAnTrkConfPulseBreakTime      Integer32,
+            zxAnTrkConfTransmitGain        Integer32,
+            zxAnTrkConfReceiveGain         Integer32,         
+            zxAnTrkConfLineFilter          Integer32,         
+            zxAnTrkConfBatteryFilter       Integer32
+        }
+
+    zxAnTrkConfRack    OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Rack of TRK."
+        ::= { zxAnTrkConfEntry 1 }
+
+    zxAnTrkConfShelf   OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Shelf of TRK."
+        ::= { zxAnTrkConfEntry 2 }
+
+    zxAnTrkConfSlot    OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "Slot of TRK."
+        ::= { zxAnTrkConfEntry 3 }
+
+    zxAnTrkConfFlashDuration   OBJECT-TYPE
+        SYNTAX      Integer32(9..15)
+        UNITS       "10Milliseconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "Flash duration of TRK."
+        DEFVAL      { 15 }     
+        ::= { zxAnTrkConfEntry 4 }
+        
+    zxAnTrkConfPulseMakeTime    OBJECT-TYPE
+        SYNTAX      Integer32(4..9)
+        UNITS       "10Milliseconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "Pulse make time."
+        DEFVAL      { 5 } 
+        ::= { zxAnTrkConfEntry 5 }
+        
+    zxAnTrkConfPulseBreakTime     OBJECT-TYPE
+        SYNTAX      Integer32(2..5)
+        UNITS       "10Milliseconds"        
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "Pulse break time."
+        DEFVAL      { 5 }            
+        ::= { zxAnTrkConfEntry 6 }
+        
+    zxAnTrkConfTransmitGain      OBJECT-TYPE
+        SYNTAX      Integer32(-90..40)
+        UNITS       "0.1dB" 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "Transmit gain."
+        DEFVAL      { 25 }
+        ::= { zxAnTrkConfEntry 7 }
+        
+    zxAnTrkConfReceiveGain      OBJECT-TYPE
+        SYNTAX      Integer32(-130..0)
+        UNITS       "0.1dB" 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "Receive gain."
+        DEFVAL      { -15 }
+        ::= { zxAnTrkConfEntry 8 }
+                
+    zxAnTrkConfLineFilter     OBJECT-TYPE
+        SYNTAX      Integer32(2..15)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "Line filter."
+        DEFVAL      { 3 }
+        ::= { zxAnTrkConfEntry 9 }
+        
+    zxAnTrkConfBatteryFilter     OBJECT-TYPE
+        SYNTAX      Integer32(2..15)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "Battery filter."
+        DEFVAL      { 5 }
+        ::= { zxAnTrkConfEntry 10 }   
+
+
+--------------------------------------------------------------------------------
+-- 7. Voice Port Number Stats Objects
+--------------------------------------------------------------------------------
+
+    zxAnVoicePortNumberStatsObjects OBJECT IDENTIFIER 
+    ::= { zxAnVoiceGlobalConfig 1050 }
+    zxAnVoiceActivePortStatsObjects OBJECT IDENTIFIER 
+    ::= { zxAnVoicePortNumberStatsObjects 1 }    
+    zxAnVoiceActiveV5PotsPorts  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The number of active V5 POTS ports."      
+        ::= {zxAnVoiceActivePortStatsObjects 1}
+        
+    zxAnVoiceActiveV5BriPorts OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The number of active V5 BRI ports."      
+        ::= {zxAnVoiceActivePortStatsObjects 2}
+        
+    zxAnVoiceActiveV5PriPorts  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The number of active V5 PRI ports."      
+        ::= {zxAnVoiceActivePortStatsObjects 3}
+        
+    zxAnVoiceActiveH248PotsPorts OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The number of active H248 POTS ports."      
+        ::= {zxAnVoiceActivePortStatsObjects 4}
+        
+    zxAnVoiceActiveH248BriPorts  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The number of active H248 BRI ports."      
+        ::= {zxAnVoiceActivePortStatsObjects 5}
+        
+    zxAnVoiceActiveH248PriPorts  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The number of active H248 PRI ports."      
+        ::= {zxAnVoiceActivePortStatsObjects 6}
+        
+    zxAnVoiceActiveSipPotsPorts  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The number of active SIP POTS ports."      
+        ::= {zxAnVoiceActivePortStatsObjects 7}
+        
+    zxAnVoiceActiveSipBriPorts  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The number of active SIP BRI ports."      
+        ::= {zxAnVoiceActivePortStatsObjects 8}
+        
+    zxAnVoiceActiveSipPriPorts  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The number of active SIP PRI ports."      
+        ::= {zxAnVoiceActivePortStatsObjects 9}
+        
+    zxAnVoiceActiveLeasedLinePorts  OBJECT-TYPE
+        SYNTAX       Integer32
+        MAX-ACCESS   read-only
+        STATUS       current
+        DESCRIPTION  
+            "The number of active leased line ports."
+        ::= {zxAnVoiceActivePortStatsObjects 10} 
+    
+    zxAnVoiceH248PortNumStatsTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVoiceH248PortNumStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "H248 port number statistics table."
+        ::= { zxAnVoicePortNumberStatsObjects 21 }
+
+    zxAnVoiceH248PortNumStatsEntry OBJECT-TYPE
+        SYNTAX      ZxAnVoiceH248PortNumStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "H248 port number statistics entry."
+        INDEX       { zxAnVoiceH248PortNumStatsMgId }
+        ::= { zxAnVoiceH248PortNumStatsTable 1 }
+
+    ZxAnVoiceH248PortNumStatsEntry::= SEQUENCE {
+        zxAnVoiceH248PortNumStatsMgId     Integer32,        
+        zxAnVoiceH248ActivePotsPorts      Integer32,
+        zxAnVoiceH248ActiveBriPorts       Integer32,
+        zxAnVoiceH248ActivePriPorts       Integer32
+    }
+    
+    zxAnVoiceH248PortNumStatsMgId  OBJECT-TYPE
+        SYNTAX      Integer32(1..10)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION   
+            "MG ID of H248 port number statistics."
+        ::= { zxAnVoiceH248PortNumStatsEntry 1 }
+        
+    zxAnVoiceH248ActivePotsPorts OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The number of active H248 POTS ports of this MG."      
+        ::= { zxAnVoiceH248PortNumStatsEntry 2 }
+        
+    zxAnVoiceH248ActiveBriPorts  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The number of active H248 BRI ports of this MG."      
+        ::= { zxAnVoiceH248PortNumStatsEntry 3 }
+        
+    zxAnVoiceH248ActivePriPorts  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The number of active H248 PRI ports of this MG."      
+        ::= { zxAnVoiceH248PortNumStatsEntry 4 }
+        
+    zxAnVoiceSipPortNumStatsTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVoiceSipPortNumStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "SIP port number statistics table."
+        ::= { zxAnVoicePortNumberStatsObjects 22 }
+
+    zxAnVoiceSipPortNumStatsEntry OBJECT-TYPE
+        SYNTAX      ZxAnVoiceSipPortNumStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "SIP port number statistics entry."
+        INDEX       { zxAnVoiceSipPortNumStatsUaId }
+        ::= { zxAnVoiceSipPortNumStatsTable 1 }
+
+    ZxAnVoiceSipPortNumStatsEntry::= SEQUENCE {
+        zxAnVoiceSipPortNumStatsUaId      Integer32,
+        zxAnVoiceSipActivePotsPorts       Integer32,
+        zxAnVoiceSipActiveBriPorts        Integer32,
+        zxAnVoiceSipActivePriPorts        Integer32      
+    }
+    
+    zxAnVoiceSipPortNumStatsUaId  OBJECT-TYPE
+        SYNTAX      Integer32(1)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION   
+            "SIP user agent ID of port number statistics."
+        ::= { zxAnVoiceSipPortNumStatsEntry 1 }        
+           
+    zxAnVoiceSipActivePotsPorts  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The number of active SIP POTS ports of this user agent."      
+        ::= { zxAnVoiceSipPortNumStatsEntry 2 }
+        
+    zxAnVoiceSipActiveBriPorts  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The number of active SIP BRI ports of this user agent."      
+        ::= { zxAnVoiceSipPortNumStatsEntry 3 }
+        
+    zxAnVoiceSipActivePriPorts  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "The number of active SIP PRI ports of this user agent."      
+        ::= { zxAnVoiceSipPortNumStatsEntry 4 }
+            
+--------------------------------------------------------------------------------
+--18. Voice MG Call Statistics Table
+--------------------------------------------------------------------------------               
+    zxAnVoiceCallStatsObjects OBJECT IDENTIFIER 
+    ::= { zxAnVoiceGlobalConfig 1051 }
+    
+    zxAnVoiceCallStatsGlobalObjects OBJECT IDENTIFIER 
+    ::= { zxAnVoiceCallStatsObjects 1 }  
+    
+    zxAnVoiceMgCallStatsTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVoiceMgCallStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "MG call statistics table."
+    ::= { zxAnVoiceCallStatsObjects 2 }
+        
+    zxAnVoiceMgCallStatsEntry OBJECT-TYPE
+        SYNTAX      ZxAnVoiceMgCallStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "MG call statistics entry."
+        INDEX      { zxAnVoiceCallStatsMgId }
+        ::= { zxAnVoiceMgCallStatsTable 1 }
+        
+    ZxAnVoiceMgCallStatsEntry ::= SEQUENCE {
+        zxAnVoiceCallStatsMgId             Integer32, 
+        zxAnVoiceMgCallerHookOffNum        Integer32,
+        zxAnVoiceMgCalleeHookOffNum        Integer32,
+        zxAnVoiceMgCallTimes               Integer32,
+        zxAnVoiceMgCallInTimes             Integer32,
+        zxAnVoiceMgCallOutTimes            Integer32,
+        zxAnVoiceMgAveTrafficPerLine       Integer32,
+        zxAnVoiceMgAveInTrafficPerLine     Integer32,
+        zxAnVoiceMgAveOutTrafficPerLine    Integer32
+    }
+    
+    zxAnVoiceCallStatsMgId  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  "The MG ID."
+        ::={zxAnVoiceMgCallStatsEntry 1}
+   
+    zxAnVoiceMgCallerHookOffNum  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  "The number of caller's off-hook."
+        ::={zxAnVoiceMgCallStatsEntry 2}
+
+    zxAnVoiceMgCalleeHookOffNum  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  "The number of callee's off-hook."
+        ::={zxAnVoiceMgCallStatsEntry 3}
+        
+    zxAnVoiceMgCallTimes  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  "The total call times."
+        ::={zxAnVoiceMgCallStatsEntry 4}
+
+    zxAnVoiceMgCallInTimes  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  "The call-in times ."
+        ::={zxAnVoiceMgCallStatsEntry 5}
+
+    zxAnVoiceMgCallOutTimes  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  "The call-out times ."
+        ::={zxAnVoiceMgCallStatsEntry 6}
+
+    zxAnVoiceMgAveTrafficPerLine  OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.001erl"        
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  "The average traffic per line."        
+        ::={zxAnVoiceMgCallStatsEntry 7}
+        
+    zxAnVoiceMgAveInTrafficPerLine  OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.001erl"            
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  "The average in-traffic per Line."
+        ::={zxAnVoiceMgCallStatsEntry 8}
+
+    zxAnVoiceMgAveOutTrafficPerLine  OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "0.001erl"            
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  "The average out-traffic per Line."
+        ::={zxAnVoiceMgCallStatsEntry 9} 
+        
+--------------------------------------------------------------------------------
+--19. Voice H.248 Statistics Table
+--------------------------------------------------------------------------------
+
+    zxAnVoiceH248StatsTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVoiceH248StatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The voice H.248 statistics table."
+        ::= { zxAnVoiceCallStatsObjects 3 }
+        
+    zxAnVoiceH248StatsEntry OBJECT-TYPE
+        SYNTAX      ZxAnVoiceH248StatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The voice H.248 statistics entry."
+        INDEX       {zxAnVoiceCallStatsMgId}
+        ::= { zxAnVoiceH248StatsTable 1 }
+        
+    ZxAnVoiceH248StatsEntry ::= SEQUENCE {   
+        zxAnH248ReceivedPackets           Integer32,
+        zxAnH248SendPackets               Integer32,
+        zxAnH248ResendPackets             Integer32,
+        zxAnH248ReceivedEventRequests     Integer32,
+        zxAnH248ReceivedEventResponses    Integer32,
+        zxAnH248SendEventRequests         Integer32,
+        zxAnH248SendEventResponses        Integer32,
+        zxAnH248ResendEvents              Integer32,
+        zxAnH248ReceivedDialToneSignals   Integer32,
+        zxAnH248ReceivedBusyToneSignals   Integer32,
+        zxAnH248RxRingBackToneSignals     Integer32,
+        zxAnH248RxHowlerToneSignals       Integer32,
+        zxAnH248TxTotalActions            Integer32,
+        zxAnH248TxResponseActions         Integer32,
+        zxAnH248TxRequestActions          Integer32,
+        zxAnH248TxAdcResponses            Integer32,
+        zxAnH248TxAdcRequests             Integer32,
+        zxAnH248TxAddRequests             Integer32,
+        zxAnH248TxCommands                Integer32,
+        zxAnH248TxModResponses            Integer32,
+        zxAnH248TxMovResponses            Integer32,
+        zxAnH248TxMovRequests             Integer32,
+        zxAnH248TxModRequests             Integer32,
+        zxAnH248TxNtfResponses            Integer32,
+        zxAnH248TxNtfRequests             Integer32,
+        zxAnH248TxTotalTmpResponseEvents  Integer32,
+        zxAnH248TxResponseEvents          Integer32,
+        zxAnH248TxRequestEvents           Integer32,
+        zxAnH248TxSvgResponses            Integer32,
+        zxAnH248TxSubResponses            Integer32,
+        zxAnH248TxSvgRequests             Integer32,
+        zxAnH248TxSubRequests             Integer32,
+        zxAnH248TxTotalEvents             Integer32,
+        zxAnH248RxTotalActions            Integer32,
+        zxAnH248TxAddResponses            Integer32,
+        zxAnH248TxAdvResponses            Integer32,
+        zxAnH248TxAdvRequests             Integer32,
+        zxAnH248RxAdcResponses            Integer32,
+        zxAnH248RxAdcRequests             Integer32,
+        zxAnH248RxAdvResponses            Integer32,
+        zxAnH248RxAdvRequests             Integer32,
+        zxAnH248RxAddResponses            Integer32,
+        zxAnH248RxAddRequests             Integer32,
+        zxAnH248RxCommands                Integer32,
+        zxAnH248RxEvents                  Integer32,
+        zxAnH248RxSvgResponses            Integer32,
+        zxAnH248RxSubResponses            Integer32,
+        zxAnH248RxModResponses            Integer32,
+        zxAnH248RxMovResponses            Integer32,
+        zxAnH248RxModRequests             Integer32,
+        zxAnH248RxMovRequests             Integer32,
+        zxAnH248RxNtfResponses            Integer32,
+        zxAnH248RxNtfRequests             Integer32,
+        zxAnH248RxTotalTmpResponseEvents  Integer32,
+        zxAnH248RxRequestEvents           Integer32,
+        zxAnH248RxResponseEvents          Integer32,
+        zxAnH248RxSvgRequests             Integer32,
+        zxAnH248RxSubRequests             Integer32,
+        zxAnH248TxTotalConfirmEvents      Integer32,
+        zxAnH248RxRequestActions          Integer32,
+        zxAnH248RxResponseActions         Integer32,
+        zxAnH248RxTotalConfirmEvents      Integer32,
+        zxAnH248FaxNum                    Integer32,
+        zxAnH248ModemNum                  Integer32
+    }
+   
+    zxAnH248ReceivedPackets  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Received packets."
+        ::={zxAnVoiceH248StatsEntry 1}
+        
+    zxAnH248SendPackets  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Sending packets."
+        ::={zxAnVoiceH248StatsEntry 2}
+        
+   zxAnH248ResendPackets  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Resending packets."
+        ::={zxAnVoiceH248StatsEntry 3}
+        
+   zxAnH248ReceivedEventRequests  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Received event requests."
+        ::={zxAnVoiceH248StatsEntry 4}
+        
+   zxAnH248ReceivedEventResponses  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Received event responses."
+        ::={zxAnVoiceH248StatsEntry 5}
+        
+   zxAnH248SendEventRequests  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Sending event requests."
+        ::={zxAnVoiceH248StatsEntry 6}
+        
+   zxAnH248SendEventResponses  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "Sending event responses."
+        ::={zxAnVoiceH248StatsEntry 7}
+        
+   zxAnH248ResendEvents  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Resending events."
+        ::={zxAnVoiceH248StatsEntry 8}
+        
+   zxAnH248ReceivedDialToneSignals  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Received dial tone signals."
+        ::={zxAnVoiceH248StatsEntry 9}
+        
+   zxAnH248ReceivedBusyToneSignals  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Received busy tone signals."
+        ::={zxAnVoiceH248StatsEntry 10}
+        
+   zxAnH248RxRingBackToneSignals  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Received ringback tone signals."
+        ::={zxAnVoiceH248StatsEntry 11}
+        
+   zxAnH248RxHowlerToneSignals  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Received howler tone signals."
+        ::={zxAnVoiceH248StatsEntry 12}
+        
+   zxAnH248TxTotalActions  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Total count of transmit actions."
+        ::={zxAnVoiceH248StatsEntry 13}
+        
+   zxAnH248TxResponseActions  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of transmitting response actions."
+        ::={zxAnVoiceH248StatsEntry 14}
+        
+   zxAnH248TxRequestActions  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of transmitting request actions."
+        ::={zxAnVoiceH248StatsEntry 15}
+        
+   zxAnH248TxAdcResponses  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of transmitting audit capability responses."
+        ::={zxAnVoiceH248StatsEntry 16}
+        
+   zxAnH248TxAdcRequests  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+           "Count of transmitting audit capability requests."
+        ::={zxAnVoiceH248StatsEntry 17}
+        
+   zxAnH248TxAddRequests  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+           "Count of transmitting adding requests."
+        ::={zxAnVoiceH248StatsEntry 18}
+        
+   zxAnH248TxCommands  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of transmitting commands."
+        ::={zxAnVoiceH248StatsEntry 19}
+        
+   zxAnH248TxModResponses  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of transmitting modifying responses."
+        ::={zxAnVoiceH248StatsEntry 20}
+        
+   zxAnH248TxMovResponses  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+           "Count of transmitting moving responses."
+        ::={zxAnVoiceH248StatsEntry 21}
+        
+   zxAnH248TxMovRequests  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of transmitting moving requests."
+        ::={zxAnVoiceH248StatsEntry 22}
+        
+   zxAnH248TxModRequests  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of transmitting modifying requests."
+        ::={zxAnVoiceH248StatsEntry 23}
+        
+   zxAnH248TxNtfResponses  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of transmitting notifying responses."
+        ::={zxAnVoiceH248StatsEntry 24}
+        
+   zxAnH248TxNtfRequests  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of transmitting notifying requests."
+        ::={zxAnVoiceH248StatsEntry 25}
+        
+   zxAnH248TxTotalTmpResponseEvents  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Total count of transmitting temporary response events."
+        ::={zxAnVoiceH248StatsEntry 26}
+        
+   zxAnH248TxResponseEvents  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of transmitting response events."
+        ::={zxAnVoiceH248StatsEntry 27}
+        
+   zxAnH248TxRequestEvents  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of transmitting request events."
+        ::={zxAnVoiceH248StatsEntry 28}
+        
+   zxAnH248TxSvgResponses  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of transmitting service changing responses."
+        ::={zxAnVoiceH248StatsEntry 29}
+        
+   zxAnH248TxSubResponses  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of transmitting subtracting responses."
+        ::={zxAnVoiceH248StatsEntry 30}
+        
+   zxAnH248TxSvgRequests  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of transmitting service changing requests."
+        ::={zxAnVoiceH248StatsEntry 31}
+        
+   zxAnH248TxSubRequests  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of transmitting subtracting requests."
+        ::={zxAnVoiceH248StatsEntry 32}
+        
+   zxAnH248TxTotalEvents  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Total count of transmitting events."
+        ::={zxAnVoiceH248StatsEntry 33}
+        
+   zxAnH248RxTotalActions  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Total count of received actions."
+        ::={zxAnVoiceH248StatsEntry 34}
+        
+   zxAnH248TxAddResponses  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of transmitting adding responses."
+        ::={zxAnVoiceH248StatsEntry 35}
+        
+   zxAnH248TxAdvResponses  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of transmitting auditvalue responses."
+        ::={zxAnVoiceH248StatsEntry 36}
+        
+   zxAnH248TxAdvRequests  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of transmitting auditvalue requests."
+        ::={zxAnVoiceH248StatsEntry 37}
+        
+   zxAnH248RxAdcResponses  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of received audit capability responses."
+        ::={zxAnVoiceH248StatsEntry 38}
+        
+   zxAnH248RxAdcRequests  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of received audit capability requests."
+        ::={zxAnVoiceH248StatsEntry 39}
+        
+   zxAnH248RxAdvResponses  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of received auditvalue responses."
+        ::={zxAnVoiceH248StatsEntry 40}
+        
+   zxAnH248RxAdvRequests  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of received auditvalue requests."
+        ::={zxAnVoiceH248StatsEntry 41}
+        
+   zxAnH248RxAddResponses  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of received adding responses."
+        ::={zxAnVoiceH248StatsEntry 42}
+        
+   zxAnH248RxAddRequests  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of received adding requests."
+        ::={zxAnVoiceH248StatsEntry 43}
+        
+   zxAnH248RxCommands  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+           "Count of received commands."
+        ::={zxAnVoiceH248StatsEntry 44}
+        
+   zxAnH248RxEvents  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of received events."
+        ::={zxAnVoiceH248StatsEntry 45}
+        
+    zxAnH248RxSvgResponses  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of received service changing responses."
+        ::={zxAnVoiceH248StatsEntry 46}
+        
+   zxAnH248RxSubResponses  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of received subtracting responses."
+        ::={zxAnVoiceH248StatsEntry 47}
+        
+   zxAnH248RxModResponses  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of received modifying responses."
+        ::={zxAnVoiceH248StatsEntry 48}
+        
+   zxAnH248RxMovResponses  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of received moving responses."
+        ::={zxAnVoiceH248StatsEntry 49}
+        
+   zxAnH248RxModRequests  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of received modifying requests."
+        ::={zxAnVoiceH248StatsEntry 50}
+        
+   zxAnH248RxMovRequests  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of received moving requests."
+        ::={zxAnVoiceH248StatsEntry 51}
+        
+     zxAnH248RxNtfResponses  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of received notify responses."
+        ::={zxAnVoiceH248StatsEntry 52}
+        
+   zxAnH248RxNtfRequests  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of received notify requests."
+        ::={zxAnVoiceH248StatsEntry 53}
+        
+   zxAnH248RxTotalTmpResponseEvents  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Total count of received temporary response events."
+        ::={zxAnVoiceH248StatsEntry 54}
+        
+   zxAnH248RxRequestEvents  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+           "Count of received request events."
+        ::={zxAnVoiceH248StatsEntry 55}
+        
+   zxAnH248RxResponseEvents  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+           "Count of received response events."
+        ::={zxAnVoiceH248StatsEntry 56}
+        
+   zxAnH248RxSvgRequests  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of received service changing requests."
+        ::={zxAnVoiceH248StatsEntry 57}
+        
+   zxAnH248RxSubRequests  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of received subtracting requests."
+        ::={zxAnVoiceH248StatsEntry 58}
+        
+   zxAnH248TxTotalConfirmEvents  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Total count of transmitting confirmed events."
+        ::={zxAnVoiceH248StatsEntry 59}
+        
+   zxAnH248RxRequestActions  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of received request actions."
+        ::={zxAnVoiceH248StatsEntry 60}
+        
+   zxAnH248RxResponseActions  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Count of received response actions."
+        ::={zxAnVoiceH248StatsEntry 61}
+        
+   zxAnH248RxTotalConfirmEvents  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Total count of received confirmed events."
+        ::={zxAnVoiceH248StatsEntry 62}
+        
+    zxAnH248FaxNum  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  "The number of faxing."
+        ::={zxAnVoiceH248StatsEntry 63}
+
+    zxAnH248ModemNum  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  "The number of modem dialing in."        
+        ::={zxAnVoiceH248StatsEntry 64}        
+       
+--------------------------------------------------------------------------------
+--20. Voice H.248 Error Code Statistics Table
+--------------------------------------------------------------------------------
+
+    zxAnVoiceH248ErrCodeStatsTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnVoiceH248ErrCodeStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The table listing ErrCode performance statistics entries."
+        ::= { zxAnVoiceCallStatsObjects 4 }
+        
+    zxAnVoiceH248ErrCodeStatsEntry OBJECT-TYPE
+        SYNTAX      ZxAnVoiceH248ErrCodeStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in the zxAnVoiceH248ErrCodeStatsEntry."
+        INDEX       {zxAnVoiceCallStatsMgId }
+        ::= { zxAnVoiceH248ErrCodeStatsTable 1 }
+        
+    ZxAnVoiceH248ErrCodeStatsEntry ::= SEQUENCE {   
+        zxAnH248NumOfErrCode400       Integer32,
+        zxAnH248NumOfErrCode401       Integer32,
+        zxAnH248NumOfErrCode402       Integer32,
+        zxAnH248NumOfErrCode403       Integer32,
+        zxAnH248NumOfErrCode406       Integer32,
+        zxAnH248NumOfErrCode410       Integer32,
+        zxAnH248NumOfErrCode411       Integer32,
+        zxAnH248NumOfErrCode412       Integer32,
+        zxAnH248NumOfErrCode413       Integer32,
+        zxAnH248NumOfErrCode421       Integer32,
+        zxAnH248NumOfErrCode422       Integer32,
+        zxAnH248NumOfErrCode430       Integer32,
+        zxAnH248NumOfErrCode431       Integer32,
+        zxAnH248NumOfErrCode432       Integer32,
+        zxAnH248NumOfErrCode433       Integer32,
+        zxAnH248NumOfErrCode434       Integer32,
+        zxAnH248NumOfErrCode435       Integer32,
+        zxAnH248NumOfErrCode440       Integer32,
+        zxAnH248NumOfErrCode441       Integer32,
+        zxAnH248NumOfErrCode442       Integer32,
+        zxAnH248NumOfErrCode443       Integer32,
+        zxAnH248NumOfErrCode444       Integer32,
+        zxAnH248NumOfErrCode445       Integer32,
+        zxAnH248NumOfErrCode446       Integer32,
+        zxAnH248NumOfErrCode447       Integer32,
+        zxAnH248NumOfErrCode448       Integer32,
+        zxAnH248NumOfErrCode449       Integer32,
+        zxAnH248NumOfErrCode450       Integer32,
+        zxAnH248NumOfErrCode451       Integer32,
+        zxAnH248NumOfErrCode452       Integer32,
+        zxAnH248NumOfErrCode453       Integer32,
+        zxAnH248NumOfErrCode454       Integer32,
+        zxAnH248NumOfErrCode455       Integer32,
+        zxAnH248NumOfErrCode456       Integer32,
+        zxAnH248NumOfErrCode457       Integer32,
+        zxAnH248NumOfErrCode459       Integer32,
+        zxAnH248NumOfErrCode460       Integer32,
+        zxAnH248NumOfErrCode471       Integer32,
+        zxAnH248NumOfErrCode478       Integer32,
+        zxAnH248NumOfErrCode500       Integer32,
+        zxAnH248NumOfErrCode501       Integer32,
+        zxAnH248NumOfErrCode502       Integer32,
+        zxAnH248NumOfErrCode503       Integer32,
+        zxAnH248NumOfErrCode504       Integer32,
+        zxAnH248NumOfErrCode505       Integer32,
+        zxAnH248NumOfErrCode506       Integer32,
+        zxAnH248NumOfErrCode510       Integer32,
+        zxAnH248NumOfErrCode512       Integer32,
+        zxAnH248NumOfErrCode513       Integer32,
+        zxAnH248NumOfErrCode514       Integer32,
+        zxAnH248NumOfErrCode515       Integer32,
+        zxAnH248NumOfErrCode517       Integer32,
+        zxAnH248NumOfErrCode518       Integer32,
+        zxAnH248NumOfErrCode519       Integer32,
+        zxAnH248NumOfErrCode520       Integer32,
+        zxAnH248NumOfErrCode521       Integer32,
+        zxAnH248NumOfErrCode522       Integer32,
+        zxAnH248NumOfErrCode526       Integer32,
+        zxAnH248NumOfErrCode529       Integer32,
+        zxAnH248NumOfErrCode530       Integer32,
+        zxAnH248NumOfErrCode531       Integer32,
+        zxAnH248NumOfErrCode532       Integer32,
+        zxAnH248NumOfErrCode533       Integer32,
+        zxAnH248NumOfErrCode534       Integer32,
+        zxAnH248NumOfErrCode540       Integer32,
+        zxAnH248NumOfErrCode578       Integer32,
+        zxAnH248NumOfErrCode581       Integer32        
+        
+    }
+   
+    zxAnH248NumOfErrCode400  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 400 (Bad Request)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 1}
+        
+    zxAnH248NumOfErrCode401  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 401 (Protocol Error)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 2}
+    
+    zxAnH248NumOfErrCode402  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 402 (Unauthorized)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 3}
+        
+    zxAnH248NumOfErrCode403  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 403 (Syntax Error in Transaction)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 4}
+        
+    zxAnH248NumOfErrCode406  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 406 (Version Not Supported)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 5}
+        
+    zxAnH248NumOfErrCode410  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 410 (Incorrect Identifier)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 6}
+    
+    zxAnH248NumOfErrCode411  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 411 (Transaction Refers to 
+             an Unknown Context)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 7}
+        
+    zxAnH248NumOfErrCode412  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 412 (No Context IDs Available)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 8}
+    
+    zxAnH248NumOfErrCode413  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 413 (Number of Transactions in Message
+            Exceeds Maximum)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 9}
+        
+    zxAnH248NumOfErrCode421  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 421 (Unknown Actions or Illegal Action 
+             Combination)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 10}
+        
+    zxAnH248NumOfErrCode422  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 422 (Syntax Error in Action)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 11}  
+        
+    zxAnH248NumOfErrCode430  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 430 (Unknown Termination ID)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 12}
+        
+    zxAnH248NumOfErrCode431  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 431 (No TerminationID Matched a Wildcard)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 13}  
+        
+    zxAnH248NumOfErrCode432  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 432 (Termination ID Used Up or No
+            Termination ID Available)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 14}
+        
+    zxAnH248NumOfErrCode433  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 433 (TerminationID is Already in a Context)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 15}  
+        
+    zxAnH248NumOfErrCode434  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 434 (Number of Terminations in Context
+            Exceeds Maximum Value)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 16}
+        
+    zxAnH248NumOfErrCode435  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 435 (Termination ID is not in Specified 
+             Context)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 17}  
+        
+    zxAnH248NumOfErrCode440  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 440 (Unsupported or Unknown Package)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 18}
+        
+    zxAnH248NumOfErrCode441  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 441 (Remote Descriptor Missing)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 19}  
+        
+    zxAnH248NumOfErrCode442  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 442 (Syntax Error in Command)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 20}   
+         
+    zxAnH248NumOfErrCode443  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 443 (Unsupported or Unknown Command)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 21}
+        
+    zxAnH248NumOfErrCode444  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 444 (Unsupported or Unknown Descriptor)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 22}
+        
+    zxAnH248NumOfErrCode445  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 445 (Unsupported or Unknown Property)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 23}
+        
+    zxAnH248NumOfErrCode446  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 446 (Unsupported or Unknown Parameter)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 24}
+        
+    zxAnH248NumOfErrCode447  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 447 (Invalid Descriptor in the Command)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 25}
+        
+    zxAnH248NumOfErrCode448  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 448 (Descriptor Appears Twice in a Command)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 26}
+        
+    zxAnH248NumOfErrCode449  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 449 (Unsupported or Unknown Parameter or 
+             Property Value)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 27}
+        
+    zxAnH248NumOfErrCode450  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 450 (No such Property in this Package)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 28}
+        
+    zxAnH248NumOfErrCode451  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 451 (No such Event in this Package)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 29}
+        
+    zxAnH248NumOfErrCode452  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 452 (No such Signal in this Package)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 30}
+        
+    zxAnH248NumOfErrCode453  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 453 (No such Statistic in this Package)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 31}
+        
+    zxAnH248NumOfErrCode454  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 454 (No such Parameter Value in Package)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 32}
+        
+    zxAnH248NumOfErrCode455  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 455 (Parameter Illegal in this Descriptor)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 33}
+        
+    zxAnH248NumOfErrCode456  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 456 (Parameter or Property Appears Twice)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 34}
+        
+    zxAnH248NumOfErrCode457  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 457 (Missing Parameter in Signal or Event)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 35}
+        
+    zxAnH248NumOfErrCode459  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 459 (Unsupported or Unknown Profile)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 36}
+        
+    zxAnH248NumOfErrCode460  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 460 (Unable to Set Statistic on Stream)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 37}
+        
+    zxAnH248NumOfErrCode471  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 471 (Implied Add for Multiplex Failure)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 38}
+        
+    zxAnH248NumOfErrCode478  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 478 (TerminationID is Already in a Context)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 39}
+        
+    zxAnH248NumOfErrCode500  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 500 (Internal Gateway Error)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 40}
+        
+    zxAnH248NumOfErrCode501  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 501 (Not Implemented)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 41}
+        
+    zxAnH248NumOfErrCode502  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 502 (Not Ready)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 42}
+        
+    zxAnH248NumOfErrCode503  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 503 (Service Unavailable)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 43}
+        
+    zxAnH248NumOfErrCode504  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 504 (Command Initiator Does not Authorize)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 44}
+        
+    zxAnH248NumOfErrCode505  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "Number of error code 505 (Transaction Request Is Received Before 
+             ServiceChange Response Is Received)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 45}
+        
+    zxAnH248NumOfErrCode506  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 506 (Number of Transaction Pending Exceeds)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 46}
+        
+    zxAnH248NumOfErrCode510  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 510 (Insufficient Resources)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 47}
+        
+    zxAnH248NumOfErrCode512  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 512 (MG Unequipped Detect Requested Event)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 48}
+        
+    zxAnH248NumOfErrCode513  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 513 (MG Unequipped Generate Requested Sig)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 49}
+        
+    zxAnH248NumOfErrCode514  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 514 (MG Cannot Send Specified Announcement)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 50}
+        
+    zxAnH248NumOfErrCode515  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+           "Number of error code 515 (Unsupported Media Type)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 51}
+        
+    zxAnH248NumOfErrCode517  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 517 (Unsupported or Invalid Mode)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 52}
+        
+    zxAnH248NumOfErrCode518  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 518 (Event Buffer Full)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 53}
+        
+    zxAnH248NumOfErrCode519  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 519 (Out of Space to Store Digit Map)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 54}
+        
+     zxAnH248NumOfErrCode520  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 520 (DigitMap Media Gateway not Have a Map)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 55}
+        
+    zxAnH248NumOfErrCode521  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 521 (Termination is ServiceChangeing)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 56}
+        
+    zxAnH248NumOfErrCode522  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 522 (Functionality Requested in Topology 
+             Triple not Supported)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 57}
+        
+    zxAnH248NumOfErrCode526  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 526 (Insufficient Bandwidth)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 58}
+        
+    zxAnH248NumOfErrCode529  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 529 (Internal Hardware Failure)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 59}
+        
+    zxAnH248NumOfErrCode530  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 530 (Temporary Network Failure)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 60}
+        
+    zxAnH248NumOfErrCode531  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 531 (Permanent Network Failure)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 61}
+        
+    zxAnH248NumOfErrCode532  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 532 (Feature, Event, Signal and Statistics 
+             Not Exist)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 62}
+        
+    zxAnH248NumOfErrCode533  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 533 (Exceeds Maximum Transport Size)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 63}
+        
+    zxAnH248NumOfErrCode534  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "Number of error code 534 (Invalid Write to Read-Only Attribute)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 64}
+        
+    zxAnH248NumOfErrCode540  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "Number of error code 540 (Unexpected Initial Hook State)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 65}
+        
+    zxAnH248NumOfErrCode578  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION 
+            "Number of error code 578 (Exceeds Maximum Transport Size)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 66}
+        
+    zxAnH248NumOfErrCode581  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "Number of error code 581 (Does Not Exist)."
+        ::={zxAnVoiceH248ErrCodeStatsEntry 67}
+        
+--------------------------------------------------------------------------------
+--21. zxAnSelfSwitchPhoneNumber2Table
+--------------------------------------------------------------------------------    
+    zxAnSelfSwitchObjects OBJECT IDENTIFIER 
+        ::= { zxAnVoiceGlobalConfig 1012 }
+        
+    zxAnSelfSwitchGlobalObjects OBJECT IDENTIFIER 
+        ::= { zxAnSelfSwitchObjects 1 }
+        
+    zxAnSsPhoneNumberFileLoadMode   OBJECT-TYPE 
+        SYNTAX      INTEGER {
+            deleteAll(1),
+            deleteFileLoaded(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+            "The mode of loading subscriber phone number file.
+             deleteAll(1): Deleting all records in 
+             zxAnSelfSwitch2PhoneNumberTable before loading phone number file.                         
+             deleteFileLoaded(2): Deleting records which type is fileLoaded(2) 
+             in zxAnSelfSwitch2PhoneNumberTable before loading phone number 
+             file."
+        DEFVAL {deleteFileLoaded }
+        ::= { zxAnSelfSwitchGlobalObjects 1 }    
+    
+    zxAnSelfSwitch2PhoneNumberTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF ZxAnSelfSwitch2PhoneNumberEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION 
+            "Subscriber phone number configuration table, 
+             only using for self-switch business."                   
+        ::= { zxAnSelfSwitchObjects 2 }
+
+    zxAnSelfSwitch2PhoneNumberEntry OBJECT-TYPE
+        SYNTAX     ZxAnSelfSwitch2PhoneNumberEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION 
+            "Subscriber phone number configuration entry."
+        INDEX { zxAnSelfSwitch2PhoneNumType, zxAnSelfSwitch2PhoneNumber }
+        ::= { zxAnSelfSwitch2PhoneNumberTable 1 }
+
+   ZxAnSelfSwitch2PhoneNumberEntry ::=
+        SEQUENCE {
+            zxAnSelfSwitch2PhoneNumType      INTEGER,
+            zxAnSelfSwitch2PhoneNumber       DisplayString,
+            zxAnSelfSwitch2PhoneNumIp        IpAddress,
+            zxAnSelfSwitch2PhoneNumTid       DisplayString,
+            zxAnSelfSwitch2PhoneNumRowStatus RowStatus          
+        }
+       
+    zxAnSelfSwitch2PhoneNumType   OBJECT-TYPE 
+        SYNTAX      INTEGER {
+            manualConfigured(1),
+            fileLoaded(2)
+        }
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "Subscriber phone number record creating type.
+             manualConfigured(1): This record is created by SNMP operation.
+             fileLoaded(2): This record is created automatically by NE after it
+             loading the phone number file. And this type record can't be 
+             modified or destroyed by SNMP operation. "          
+        ::= { zxAnSelfSwitch2PhoneNumberEntry 1 }
+        
+   zxAnSelfSwitch2PhoneNumber  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..16))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION   
+            "Subscriber phone number or subscriber phone number segment."
+        ::= { zxAnSelfSwitch2PhoneNumberEntry 2 }
+
+    zxAnSelfSwitch2PhoneNumIp   OBJECT-TYPE 
+        SYNTAX      IpAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "IP of the NE, which is the owner of the subscriber phone number or 
+             subscriber phone number segment."
+        ::= { zxAnSelfSwitch2PhoneNumberEntry 3 }
+        
+    zxAnSelfSwitch2PhoneNumTid  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..64))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Termination ID of the subscriber phone number. 
+             It must be empty when zxAnSsPhoneNumber is subscriber phone number 
+             segment."
+        ::= { zxAnSelfSwitch2PhoneNumberEntry 4 }        
+
+    zxAnSelfSwitch2PhoneNumRowStatus   OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4).
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnSelfSwitch2PhoneNumberEntry 50 }                        
+END
+

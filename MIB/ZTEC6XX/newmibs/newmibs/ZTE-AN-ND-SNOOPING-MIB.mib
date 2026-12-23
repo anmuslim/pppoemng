@@ -1,0 +1,391 @@
+ZTE-AN-ND-SNOOPING-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-COMPLIANCE, OBJECT-GROUP                FROM SNMPv2-CONF
+        MODULE-IDENTITY, 
+        OBJECT-TYPE,  IpAddress,Counter32              FROM SNMPv2-SMI
+        RowStatus, DateAndTime, MacAddress             FROM SNMPv2-TC        
+        InetAddressIPv6,
+        InetAddressPrefixLength                        FROM INET-ADDRESS-MIB
+        ifIndex                                        FROM IF-MIB
+        zxAnSubIfIndex                                 FROM ZTE-AN-IF-MIB
+        VlanId,ZxAnSubIfIndex                          FROM ZTE-AN-TC-MIB
+        zxAnServiceSecurity                            FROM ZTE-AN-SMI;
+        
+    zxAnNdSnoopingMib MODULE-IDENTITY
+        LAST-UPDATED  "201204260000Z"
+        ORGANIZATION  "ZTE Corporation"
+        CONTACT-INFO  "Chen Lin   ZTE Corporation
+                       Mail: chenlin24@zte.com.cn
+                       Tel : 021-68897221"
+        DESCRIPTION   "This MIB defines managed objects of 
+                       zte system ND snooping."
+        REVISION      "201204260000Z"
+        DESCRIPTION   "Modifying all the ND snooping mibs's description."
+        REVISION      "201204200000Z"
+        DESCRIPTION   "Initial version of this MIB module."         
+        ::=  { zxAnServiceSecurity 68 }
+         
+    
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1.ND Snooping Global Objects
+-- 2.ND Snooping VLAN Table
+-- 3.ND Snooping Binding Table
+-- 4.ND Snooping IfStats Table
+-- 5.ND Snooping conformance
+--------------------------------------------------------------------------------
+
+    zxAnNdSnoopingGlobalObjects    
+        OBJECT IDENTIFIER  ::=  { zxAnNdSnoopingMib 1 }
+        
+    zxAnNdSnoopingObjects         
+        OBJECT IDENTIFIER  ::=  { zxAnNdSnoopingMib 2 }
+    
+    zxAnNdSnoopingVlanObjects      
+        OBJECT IDENTIFIER  ::=  { zxAnNdSnoopingObjects 1 }
+        
+    zxAnNdSnoopingBindingObjects    
+        OBJECT IDENTIFIER  ::=  { zxAnNdSnoopingObjects 2 } 
+        
+    zxAnNdSnoopingIfStatsObjects   
+        OBJECT IDENTIFIER  ::=  { zxAnNdSnoopingObjects 3 }
+  
+--------------------------------------------------------------------------------
+-- 1.ND Snooping Global Objects
+--------------------------------------------------------------------------------
+
+    zxAnNdSnoopingEnable    OBJECT-TYPE 
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable ND snooping."
+        DEFVAL  { disabled }
+        ::= { zxAnNdSnoopingGlobalObjects 1 }
+
+    zxAnNdSnoopingIfDownClearEnable    OBJECT-TYPE 
+        SYNTAX      INTEGER  
+           { 
+               enabled(1), 
+               disabled(2) 
+           } 
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION      
+            "Enable/disable clear user binding information when the port is 
+             down."
+        DEFVAL  { disabled }
+        ::= { zxAnNdSnoopingGlobalObjects 2 }
+
+--------------------------------------------------------------------------------
+-- 2.ND Snooping VLAN Table
+--------------------------------------------------------------------------------
+        
+    zxAnNdSnoopingVlanTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnNdSnoopingVlanEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+                "This table provides the mechanism to control 
+                ND snooping per VLAN. 
+                
+                When a VLAN is created in a device supporting this
+                table, a corresponding entry of this table will be added.
+                
+                When a VLAN is destroyed in a device supporting this table, 
+                a corresponding entry of this table will be deleted." 
+        ::= { zxAnNdSnoopingVlanObjects 2 }    
+    
+    zxAnNdSnoopingVlanEntry    OBJECT-TYPE
+        SYNTAX      ZxAnNdSnoopingVlanEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+                "A row instance contains the configuration to create
+                 or destroy ND snooping at each existing VLAN."
+        INDEX   { zxAnNdSnoopingVid }
+        ::= { zxAnNdSnoopingVlanTable 1 } 
+     
+    ZxAnNdSnoopingVlanEntry  ::=  SEQUENCE {
+        zxAnNdSnoopingVid             VlanId,
+        zxAnNdSnoopingVlanRowStatus   RowStatus }
+
+    zxAnNdSnoopingVid    OBJECT-TYPE 
+        SYNTAX      VlanId   
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+                "This object indicates the VLAN number on which 
+                 ND snooping feature is configured."
+        ::= { zxAnNdSnoopingVlanEntry 1 } 
+         
+    zxAnNdSnoopingVlanRowStatus    OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+                "This object is used to manage the creation and deletion
+                 of rows in this table. It only supports 'active(1)'
+                 ,'createAndGo(4)'and 'destroy(6)' value.
+                
+                 If this object is set to 'createAndGo(4)', the VLAN 
+                 number on which ND snooping is active(1).
+                
+                 Setting this object value to destroy(6),the VLAN number 
+                 on which ND snooping is deleted."
+        ::= { zxAnNdSnoopingVlanEntry 50 }    
+
+--------------------------------------------------------------------------------
+-- 3.ND Snooping Binding Table
+--------------------------------------------------------------------------------               
+    zxAnNdSnoopingBindingTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnNdSnoopingBindingEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+                "This table provides the ND snooping 
+                 bindings information learnt by the interface
+                 capable of this feature.
+                
+                 The interfaces for which this feature must 
+                 be applicable are:
+                 IfType = Physical Interface(1)
+                 SubIfType = ONU service port sub-interface(3)"
+        ::= { zxAnNdSnoopingBindingObjects 2 }     
+    
+    zxAnNdSnoopingBindingEntry    OBJECT-TYPE
+        SYNTAX      ZxAnNdSnoopingBindingEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+                "A row instance contains the interface number,
+                 Mac address, service VLAN number, IP address, 
+                 IP address prefixlen,leased time, 
+                 user VLAN number, and status of this instance."
+        INDEX { ifIndex,
+                zxAnSubIfIndex,
+                zxAnNdSnoopingBindingMac
+              }
+        ::= { zxAnNdSnoopingBindingTable 1 } 
+     
+    ZxAnNdSnoopingBindingEntry  ::=  SEQUENCE {
+        zxAnNdSnoopingBindingMac            MacAddress,
+        zxAnNdSnoopingBindingSVid           VlanId,
+        zxAnNdSnoopingBindingIpAddress      InetAddressIPv6,
+        zxAnNdSnoopingBindingIpPfxLength    InetAddressPrefixLength,
+        zxAnNdSnoopingBindingLeasedTime     DateAndTime,
+        zxAnNdSnoopingBindingUserVid        VlanId,
+        zxAnNdSnoopingBindingRowStatus      RowStatus }
+
+    zxAnNdSnoopingBindingMac         OBJECT-TYPE 
+        SYNTAX      MacAddress       
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+                "This object indicates an ND client host MAC address."
+        ::= { zxAnNdSnoopingBindingEntry 1 } 
+     
+    zxAnNdSnoopingBindingSVid         OBJECT-TYPE 
+        SYNTAX      VlanId       
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION     
+                "This object indicates the service VLAN to which 
+                 an ND client host belongs."
+        ::= { zxAnNdSnoopingBindingEntry 2 } 
+    
+    zxAnNdSnoopingBindingIpAddress    OBJECT-TYPE 
+        SYNTAX      InetAddressIPv6      
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION     
+                "This object indicates the allocated IPV6 address of
+                 an ND client host."
+        ::= { zxAnNdSnoopingBindingEntry 3 }  
+    
+    zxAnNdSnoopingBindingIpPfxLength  OBJECT-TYPE 
+        SYNTAX      InetAddressPrefixLength       
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION     
+                "This object indicates the allocated IPV6 address pfxlen of
+                 an ND client host."
+        ::= { zxAnNdSnoopingBindingEntry 4 } 
+
+    zxAnNdSnoopingBindingLeasedTime   OBJECT-TYPE
+        SYNTAX      DateAndTime
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+                "This object indicates the leased time of this ND snooping
+                 bindings.The format is 2d-1d-1d,1d:1d:1d.1d.
+                 For example, 1992-5-26,13:30:15.0."
+        ::= { zxAnNdSnoopingBindingEntry 5 }
+
+    zxAnNdSnoopingBindingUserVid   OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+                "This object indicates the VLAN to which 
+                 an ND client host belongs."
+        ::= { zxAnNdSnoopingBindingEntry 6 }
+         
+    zxAnNdSnoopingBindingRowStatus    OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+               "This object is used to manage the deletion of rows
+                in this table. This object only supports 'active(1)', 
+                and 'destroy(6)' value. 
+
+                Whenever an ipv6 binding is learnt by the interface, 
+                an entry will be created in this table with its RowStatus
+                object set to 'active(1)'. 
+                
+                Setting this object value to 'destroy(6)' will clear 
+                the binding information."                 
+        ::= { zxAnNdSnoopingBindingEntry 50 }    
+
+--------------------------------------------------------------------------------
+-- 4.ND Snooping IfStats Table
+--------------------------------------------------------------------------------
+    zxAnNdSnoopingIfStatsTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnNdSnoopingIfStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+                "This table provides the nd statistics 
+                 information received by by the interface
+                 capable of this feature.
+                
+                 The interfaces for which this feature must 
+                 be applicable are:
+                 IfType = Physical Interface(1)
+                 SubIfType = ONU vport sub-interface(2)"
+        ::= { zxAnNdSnoopingIfStatsObjects 2 }     
+    
+    zxAnNdSnoopingIfStatsEntry    OBJECT-TYPE
+        SYNTAX      ZxAnNdSnoopingIfStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+                "A row instance contains the interface number,
+                 ND packet information and reset ND packet 
+                 statistics."
+        INDEX   { ifIndex, 
+                  zxAnSubIfIndex }
+        ::= { zxAnNdSnoopingIfStatsTable 1 } 
+     
+    ZxAnNdSnoopingIfStatsEntry  ::=  SEQUENCE {
+        zxAnNdSnoopingIfStatsRsPkts      Counter32,
+        zxAnNdSnoopingIfStatsRaPkts      Counter32,
+        zxAnNdSnoopingIfStatsReset       INTEGER }
+         
+    zxAnNdSnoopingIfStatsRsPkts    OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The total number of router solicitation packets received by 
+             ND snooping."
+        ::= { zxAnNdSnoopingIfStatsEntry 1 } 
+         
+    zxAnNdSnoopingIfStatsRaPkts    OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The total number of router advertisement packets received by 
+             ND snooping."
+        ::= { zxAnNdSnoopingIfStatsEntry 2 } 
+     
+    zxAnNdSnoopingIfStatsReset    OBJECT-TYPE
+        SYNTAX      INTEGER
+           { 
+               reset ( 1 )
+           } 
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+                "This object indicates whether ND statistics
+                 is cleared at this interface. 
+
+                 If this object is set to 'reset(1)', ND
+                 statistics at this interface will be cleared."
+        ::= { zxAnNdSnoopingIfStatsEntry 100 }    
+         
+
+
+--------------------------------------------------------------------------------
+-- 5.ND Snooping conformance
+--------------------------------------------------------------------------------
+    zxAnNdSnoopingConformance      
+        OBJECT IDENTIFIER ::= {zxAnNdSnoopingMib 3}
+    
+    zxAnNdSnoopingCompliances      
+        OBJECT IDENTIFIER ::= {zxAnNdSnoopingConformance 1}
+        
+    zxAnNdSnoopingGroups           
+        OBJECT IDENTIFIER ::= {zxAnNdSnoopingConformance 2}
+
+-- Compliance statements
+
+    zxAnNdSnoopingCompliance MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION
+                "The compliance statement for entities which implement 
+                 ND snooping."
+        MODULE
+        MANDATORY-GROUPS {
+            zxAnNdSnoopingVlanGroup,
+            zxAnNdSnoopingBindingGroup }
+           
+        GROUP  zxAnNdSnoopingIfStatsGroup
+        DESCRIPTION
+                "This group is optional for ND SNOOP."
+                                          
+        ::= { zxAnNdSnoopingCompliances 2 }
+    
+    zxAnNdSnoopingVlanGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnNdSnoopingVlanRowStatus }
+        STATUS current
+        DESCRIPTION
+                "The ND snooping VLAN config variables."
+        ::= { zxAnNdSnoopingGroups 1 }   
+       
+    zxAnNdSnoopingBindingGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnNdSnoopingBindingSVid,
+            zxAnNdSnoopingBindingIpAddress,
+            zxAnNdSnoopingBindingIpPfxLength,
+            zxAnNdSnoopingBindingLeasedTime,
+            zxAnNdSnoopingBindingUserVid,
+            zxAnNdSnoopingBindingRowStatus }
+        STATUS current
+        DESCRIPTION
+                "A collection of objects providing ND user ip band information."
+        ::= { zxAnNdSnoopingGroups 2 }  
+         
+    zxAnNdSnoopingIfStatsGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnNdSnoopingIfStatsRsPkts,
+            zxAnNdSnoopingIfStatsRaPkts,
+            zxAnNdSnoopingIfStatsReset
+             }
+        STATUS current
+        DESCRIPTION
+                "A collection of objects providing ND packets received."
+        ::= { zxAnNdSnoopingGroups 3 }      
+         
+    
+           
+
+END

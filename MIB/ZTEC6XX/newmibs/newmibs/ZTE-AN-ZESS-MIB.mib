@@ -1,0 +1,239 @@
+ZTE-AN-ZESS-MIB  DEFINITIONS ::= BEGIN
+IMPORTS
+    MODULE-IDENTITY     FROM SNMPv2-SMI
+    OBJECT-TYPE         FROM SNMPv2-SMI
+    Integer32           FROM SNMPv2-SMI
+    RowStatus           FROM SNMPv2-TC
+    NOTIFICATION-TYPE   FROM SNMPv2-SMI
+    zxAnBridge          FROM ZTE-AN-SMI;
+
+    zxAnZessMib  MODULE-IDENTITY
+        LAST-UPDATED    "201207111100Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "liuxing
+                         Mail: liu.xing10@zte.com.cn
+                         Tel : 021-68895679"
+        DESCRIPTION     "This MIB defines ZESS(ZTE Ethernet Smart Switch) 
+                         function modules' management objects."
+        REVISION        "201207111100Z"
+        DESCRIPTION
+                        "Initial version of this MIB module."
+                        
+        ::=  {  zxAnBridge 70  }         
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1.ZESS Global config 
+-- 2.ZESS Domain table
+
+-------------------------------------------------------------------------------
+
+    zxAnZessGlobalObjects   OBJECT IDENTIFIER ::= { zxAnZessMib 1 }
+    zxAnZessObjects    OBJECT IDENTIFIER ::= { zxAnZessMib 2 }
+    
+-------------------------------------------------------------------------------
+-- 1.ZESS Global config 
+-------------------------------------------------------------------------------
+    
+    zxAnZessClearAllSwitchTimes  OBJECT-TYPE 
+        SYNTAX      INTEGER{
+            reset(1)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Clear all ZESS switch times of the domain table.
+             When get this variable,always return 1."      
+    ::= { zxAnZessGlobalObjects 1 } 
+    
+    
+-------------------------------------------------------------------------------
+-- 2.ZESS Domain table
+-------------------------------------------------------------------------------
+
+    zxAnZessDomainTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnZessDomainEntry 
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This table contains ZESS domain information."
+        ::= { zxAnZessObjects 2 }
+        
+    zxAnZessDomainEntry   OBJECT-TYPE
+        SYNTAX      ZxAnZessDomainEntry 
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnZessDomainTable.
+            To create an entry, there are several cases based on the variable 
+            zxAnZessDomainRowStatus. The mandatory and optional variables are 
+            different in each case.
+             
+            Case 1: to create an entry when zxAnZessDomainRowStatus is 
+            createAndGo(4):
+                mandatory: zxAnZessProtectMstpInstanceId,
+                           zxAnZessDomainRowStatus
+                optional : zxAnZessPrimaryPort,
+                           zxAnZessSecondaryPort, 
+                           zxAnZessPreupTime,
+                           zxAnZessDomainMode
+             
+            After an entry is created, the variable zxAnZessPreupTime, 
+            zxAnZessDomainMode,zxAnZessPrimaryPort,zxAnZessSecondaryPort can be
+            modified. 
+            In particular,zxAnZessPrimaryPort/zxAnZessSecondaryPort pairs
+            must be set together.            
+            If a manager tries to modify any other variables in this entry, 
+            agent will return error with SNMP error code inconsistentValue."
+        INDEX       { zxAnZessDomainId }
+        ::= { zxAnZessDomainTable 1 }
+        
+    ZxAnZessDomainEntry      ::= SEQUENCE { 
+        zxAnZessDomainId                   Integer32,
+        zxAnZessProtectMstpInstanceId      Integer32,
+        zxAnZessPrimaryPort                Integer32,            
+        zxAnZessSecondaryPort              Integer32,
+        zxAnZessPreupTime                  Integer32,
+        zxAnZessDomainRevertiveMode        INTEGER,
+        zxAnZessDomainStatus               INTEGER,
+        zxAnZessPrimaryPortStatus          INTEGER,
+        zxAnZessSecondaryPortStatus        INTEGER,
+        zxAnZessSwitchTimes                Integer32,
+        zxAnZessClearSwitchTimes           INTEGER,    
+        zxAnZessDomainRowStatus            RowStatus 
+        } 
+        
+    zxAnZessDomainId OBJECT-TYPE
+        SYNTAX      Integer32(1..16) 
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The ID of a ZESS domain."
+        ::= { zxAnZessDomainEntry 1 }
+        
+    zxAnZessProtectMstpInstanceId OBJECT-TYPE
+        SYNTAX      Integer32(1..16) 
+        MAX-ACCESS  read-create 
+        STATUS      current
+        DESCRIPTION
+            "The ID of a protected MSTP instance."
+        ::= { zxAnZessDomainEntry 2 }
+
+    zxAnZessPrimaryPort OBJECT-TYPE
+        SYNTAX      Integer32 
+        MAX-ACCESS  read-create 
+        STATUS      current
+        DESCRIPTION
+            "The primary port of a ZESS domain.
+             Value 0 means unconfigured."
+        ::= { zxAnZessDomainEntry 3 }
+
+    zxAnZessSecondaryPort OBJECT-TYPE
+        SYNTAX      Integer32 
+        MAX-ACCESS  read-create 
+        STATUS      current
+        DESCRIPTION
+            "The secondary port of a ZESS domain.
+             Value 0 means unconfigured."
+        ::= { zxAnZessDomainEntry 4 }
+
+    zxAnZessPreupTime OBJECT-TYPE
+        SYNTAX      Integer32(1..600)
+        UNITS       "seconds"
+        MAX-ACCESS  read-create 
+        STATUS      current
+        DESCRIPTION
+            "The pre-up delay time of a ZESS domain."
+        DEFVAL  { 2 }
+        ::= { zxAnZessDomainEntry 5 }
+        
+    zxAnZessDomainRevertiveMode OBJECT-TYPE
+        SYNTAX      INTEGER{
+            nonRevertive(1),
+            revertive(2)
+        }
+        MAX-ACCESS  read-create 
+        STATUS      current
+        DESCRIPTION
+            "The mode of a ZESS domain."
+        DEFVAL  { nonRevertive }            
+        ::= { zxAnZessDomainEntry 6 }    
+
+    zxAnZessDomainStatus OBJECT-TYPE
+        SYNTAX   INTEGER{
+            unknown(1),        
+            up(2),
+            down(3),
+            init(4),
+            preup(5)
+        }
+        MAX-ACCESS  read-only 
+        STATUS      current
+        DESCRIPTION
+            "The status of a ZESS domain."
+        ::= { zxAnZessDomainEntry 7 }
+
+    zxAnZessPrimaryPortStatus OBJECT-TYPE
+        SYNTAX   INTEGER{
+            unknown(1),        
+            block(2),
+            forward(3)
+        }
+        MAX-ACCESS  read-only 
+        STATUS      current
+        DESCRIPTION
+            "The status of the primary port."
+        ::= { zxAnZessDomainEntry 8 }
+
+    zxAnZessSecondaryPortStatus OBJECT-TYPE
+        SYNTAX    INTEGER{
+            unknown(1),        
+            block(2),
+            forward(3)
+        }
+        MAX-ACCESS  read-only 
+        STATUS      current
+        DESCRIPTION
+            "The status of the secondary port."
+        ::= { zxAnZessDomainEntry 9 }
+
+    zxAnZessSwitchTimes OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only 
+        STATUS      current
+        DESCRIPTION
+            "The switch times of a ZESS domain."
+        ::= { zxAnZessDomainEntry 10 }
+     
+    zxAnZessClearSwitchTimes  OBJECT-TYPE 
+        SYNTAX      INTEGER{
+            reset(1)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Clear zxAnZessSwitchTimes of a ZESS domain.
+             When get this variable,always return 1."      
+    ::= { zxAnZessDomainEntry 11 } 
+        
+    zxAnZessDomainRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in ZxAnZessDomainEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnZessDomainEntry 50 }  
+        
+        
+END      

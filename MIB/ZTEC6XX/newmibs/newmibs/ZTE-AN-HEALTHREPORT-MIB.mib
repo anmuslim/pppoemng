@@ -1,0 +1,91 @@
+ZTE-AN-HEALTH-REPORT-MIB    DEFINITIONS ::= BEGIN
+    IMPORTS
+        OBJECT-TYPE, MODULE-IDENTITY, Integer32            FROM SNMPv2-SMI
+        zxAnSystem                                         FROM ZTE-AN-SMI;
+
+    zxAnHealthReportMib MODULE-IDENTITY
+        LAST-UPDATED "202008170000Z"
+        ORGANIZATION "ZTE Corporation"
+        CONTACT-INFO 
+            "Zhou Guobin     ZTE Corporation
+             Mail: dulinan10217919@zte.com.cn
+             Tel : +86-17621211092"
+        DESCRIPTION  
+            "The MIB module for the Health Report management."
+
+        REVISION       "202008170000Z"
+        DESCRIPTION    "The initial revision of this MIB module."
+        ::=  {  zxAnSystem  110  }
+
+-------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 2. zxAnHealthReportObjects
+
+-------------------------------------------------------------------------------
+    zxAnHealthReportObjects    OBJECT IDENTIFIER  ::= { zxAnHealthReportMib 2 }
+-------------------------------------------------------------------------------
+-- 2 zxAnHealthReportObjects
+-------------------------------------------------------------------------------
+
+    zxAnHealthReportPlungeConfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnHealthReportPlungeConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Heatlth report plunge configuration table."
+        ::= { zxAnHealthReportObjects 1 }
+
+    zxAnHealthReportPlungeConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnHealthReportPlungeConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry of zxAnHealthReportPlungeConfTable."
+        INDEX { zxAnHealthRptPlungeConfSrvType }
+        ::= { zxAnHealthReportPlungeConfTable 1 }
+
+    ZxAnHealthReportPlungeConfEntry ::= SEQUENCE {
+        zxAnHealthRptPlungeConfSrvType          INTEGER,
+        zxAnHealthRptPlungeConfPercentTh        Integer32,
+        zxAnHealthRptPlungeConfNumTh            Integer32
+        }
+
+    zxAnHealthRptPlungeConfSrvType     OBJECT-TYPE
+        SYNTAX         INTEGER {
+            mac(1),
+            onu(2),
+            pppoe(3),
+            dhcp(4)
+        }
+        MAX-ACCESS     not-accessible
+        STATUS         current
+        DESCRIPTION
+            "Heatlth report plunge service type."
+        ::= { zxAnHealthReportPlungeConfEntry 1 }
+
+    zxAnHealthRptPlungeConfPercentTh     OBJECT-TYPE
+        SYNTAX      Integer32(0..100)
+        UNITS       "percent"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The plunge percent threshold.
+             An alarm will be reported when the plunge percent exceeds
+             this threshold and the plunge number exceeds
+             zxAnHealthRptConfPlungeNumTh."
+        DEFVAL { 80 }
+        ::= { zxAnHealthReportPlungeConfEntry 2 }
+
+    zxAnHealthRptPlungeConfNumTh     OBJECT-TYPE
+        SYNTAX      Integer32(1..65535)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The plunge number threshold.
+             An alarm will be reported when the plunge number exceeds
+             this threshold and the plunge percent exceeds
+             zxAnHealthRptConfPlungePercentTh."
+        DEFVAL { 10 }
+        ::= { zxAnHealthReportPlungeConfEntry 3 }
+
+END

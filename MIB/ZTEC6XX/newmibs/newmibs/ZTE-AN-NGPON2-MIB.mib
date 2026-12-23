@@ -1,0 +1,302 @@
+ZTE-AN-NGPON2-MIB DEFINITIONS ::= BEGIN 
+    IMPORTS
+    
+        MODULE-IDENTITY, OBJECT-TYPE, Integer32       FROM SNMPv2-SMI
+        RowStatus, DisplayString                      FROM SNMPv2-TC
+        NOTIFICATION-GROUP, MODULE-COMPLIANCE,
+        OBJECT-GROUP                                  FROM SNMPv2-CONF
+        ifIndex                                       FROM IF-MIB        
+        zxAnPon                                       FROM ZTE-AN-SMI
+        zxAnPonOnuIndex                               FROM ZTE-AN-PON-BASE-MIB;                
+
+    zxAnNgpon2Mib MODULE-IDENTITY 
+        LAST-UPDATED    "201508270000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Mail: zhang.shuang3@zte.com.cn
+                         Tel : +86-21-68897250"
+        DESCRIPTION     "The MIB module for the management of NG-PON2."
+        
+        --  Revision history
+        REVISION        "201508270000Z"
+        DESCRIPTION
+            "Initial version of this MIB module."
+        ::= { zxAnPon 50 }
+
+-------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 11. NG-PON2 Group Table 
+-- 21. NG-PON2 ONU Configuration Table  
+-- 22. NG-PON2 ONU Status Table 
+-- 23. NG-PON2 ONU Action Table 
+
+-- Following conformance information is defined.
+-- 101. zxAnNgpon2Conformance
+
+-------------------------------------------------------------------------------    
+    zxAnNgpon2Objects              OBJECT IDENTIFIER ::= {zxAnNgpon2Mib 2}
+    
+    zxAnNgpon2GroupObjects         OBJECT IDENTIFIER ::= { zxAnNgpon2Objects 1 }    
+    zxAnNgpon2OnuObjects           OBJECT IDENTIFIER ::= { zxAnNgpon2Objects 2 }
+    
+-------------------------------------------------------------------------------
+-- 11. NG-PON2 Group Table 
+-------------------------------------------------------------------------------
+
+    zxAnNgpon2GroupTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnNgpon2GroupEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "NG-PON2 group table."
+        ::= { zxAnNgpon2GroupObjects 2 }
+
+    zxAnNgpon2GroupEntry OBJECT-TYPE
+        SYNTAX      ZxAnNgpon2GroupEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "NG-PON2 group entry."
+        INDEX   { zxAnNgpon2GroupName }
+        ::= { zxAnNgpon2GroupTable 1 }
+
+    ZxAnNgpon2GroupEntry ::=
+        SEQUENCE {
+            zxAnNgpon2GroupName           DisplayString,
+            zxAnNgpon2GroupIfs            OCTET STRING,        
+            zxAnNgpon2GroupRowStatus      RowStatus
+        }
+
+    zxAnNgpon2GroupName OBJECT-TYPE
+        SYNTAX          DisplayString(SIZE(1..32))
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION     
+            "The name of the NG-PON2 group."
+        ::= { zxAnNgpon2GroupEntry 1 }  
+        
+    zxAnNgpon2GroupIfs OBJECT-TYPE
+        SYNTAX          OCTET STRING(SIZE(16))
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION     
+            "The PON port list in the group.
+             An NG-PON2 group consists of different channels, the number of 
+             channels is 1 to 4, each channel represents a PON port. 
+             The first 4 octets represent PON port of channel 1, the second
+             4 octets represent PON port of channel 2, and so on. 
+             A ifIndex is represented as a PON port."
+        ::= { zxAnNgpon2GroupEntry 2 }  
+
+    zxAnNgpon2GroupRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in ngpon2GroupConfEntry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns active(1)."
+       ::=  { zxAnNgpon2GroupEntry 50 }
+               
+--------------------------------------------------------------------------------
+-- 21. NG-PON2 ONU Configuration Table 
+--------------------------------------------------------------------------------
+
+    zxAnNgpon2OnuConfTable OBJECT-TYPE 
+        SYNTAX         SEQUENCE OF ZxAnNgpon2OnuConfEntry
+        MAX-ACCESS     not-accessible 
+        STATUS         current 
+        DESCRIPTION 
+            "The NG-PON2 ONU configuration table."
+        ::= { zxAnNgpon2OnuObjects 2 }
+
+    zxAnNgpon2OnuConfEntry OBJECT-TYPE
+        SYNTAX         ZxAnNgpon2OnuConfEntry 
+        MAX-ACCESS     not-accessible 
+        STATUS         current 
+        DESCRIPTION 
+            "The NG-PON2 ONU configuration entry."
+        INDEX    { zxAnNgpon2GroupName, zxAnPonOnuIndex } 
+        ::= { zxAnNgpon2OnuConfTable 1 }
+        
+    ZxAnNgpon2OnuConfEntry ::= 
+        SEQUENCE {
+            zxAnNgpon2OnuProtectionChannels     BITS
+        }
+
+    zxAnNgpon2OnuProtectionChannels OBJECT-TYPE
+        SYNTAX   BITS {                    
+            channel1(0),                    
+            channel2(1),
+            channel3(2),
+            channel4(3)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "A bit map that defines the NG-PON2 ONU protection channel IDs.
+             When a fault occurs in working channel, the ONU will be switched
+             to one of ONU protection channels.  
+             The bit value 1 indicates that the protection channel is specified.            
+             The bit position  values are:
+             bit0: protection channel ID 1
+             bit1: protection channel ID 2
+             bit2: protection channel ID 3
+             bit3: protection channel ID 4.             
+            "    
+        ::= { zxAnNgpon2OnuConfEntry 1 } 
+
+--------------------------------------------------------------------------------
+-- 22. NG-PON2 ONU Status Table 
+--------------------------------------------------------------------------------
+
+    zxAnNgpon2OnuStatusTable OBJECT-TYPE 
+        SYNTAX         SEQUENCE OF ZxAnNgpon2OnuStatusEntry
+        MAX-ACCESS     not-accessible 
+        STATUS         current 
+        DESCRIPTION 
+            "The NG-PON2 ONU status table."
+        ::= { zxAnNgpon2OnuObjects 3 }
+
+    zxAnNgpon2OnuStatusEntry OBJECT-TYPE
+        SYNTAX         ZxAnNgpon2OnuStatusEntry 
+        MAX-ACCESS     not-accessible 
+        STATUS         current 
+        DESCRIPTION 
+            "The NG-PON2 ONU status entry."
+        INDEX    { zxAnNgpon2GroupName, zxAnPonOnuIndex } 
+        ::= { zxAnNgpon2OnuStatusTable 1 }
+        
+    ZxAnNgpon2OnuStatusEntry ::= 
+        SEQUENCE {
+            zxAnNgpon2OnuCurrentWorkChannel      Integer32,
+            zxAnNgpon2OnuLastWorkChannel         Integer32,
+            zxAnNgpon2OnuLastSwitchCostTime      Integer32
+        }
+            
+    zxAnNgpon2OnuCurrentWorkChannel OBJECT-TYPE 
+        SYNTAX          Integer32(1..4)
+        MAX-ACCESS      read-only
+        STATUS          current
+        DESCRIPTION     
+            "The NG-PON2 ONU current working channel ID."
+        ::= { zxAnNgpon2OnuStatusEntry 1 }
+
+    zxAnNgpon2OnuLastWorkChannel OBJECT-TYPE
+        SYNTAX      Integer32(1..4)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The NG-PON2 ONU last working channel ID."
+        ::= { zxAnNgpon2OnuStatusEntry 2 }   
+
+    zxAnNgpon2OnuLastSwitchCostTime OBJECT-TYPE 
+        SYNTAX       Integer32
+        UNITS        "Seconds"
+        MAX-ACCESS   read-only
+        STATUS       current
+        DESCRIPTION     
+            "The time cost of last switching ONU working channel."
+        ::= { zxAnNgpon2OnuStatusEntry 3 }  
+                     
+-------------------------------------------------------------------------------
+-- 23. NG-PON2 ONU Action Table 
+-------------------------------------------------------------------------------
+
+   zxAnNgpon2OnuActionTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnNgpon2OnuActionEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The NG-PON2 ONU action table."
+        ::= { zxAnNgpon2OnuObjects 4 }
+
+    zxAnNgpon2OnuActionEntry OBJECT-TYPE
+        SYNTAX      ZxAnNgpon2OnuActionEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The NG-PON2 ONU action entry."
+        INDEX   { zxAnNgpon2GroupName, zxAnPonOnuIndex }
+        ::= { zxAnNgpon2OnuActionTable 1 }
+
+    ZxAnNgpon2OnuActionEntry ::=
+        SEQUENCE {            
+            zxAnNgpon2OnuAction                INTEGER,
+            zxAnNgpon2OnuSwitchToWorkChannel   Integer32
+        }
+        
+    zxAnNgpon2OnuAction OBJECT-TYPE
+        SYNTAX  INTEGER {
+            switchWorkingChannel(1)                         
+        }
+        MAX-ACCESS      read-write
+        STATUS          current 
+        DESCRIPTION
+            "The NG-PON2 ONU action.
+             switchWorkingChannel(1): value 1 means switching ONU working
+             channel."      
+        ::= { zxAnNgpon2OnuActionEntry 1 }                            
+
+    zxAnNgpon2OnuSwitchToWorkChannel OBJECT-TYPE
+        SYNTAX          Integer32(1..4)
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION     
+            "An NG-PON2 ONU channel, when the value of 
+             zxAnNgpon2OnuAction is switchWorkingChannel(1) then ONU will be 
+             switched to the working channel."
+        ::= { zxAnNgpon2OnuActionEntry 2 }     
+        
+--------------------------------------------------------------------------------
+-- 101.zxAnNgpon2Conformance
+--------------------------------------------------------------------------------
+
+zxAnNgpon2Conformance     OBJECT IDENTIFIER ::= { zxAnNgpon2Mib 4}
+
+zxAnNgpon2Compliances     OBJECT IDENTIFIER ::= {zxAnNgpon2Conformance 1}
+zxAnNgpon2Groups          OBJECT IDENTIFIER ::= {zxAnNgpon2Conformance 2}
+
+    zxAnNgpon2Compliance MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION
+            "The compliance statement for entities which implements the
+             ZTE-AN-NGPON2-MIB."
+        MODULE
+        MANDATORY-GROUPS{
+            zxAnNgpon2GroupGroup,
+            zxAnNgpon2OnuGroup
+        }
+        ::= { zxAnNgpon2Compliances 1 }
+      
+    zxAnNgpon2GroupGroup OBJECT-GROUP
+        OBJECTS  {
+            zxAnNgpon2GroupIfs,
+            zxAnNgpon2GroupRowStatus
+        }
+        STATUS          current
+        DESCRIPTION
+            "A collection of objects for NG-PON2 group configuration."
+        ::= { zxAnNgpon2Groups 1 }    
+    
+    zxAnNgpon2OnuGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnNgpon2OnuProtectionChannels,            
+            zxAnNgpon2OnuAction            
+            }
+        STATUS         current
+        DESCRIPTION
+            "A collection of objects for NG-PON2 ONU configuration."
+        ::= { zxAnNgpon2Groups 2 }   
+                 
+END
+

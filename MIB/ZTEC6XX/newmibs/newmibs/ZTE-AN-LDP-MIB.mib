@@ -1,0 +1,2243 @@
+ZTE-AN-LDP-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS 
+        OBJECT-TYPE, MODULE-IDENTITY, IpAddress, Unsigned32
+                                                     FROM SNMPv2-SMI
+        MODULE-COMPLIANCE, OBJECT-GROUP              FROM SNMPv2-CONF
+        DisplayString, RowStatus                     FROM SNMPv2-TC
+        InetAddress, InetAddressType, 
+        InetAddressPrefixLength                      FROM INET-ADDRESS-MIB
+        zxAnMpls                                     FROM ZTE-AN-SMI;
+     
+    zxAnLdpMib MODULE-IDENTITY
+        LAST-UPDATED    "201307290000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "jiluwen ZTE Corporation
+                         Mail: ji.luwen@zte.com.cn
+                         Tel : +86-21-50801070"
+        DESCRIPTION     "The MIB module for the management of the
+                         multiprotocol label switching and label distribution
+                         protocol."
+        REVISION        "201307290000Z"
+        DESCRIPTION     
+            "Initial version of MPLS LDP MIB"
+        ::= { zxAnMpls 10}
+    
+    zxAnLdpGlobalObjects          OBJECT IDENTIFIER ::= { zxAnLdpMib 1} 
+    zxAnLdpObjects                OBJECT IDENTIFIER ::= { zxAnLdpMib 2} 
+    zxAnLdpConformance            OBJECT IDENTIFIER ::= { zxAnLdpMib 4}
+    
+    zxAnLdpGrObjects              OBJECT IDENTIFIER ::= { zxAnLdpObjects 1}
+    zxAnLdpBestMatchObjects       OBJECT IDENTIFIER ::= { zxAnLdpObjects 2}
+    zxAnLdpAclObjects             OBJECT IDENTIFIER ::= { zxAnLdpObjects 3}
+    zxAnLdpBfdObjects             OBJECT IDENTIFIER ::= { zxAnLdpObjects 4}  
+    zxAnLdpMd5Objects             OBJECT IDENTIFIER ::= { zxAnLdpObjects 5}
+    zxAnLdpIfObjects              OBJECT IDENTIFIER ::= { zxAnLdpObjects 6}
+    zxAnLdpStaticLspObjects       OBJECT IDENTIFIER ::= { zxAnLdpObjects 7}
+    zxAnLdpTargetSessObjects      OBJECT IDENTIFIER ::= { zxAnLdpObjects 8}
+ 
+ --definition of hello object  
+
+    zxAnLdpLsrMplsEnable OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "enabled(1): label switching router(LSR) advertises the mapping 
+            relationship between FEC(network prefix) and the labels 
+            and creates label switching path which established hop by hop.
+            disabled(2): label switching router(LSR) does not advertise 
+            the mapping relationship."
+        DEFVAL  { disabled }
+        ::= { zxAnLdpGlobalObjects 1 }  
+        
+    zxAnLdpLsrObjects            OBJECT IDENTIFIER ::= { zxAnLdpGlobalObjects 2}
+    zxAnLdpLsrHelloMsgObjects OBJECT IDENTIFIER ::= 
+                                                       { zxAnLdpGlobalObjects 3}
+    
+-- LSR attribution            
+    zxAnLdpLsrId OBJECT-TYPE
+        SYNTAX      IpAddress
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The label switching router(LSR)'s identifier."
+        ::= { zxAnLdpLsrObjects 1 }
+        
+    zxAnLdpLsrIdInterfaceName OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The label switching router(LSR)'s interface name.
+            
+            It designates IP address of an interface as LSR ID. 
+            It is recommended to use loopback interface address as LSR ID.
+            
+            The rules for electing LSR ID are described as follows:
+            1. If configured, the interface has an IP address 
+            which is in up status, this interface IP will serve as the LSR ID.
+            2. When loopback interfaces are configured with an 
+            IP address, the maximum IP address among that all loopback 
+            interfaces will serve as LSR ID.
+            3. The maximum IP address of all interfaces in up status 
+            is selected as LSR ID.
+            
+            The multi-variables binding rule should be complied with 
+            when a manager configures LSR ID. According to this rule, 
+            all the related MIB variables must be included in one SNMP 
+            set operation.
+            
+            To configure LSR ID, the variables are as follows:
+            zxAnLdpLsrIdInterfaceName, 
+            zxAnLdpLsrIdEffectMode."
+        ::= { zxAnLdpLsrObjects 2 }  
+        
+    zxAnLdpLsrIdEffectMode OBJECT-TYPE
+        SYNTAX INTEGER {
+            immediate(1),
+            reloadProtocol(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The LSR ID effective mode.   
+            immediate(1): make LSR ID effective immediately. 
+            reloadProtocol(2): make LSR ID effective after reloading protocol.  
+            
+            This variable must comply with the multi-variables binding 
+            rule described in zxAnLdpLsrIdInterfaceName."
+        DEFVAL  { reloadProtocol }
+        ::= { zxAnLdpLsrObjects 3 }
+        
+    zxAnLdpLsrMinBackoffTime OBJECT-TYPE
+        SYNTAX      Unsigned32(10..65535)
+        UNITS       "Seconds"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The minimum backoff time that the LSR should wait to try again 
+            when failed to create a session. 
+            
+            To configure backoff time, the variables are as follows:
+            zxAnLdpLsrMinBackoffTime, 
+            zxAnLdpLsrMaxBackoffTime"
+        DEFVAL  { 15 }
+        ::= { zxAnLdpLsrObjects 4 }
+        
+    zxAnLdpLsrMaxBackoffTime OBJECT-TYPE
+        SYNTAX      Unsigned32(10..65535)
+        UNITS       "Seconds"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The maximum backoff time that the LSR should wait to try again 
+            when failed to create a session.
+             
+            To configure backoff time, the variables are as follows:
+            zxAnLdpLsrMinBackoffTime, 
+            zxAnLdpLsrMaxBackoffTime"
+        DEFVAL  { 120 }
+        ::= { zxAnLdpLsrObjects 5 } 
+        
+    zxAnLdpLsrMaxKeepAliveTime OBJECT-TYPE
+        SYNTAX      Unsigned32
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The maximum time that the LSR will keep the session alive
+            when no LDP message is received."
+        DEFVAL  { 60 }
+        ::= { zxAnLdpLsrObjects 6 } 
+        
+    zxAnLdpLsrLabelRetentionMode OBJECT-TYPE
+        SYNTAX      INTEGER {
+            conservative(1),
+            liberal(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The LDP label retention mode.
+            This object specifies whether an LSR maintains a 
+            label binding for a FEC learned from a neighbor that is not its next 
+            hop for the FEC.
+            
+            In downstream unsolicited advertisement mode, label mapping
+            advertisements for all routes may be received from all peer LSRs.
+            When using conservative label retention, advertised label mappings
+            are retained only if they will be used to forward packets (i.e., if
+            they are received from a valid next hop according to routing). When 
+            using liberal label retention, every label mappings received from 
+            a peer LSR is retained regardless of whether the LSR is the next
+            hop for the advertised mapping.
+            
+            conservative(1): advertized label mappings are retained
+            only they will be used to forward packets.
+        
+            liberal(2): all advertized label mappings are retained."
+        DEFVAL  { liberal } 
+        ::= { zxAnLdpLsrObjects 7 }
+        
+    zxAnLdpLsrLabelDistControlMode OBJECT-TYPE
+        SYNTAX         INTEGER {
+            independent(1),
+            ordered(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The LDP label distribution control mode.
+            
+            The behavior of the initial setup of LSPs is determined by whether
+            the LSR is operating with independent or ordered LSP control.
+            
+            independent(1): each LSR may advertise label mappings to its 
+            neighbors at any time it desires.
+            
+            ordered(2): LSR may initiate the transmission of a label mapping 
+            only for a FEC which has a label mapping for the FEC next hop, or
+            for which the LSR is the egress."
+        DEFVAL  { independent } 
+        ::= { zxAnLdpLsrObjects 8 }
+        
+    zxAnLdpLsrHoldTime OBJECT-TYPE
+        SYNTAX      Unsigned32(15..65535)
+        UNITS       "Seconds"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The holding time when a LDP session can not receive successor
+             LDP messages. When two LSRs establish sessions, the
+             negotiated timeout time is the shorter one."
+        DEFVAL  { 180 } 
+        ::= { zxAnLdpLsrObjects 9 }
+        
+    zxAnLdpLsrBackoffTime OBJECT-TYPE
+        SYNTAX      Unsigned32(10..65535)
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The LDP session backoff time. This mechanism 
+            used to avoid the endless session cycle because the configurations 
+            of two LSRs aren't compatible.
+            If the LDP session fails to establish, two LSRs will delay 
+            the retry time. 
+            The time increases exponentially until it reaches up to maximum."
+        DEFVAL  { 15 }
+        ::= { zxAnLdpLsrObjects 10 }
+        
+    zxAnLdpLsrTargetTransAddrType OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The LDP target session transport IP address type.
+            Only IPv4 is supported.             
+            To configure target session transport IP address type, the variables 
+            are as follows:
+            zxAnLdpLsrTargetTransAddrType, 
+            zxAnLdpLsrTargetTransAddr."
+        DEFVAL  { unknown } 
+        ::= { zxAnLdpLsrObjects 11 }
+        
+    zxAnLdpLsrTargetTransAddr OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The LDP target session transport IP address.
+
+            To configure target session transport IP address, the variables 
+            are as follows:
+            zxAnLdpLsrTargetTransAddrType, 
+            zxAnLdpLsrTargetTransAddr."
+        ::= { zxAnLdpLsrObjects 12 }
+        
+-- LDP hello timer
+
+    zxAnLdpLsrHMsgMaxKeepAdjTime OBJECT-TYPE
+        SYNTAX      Unsigned32(1..65535)
+        UNITS       "Seconds"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION   
+            "The maximum time to keep the hello adjacent if LSR doesn't  
+            receive hello messages from neighbor."
+        DEFVAL  { 15 } 
+        ::= { zxAnLdpLsrHelloMsgObjects 1 } 
+        
+    zxAnLdpLsrHMsgSentInterval OBJECT-TYPE
+        SYNTAX      Unsigned32(1..65535)
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The interval that LSR sends hello messages."
+        DEFVAL  { 5 }
+        ::= { zxAnLdpLsrHelloMsgObjects 2 } 
+        
+    zxAnLdpLsrHMsgPeerMaxKeepAdjTime OBJECT-TYPE
+        SYNTAX      Unsigned32(1..65535)
+        UNITS       "Seconds"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The maximum time to keep the hello adjacent if LSR doesn't receive  
+            target hello message from peer."
+        DEFVAL  { 45 } 
+        ::= { zxAnLdpLsrHelloMsgObjects 3 } 
+        
+    zxAnLdpLsrHMsgPeerSentInterval OBJECT-TYPE
+        SYNTAX      Unsigned32(1..65535)
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION                
+             "The interval that LSR sends peer hello messages."
+        DEFVAL { 15 }
+        ::= { zxAnLdpLsrHelloMsgObjects 4 }
+    
+ --definition of GR object  
+ 
+    zxAnLdpGrGlobalObjects OBJECT IDENTIFIER ::= { zxAnLdpGrObjects 1}
+    
+    zxAnLdpGrEnable OBJECT-TYPE
+        SYNTAX      INTEGER {
+                enabled(1),
+                disabled(2)
+        }
+        MAX-ACCESS read-write
+        STATUS     current
+        DESCRIPTION
+            "LSR Graceful Restart(GR) enabling status.
+            enabled(1): the LSR graceful restart(GR) will keep forwarding 
+            at data plane when the control plane is broken or restarted.
+            disabled(2): the LSR graceful restart(GR) will not keep forwarding 
+            at data plane when the control plane is broken or restarted."
+        DEFVAL{ disabled }
+        ::= { zxAnLdpGrGlobalObjects 1 } 
+    
+    zxAnLdpGrMaxPeerKeepLiveTime OBJECT-TYPE
+        SYNTAX      Unsigned32(5000..300000)
+        UNITS       "Milliseconds"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The maximum time to keep the connection alive when a LSR find 
+            the peer is down."
+        DEFVAL{ 120000 }
+        ::= { zxAnLdpGrGlobalObjects 2 } 
+            
+    zxAnLdpGrMaxKeepStaleLabelTime OBJECT-TYPE
+        SYNTAX      Unsigned32(15000..600000)
+        UNITS       "Milliseconds"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The maximum time to keep the stale label after the LSR mapping 
+            labels withdraw peer LSR."
+        DEFVAL{ 120000 }
+        ::= { zxAnLdpGrGlobalObjects 3 } 
+              
+    zxAnLdpGrIsInGrProcess OBJECT-TYPE
+        SYNTAX      INTEGER {
+                true(1),
+                false(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The LSR's GR process status.
+             true(1): in GR process.
+             false(2): not in GR process."
+        ::= { zxAnLdpGrGlobalObjects 4 } 
+        
+-- zxAnLdpGrSessTable   
+    zxAnLdpGrSessTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnLdpGrSessEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+             "GR table."
+        ::= { zxAnLdpGrObjects 2 }  
+        
+    zxAnLdpGrSessEntry OBJECT-TYPE
+        SYNTAX      ZxAnLdpGrSessEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnLdpGrSessTable.
+            Information of a session about GR.
+            
+            The multi-variables binding rule should be complied with when a 
+            manager creates a session of GR. According to this rule, all the 
+            related MIB variables must be included in one SNMP set operation.
+                    
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set 
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used alone. 
+                    
+            To create a session of GR, there are several cases . 
+            The mandatory and optional variables are different in each case.
+             
+            Case 1: to create a GR NeighborLiveTime:
+                mandatory: zxAnLdpGrMaxPeerKeepLiveTime,                              
+                optional : none
+
+            Case 2: to create a GR MaxRecoveryTime:
+                mandatory: zxAnLdpGrMaxKeepStaleLabelTime 
+                optional : none
+             
+            If a manager tries to modify any other variables in this
+            entry, agent will return error with SNMP error code."
+        INDEX { zxAnLdpSessPeerId }
+        ::= { zxAnLdpGrSessTable 1 }  
+        
+    ZxAnLdpGrSessEntry ::= SEQUENCE {
+        zxAnLdpSessPeerId                     IpAddress,
+        zxAnLdpSessGrCapability               INTEGER,
+        zxAnLdpSessMaxWaitReconnectTime       Unsigned32,
+        zxAnLdpSessMaxMapLabelTime            Unsigned32,
+        zxAnLdpSessIsInGrProcess              INTEGER,
+        zxAnLdpSessGrStatus                   INTEGER,
+        zxAnLdpSessInGrProcessTime            Unsigned32
+        }   
+            
+    zxAnLdpSessPeerId  OBJECT-TYPE
+        SYNTAX      IpAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The peer ID of the session."
+        ::= { zxAnLdpGrSessEntry 1 }  
+        
+    zxAnLdpSessGrCapability  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            supported(1),
+            unsupported(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "GR supporting status.
+            supported(1): the session supports GR
+            unsupported(2): the session does not supports GR."
+        DEFVAL{ supported }
+        ::= { zxAnLdpGrSessEntry 2 } 
+
+    zxAnLdpSessMaxWaitReconnectTime  OBJECT-TYPE
+        SYNTAX      Unsigned32
+        UNITS       "Milliseconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The maximum time that the LSR waits to reconnect 
+            with peer LSR in GR process."
+        ::= { zxAnLdpGrSessEntry 3 } 
+        
+    zxAnLdpSessMaxMapLabelTime  OBJECT-TYPE
+        SYNTAX      Unsigned32
+        UNITS       "Milliseconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The maximum time the session has to map the label from 
+            the peer LSR after reconnecting with peer LSR in GR process."
+        ::= { zxAnLdpGrSessEntry 4 }             
+            
+    zxAnLdpSessIsInGrProcess  OBJECT-TYPE
+        SYNTAX      INTEGER { 
+            true(1), 
+            false(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The session GR process status.
+             true(1): the session is in GR process.
+             false(2): the session is not in GR process."
+        ::= { zxAnLdpGrSessEntry 5 } 
+            
+    zxAnLdpSessGrStatus  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            unsupported(1),
+            connect(2),
+            recovery(3)
+        }
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "The session status.
+            unsupported(1): the system doesn't support GR.
+            connect(2): connecting.
+            recovery(3): the label is recovering."
+        ::= { zxAnLdpGrSessEntry 6 }  
+          
+    zxAnLdpSessInGrProcessTime  OBJECT-TYPE
+        SYNTAX      Unsigned32
+        UNITS       "Milliseconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The time when session is in GR process."
+        ::= { zxAnLdpGrSessEntry 7 }    
+  
+       
+---best match   
+
+    zxAnLdpBestMatchGlobalObjects OBJECT IDENTIFIER ::= 
+                                                  { zxAnLdpBestMatchObjects 1}
+     
+    zxAnLdpBestMatchLsrEnable OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Best match enabling status of label switching router.
+            
+            The multi-variables binding rule should be complied with when a 
+            manager create best-match policy . According to this rule, all the 
+            related MIB variables must be included in one SNMP set operation. 
+            
+            To configure best match policy, the mandatory and optional variables 
+            are as follows:
+            zxAnLdpBestMatchLsrEnable, zxAnLdpBestMatchIpAddrType,
+            zxAnLdpBestMatchAclNumber."
+        DEFVAL  { disabled }
+        ::= { zxAnLdpBestMatchGlobalObjects 1 }  
+                
+    zxAnLdpBestMatchIpAddrType OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+             "Best match IP address type."
+        DEFVAL  { unknown }
+        ::= { zxAnLdpBestMatchGlobalObjects 2 }  
+        
+    zxAnLdpBestMatchAclNumber OBJECT-TYPE
+        SYNTAX      Unsigned32(0..99)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The ACL number for best match function, and is interpreted based on
+             the value of the 'zxAnLdpBestMatchIpAddrType' object.
+                
+             If the value of the 'zxAnLdpBestMatchIpAddrType' 
+             is 'unknown(0)' then this object is 0, 
+             0 means this object is unconfigured.
+                
+             If the value of the 'zxAnLdpBestMatchIpAddrType' 
+             is not 'unknown(0)' then this object is an ACL number 
+             for best match function."
+        ::= { zxAnLdpBestMatchGlobalObjects 3 } 
+        
+    zxAnLdpBestMatchAclEffectMode OBJECT-TYPE
+        SYNTAX INTEGER {
+            immediate(1),
+            reloadProtocol(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The ACL effective mode for best match function.   
+            immediate(1): make ACL effective immediately. 
+            reloadProtocol(2): make ACL effective after reloading protocol." 
+        DEFVAL  { reloadProtocol }
+        ::= { zxAnLdpBestMatchGlobalObjects 4 } 
+        
+--zxAnLdpBestMatchTable    
+
+    zxAnLdpBestMatchTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnLdpBestMatchEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The best match table.
+            The FEC(Forwarding Equivalence Class) information associated 
+            with an LSP, and add match route for reference."
+        ::= { zxAnLdpBestMatchObjects 2 }
+
+    zxAnLdpBestMatchEntry OBJECT-TYPE
+        SYNTAX      ZxAnLdpBestMatchEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnLdpBestMatchTable."
+        INDEX { zxAnLdpBMFecIndex }
+        ::= { zxAnLdpBestMatchTable 1 } 
+
+    ZxAnLdpBestMatchEntry ::= SEQUENCE {
+        zxAnLdpBMFecIndex           Unsigned32,
+        zxAnLdpBMFecType            INTEGER,
+        zxAnLdpBMFecIpAddrType      InetAddressType,
+        zxAnLdpBMFecIpAddr          InetAddress,
+        zxAnLdpBMFecIpAddrPfxLen    InetAddressPrefixLength,
+        zxAnLdpBMRouteIpAddrType    InetAddressType,
+        zxAnLdpBMRouteIpAddr        InetAddress,
+        zxAnLdpBMRouteIpAddrPfxLen  InetAddressPrefixLength
+        }
+
+    zxAnLdpBMFecIndex OBJECT-TYPE
+        SYNTAX      Unsigned32 (1..30000)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The FEC index."
+        ::= { zxAnLdpBestMatchEntry 1 }
+
+    zxAnLdpBMFecType  OBJECT-TYPE
+        SYNTAX  INTEGER {
+            prefix(1),
+            hostAddress(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The type of the FEC.  
+            prefix(1): the FEC type described is an address prefix.
+            hostAddress(2): the FEC type described is a host address."
+        REFERENCE
+            "RFC3036, Section 3.4.1. FEC TLV."
+        DEFVAL  { prefix }
+        ::= { zxAnLdpBestMatchEntry 2 }
+
+    zxAnLdpBMFecIpAddrType  OBJECT-TYPE
+        SYNTAX     InetAddressType
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The FEC IP address type."
+        REFERENCE
+            "RFC3036, Section 3.4.1. FEC TLV."
+        DEFVAL  { unknown }
+        ::= { zxAnLdpBestMatchEntry 3 }
+
+    zxAnLdpBMFecIpAddr     OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The FEC IP address.
+
+             This address is then further interpreted as
+             an being used with the address prefix,
+             or as the host address.  This further interpretation
+             is indicated by the 'zxAnLdpBMFecType' object.
+             In other words, the FEC element is populated
+             according to the Prefix FEC element value encoding, or
+             the host address FEC element encoding."
+        REFERENCE
+            "RFC3036, Section 3.4.1 FEC TLV."
+        ::= { zxAnLdpBestMatchEntry 4 }
+
+    zxAnLdpBMFecIpAddrPfxLen  OBJECT-TYPE
+        SYNTAX      InetAddressPrefixLength
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The FEC IP address prefix length.
+            If zxAnLdpBMFecType is 'hostAddress(2)' 
+            then this object is zero.
+
+            If zxAnLdpBMFecType is 'prefix(1)'
+            then this object is the length in bits of the address prefix 
+            represented by zxAnLdpBMFecIpAddr, or zero.  
+            If this object is zero, the prefix matches all addresses, 
+            and zxAnLdpBMFecIpAddr should have the value of 0.0.0.0."
+        REFERENCE
+            "RFC3036, Section 3.4.1. FEC TLV."
+        ::= { zxAnLdpBestMatchEntry 5 }    
+
+    zxAnLdpBMRouteIpAddrType  OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The IP address type of the route which a FEC Element matches."
+        ::= { zxAnLdpBestMatchEntry 6 }
+
+    zxAnLdpBMRouteIpAddr     OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The IP address of the route which a FEC Element matches."
+        ::= { zxAnLdpBestMatchEntry 7 }
+
+    zxAnLdpBMRouteIpAddrPfxLen  OBJECT-TYPE
+        SYNTAX      InetAddressPrefixLength
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The IP address prefix length of the route 
+            which a FEC Element matches.
+            If zxAnLdpBMFecType is 'hostAddress(2)' 
+            then this object is unconfigured.
+
+            If zxAnLdpBMFecType is 'prefix(1)'
+            then this object is the best match route information of this FEC."
+        ::= { zxAnLdpBestMatchEntry 8 }   
+        
+        
+--definition of ACL object  
+
+    zxAnLdpAclGlobalObjects      OBJECT IDENTIFIER ::= { zxAnLdpAclObjects 1}
+    zxAnLdpAclConfObjects        OBJECT IDENTIFIER ::= { zxAnLdpAclObjects 2}
+    zxAnLdpAclBindingObjects     OBJECT IDENTIFIER ::= { zxAnLdpAclObjects 3}
+     
+    zxAnLdpPacketFilterObjects   OBJECT IDENTIFIER ::= 
+    { zxAnLdpAclBindingObjects 1}
+    zxAnLdpEgressObjects         OBJECT IDENTIFIER ::= 
+    { zxAnLdpAclBindingObjects 2}
+    zxAnLdpRequestLabelObjects   OBJECT IDENTIFIER ::= 
+    { zxAnLdpAclBindingObjects 3}
+    
+    zxAnLdpAclFecFilterAcl OBJECT-TYPE
+        SYNTAX      Unsigned32(0..99)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The ACL number used to filter the FEC.
+            
+            The multi-variables binding rule should be complied with 
+            when a manager configures FEC filter policy. According to 
+            this rule, all the related MIB variables must be included 
+            in one SNMP set operation. 
+                              
+            To configure FEC filter policy, the variables are as follows:
+            zxAnLdpAclFecFilterPolicy,
+            zxAnLdpAclFecFilterAcl."
+        DEFVAL  { 0 }
+        ::= { zxAnLdpAclGlobalObjects 1 } 
+         
+    zxAnLdpAclFecFilterPolicy OBJECT-TYPE
+        SYNTAX  INTEGER{ 
+            normal(1),
+            hostOnly(2),
+            unconfigured(3)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The FEC filter policy.
+            normal(1): match acl policy
+            hostOnly(2): host only
+            unconfigured(3): unconfigured"
+        DEFVAL  { unconfigured }
+        ::= { zxAnLdpAclGlobalObjects 2 } 
+        
+    zxAnLdpAclBgpFecFilterEnable OBJECT-TYPE
+        SYNTAX      INTEGER { 
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "BGP FEC filter enabling status."
+        DEFVAL{ disabled }
+        ::= { zxAnLdpAclGlobalObjects 3 } 
+        
+    zxAnLdpAclFecFilterAclEffectMode OBJECT-TYPE
+        SYNTAX INTEGER {
+            immediate(1),
+            reloadProtocol(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The FEC filter ACL effective mode.   
+            immediate(1): make FEC filter ACL effective immediately. 
+            reloadProtocol(2): make FEC filter ACL effective after 
+                               reloading protocol."
+        DEFVAL  { reloadProtocol }
+        ::= { zxAnLdpAclGlobalObjects 4 }
+        
+--zxAnLdpAclTable   
+ 
+    zxAnLdpAclTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnLdpAclEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The ACL table."
+        ::= { zxAnLdpAclConfObjects 2 }   
+        
+    zxAnLdpAclEntry OBJECT-TYPE
+        SYNTAX      ZxAnLdpAclEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnLdpAclTable.
+
+            The multi-variables binding rule should be complied with when a 
+            manager create a label access control policy. According to this rule
+            , all the related MIB variables 
+            must be included in one SNMP set operation.
+                    
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set 
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used alone. 
+                    
+            To create a label access control policy, there are two cases,
+            variables are different in each case.
+             
+            Case 1: distribute label to all neighbors:
+                mandatory: zxAnLdpAclRowStatus.,
+                optional : none
+
+            Case 2: distribute label to specified neighbors:
+                mandatory: zxAnLdpAclRowStatus,
+                           zxAnLdpAclPeerLabelFilterAcl
+                optional : none
+             
+            If a manager tries to modify any other variables in this
+            entry, agent will return error with SNMP error code."
+        INDEX { zxAnLdpAclLabelFilterAcl }
+        ::= { zxAnLdpAclTable 1 }  
+        
+    ZxAnLdpAclEntry ::= SEQUENCE {
+        zxAnLdpAclLabelFilterAcl        Unsigned32,
+        zxAnLdpAclPeerLabelFilterAcl    Unsigned32,
+        zxAnLdpAclRowStatus             RowStatus                              
+    }   
+
+    zxAnLdpAclLabelFilterAcl  OBJECT-TYPE
+        SYNTAX      Unsigned32(1..99)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The ACL number used to filter labels which can be distributed."
+        ::= { zxAnLdpAclEntry 1 }  
+        
+    zxAnLdpAclPeerLabelFilterAcl  OBJECT-TYPE
+        SYNTAX      Unsigned32(0..99)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The ACL number used to filter peer that 
+            labels distributed to."
+        ::= { zxAnLdpAclEntry 2 } 
+        
+    zxAnLdpAclRowStatus  OBJECT-TYPE
+        SYNTAX          RowStatus
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+             "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAnLdpAclEntry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns 1. "
+        ::= { zxAnLdpAclEntry 50 } 
+        
+--packet filter   object
+
+    zxAnLdpPacketFilterLsrEnable OBJECT-TYPE
+        SYNTAX  INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Packet filter enabling status of label switching router.
+ 
+            The multi-variables binding rule should be complied with 
+            when a manager configures packet filter policy. 
+            According to this rule, 
+            all the related MIB variables must be included in one SNMP 
+            set operation.  
+            
+            To configure packet filter policy, the  variables are as follows:
+            zxAnLdpPacketFilterLsrEnable, zxAnLdpPacketFilterIpAddrType,
+            zxAnLdpPacketFilterAclNumber."
+         DEFVAL  { disabled }
+        ::= { zxAnLdpPacketFilterObjects 1 }  
+                
+    zxAnLdpPacketFilterIpAddrType OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The packet filter IP address type."
+        DEFVAL  { unknown }
+        ::= { zxAnLdpPacketFilterObjects 2 }  
+        
+    zxAnLdpPacketFilterAclNumber OBJECT-TYPE
+        SYNTAX      Unsigned32(0|100..199)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The ACL number for packet filter function, 
+            and is interpreted based on zxAnLdpPacketFilterIpAddrType.
+                
+            If zxAnLdpPacketFilterIpAddrType is 'unknown(0)', 
+            then this object is 0, 0 means this object is unconfigured.
+                
+            If zxAnLdpPacketFilterIpAddrType is not 'unknown(0)', 
+            then this object is an ACL number for packet filter function."
+        DEFVAL  { 0 }
+        ::= { zxAnLdpPacketFilterObjects 3 }  
+
+-- Egress 
+
+    zxAnLdpEgressLabelAssignLsrEn OBJECT-TYPE
+        SYNTAX  INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Egress label assignment enabling status of label switching router
+             for specified ACL.
+             
+             This variable must comply with the multi-variables 
+             binding rule described in zxAnLdpEgressRoutePrefixAcl 
+             and zxAnLdpEgressRouteNextHopAcl."
+         DEFVAL  { disabled }
+        ::= { zxAnLdpEgressObjects 1 }  
+                
+    zxAnLdpEgressIpAddrType OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Egress IP address type."
+        DEFVAL  { ipv4 }
+        ::= { zxAnLdpEgressObjects 2 }  
+        
+    zxAnLdpEgressRoutePrefixAcl OBJECT-TYPE
+        SYNTAX      Unsigned32(0..99)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The ACL number for route prefix, 
+             and this object is interpreted based on the
+             value of the zxAnLdpEgressIpAddrType object.
+                
+             If zxAnLdpEgressIpAddrType is 'unknown(0)', then this object is 0. 
+             0 means this object is unconfigured.
+                
+             If zxAnLdpEgressIpAddrType is not 'unknown(0)', 
+             then this object is an ACL number for route prefix.
+             
+             The multi-variables binding rule should be complied with 
+             when a manager configures egress policy. According to this rule, 
+             all the related MIB variables must be included in one SNMP 
+             set operation.  
+
+             To configure egress policy, the  variables are as follows:
+             zxAnLdpEgressLabelAssignLsrEn, zxAnLdpEgressIpAddrType,
+             zxAnLdpEgressRoutePrefixAcl."
+        DEFVAL  { 0 }
+        ::= { zxAnLdpEgressObjects 3 }  
+        
+    zxAnLdpEgressRouteNextHopAcl OBJECT-TYPE
+        SYNTAX      Unsigned32(0..99)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The ACL number for route next hop, 
+            and this value is interpreted based on 'zxAnLdpEgressIpAddrType'.
+                
+            If zxAnLdpEgressIpAddrType is 'unknown(0)', then this object is 0.
+            0 means this object is unconfigured.
+                
+            If zxAnLdpEgressIpAddrType is not 'unknown(0)',
+            then this object is an ACL number for route next hop.
+            
+            The multi-variables binding rule should be complied with 
+            when a manager configures egress next hop policy. According 
+            to this rule, all the related MIB variables must be included 
+            in one SNMP set operation.  
+            
+            To configure egress policy, the variables are as follows:
+            zxAnLdpEgressLabelAssignLsrEn, zxAnLdpEgressIpAddrType,
+            zxAnLdpEgressRouteNextHopAcl."
+        DEFVAL  { 0 }
+        ::= { zxAnLdpEgressObjects 4 }                             
+    
+--  Request Label   
+
+    zxAnLdpLabelRequestLsrEnable OBJECT-TYPE
+        SYNTAX  INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Label request enabling status of label switching router 
+            for specified ACL.
+            
+            The multi-variables binding rule should be complied with 
+            when a manager configures request label policy. According 
+            to this rule, all the related MIB variables must be included 
+            in one SNMP set operation.  
+               
+            To configure request label policy, the  variables 
+            are as follows:
+            zxAnLdpLabelRequestLsrEnable, zxAnLdpLabelRequestIpAddrType,
+            zxAnLdpLabelRequestAcl"
+        DEFVAL  { disabled }
+        ::= { zxAnLdpRequestLabelObjects 1 }  
+                
+    zxAnLdpLabelRequestIpAddrType OBJECT-TYPE
+        SYNTAX     InetAddressType
+        MAX-ACCESS read-write
+        STATUS     current
+        DESCRIPTION
+            "Label request IP address type."
+        DEFVAL  { ipv4 }
+        ::= { zxAnLdpRequestLabelObjects 2 } 
+         
+    zxAnLdpLabelRequestAcl OBJECT-TYPE
+        SYNTAX      Unsigned32(0..99)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The ACL number for label request function, 
+             and is interpreted based on 'zxAnLdpLabelRequestIpAddrType'.
+                
+             If zxAnLdpLabelRequestIpAddrType is 'unknown(0)', 
+             then this object is 0. 0 means this object is unconfigured.
+                
+             If zxAnLdpLabelRequestIpAddrType is not 'unknown(0)', 
+             then this object is an ACL number for request label function.
+             
+             This variable must comply with the multi-variables 
+             binding rule described in zxAnLdpLabelRequestLsrEnable."
+        DEFVAL  { 0 }
+        ::= { zxAnLdpRequestLabelObjects 3 } 
+
+--definition of BFD object 
+    
+    zxAnLdpBfdGlobalObjects     OBJECT IDENTIFIER ::= { zxAnLdpBfdObjects 1}
+    
+    zxAnLdpBfdEnable OBJECT-TYPE
+        SYNTAX      INTEGER{
+           enabled(1),
+           disabled(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The BFD enabling status."
+        ::= { zxAnLdpBfdGlobalObjects 1 }  
+        
+    zxAnLdpBfdProtectedFec OBJECT-TYPE
+        SYNTAX      Unsigned32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of FEC which is protected by BFD strategy."
+        ::= { zxAnLdpBfdGlobalObjects 2 } 
+    
+--zxAnLdpBfdTable 
+
+    zxAnLdpBfdTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnLdpBfdEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The BFD table."
+        ::= { zxAnLdpBfdObjects 2 } 
+        
+    zxAnLdpBfdEntry OBJECT-TYPE
+        SYNTAX      ZxAnLdpBfdEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnLdpBfdTable.
+
+            The multi-variables binding rule should be complied with when a 
+            manager create a LSP BFD . According to this rule, all the 
+            related MIB variables must be included in one SNMP set operation.
+                    
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set 
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used alone. 
+                    
+            To create a LSP BFD, there are several cases, establish LSP BFD,
+             upgrade LSP BFD 
+       
+            variables are different in each case.
+             
+            Case 1: establish LSP BFD :
+                mandatory: zxAnLdpBfdMinTxInterval,zxAnLdpBfdMinRxInterval.
+                           zxAnLdpBfdMultiple,zxAnLdpBfdRowStatus.
+                optional : none
+
+            Case 2: upgrade LSP BFD :
+                mandatory: zxAnLdpBfdMinTxInterval,zxAnLdpBfdMinRxInterval.
+                           zxAnLdpBfdMultiple,zxAnLdpBfdRowStatus.
+                optional : none
+           
+            If a manager tries to modify any other variables in this
+            entry, agent will return error with SNMP error code."
+        INDEX { zxAnLdpBfdDestIpAddrType, zxAnLdpBfdDestIpAddr, 
+                zxAnLdpBfdIpPfxLen }
+        ::= { zxAnLdpBfdTable 1 }
+        
+    ZxAnLdpBfdEntry ::= SEQUENCE {
+        zxAnLdpBfdDestIpAddrType      InetAddressType, 
+        zxAnLdpBfdDestIpAddr          InetAddress,
+        zxAnLdpBfdIpPfxLen            InetAddressPrefixLength, 
+        zxAnLdpBfdLocalDesc           DisplayString,
+        zxAnLdpBfdMinTxInterval       Unsigned32, 
+        zxAnLdpBfdMinRxInterval       Unsigned32,   
+        zxAnLdpBfdMultiple            Unsigned32,   
+        zxAnLdpBfdLspEffectStatus     INTEGER, 
+        zxAnLdpBfdSessionStatus       INTEGER,
+        zxAnLdpBfdRowStatus           RowStatus
+    }   
+
+    zxAnLdpBfdDestIpAddrType  OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The destination address type of a FEC with BFD."
+        DEFVAL  { unknown }
+    ::= { zxAnLdpBfdEntry 1 }          
+         
+    zxAnLdpBfdDestIpAddr  OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The destination address of a FEC with BFD. Appointed LSP address 
+             when establishing BFD, usually it's a remote address."
+        ::= { zxAnLdpBfdEntry 2 } 
+        
+    zxAnLdpBfdIpPfxLen  OBJECT-TYPE
+        SYNTAX      InetAddressPrefixLength
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The length of a FEC's prefix."
+        ::= { zxAnLdpBfdEntry 3 }
+        
+    zxAnLdpBfdLocalDesc  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..64))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The BFD local description."
+        ::= { zxAnLdpBfdEntry 4 }
+        
+    zxAnLdpBfdMinTxInterval  OBJECT-TYPE
+        SYNTAX      Unsigned32(3..999)
+        UNITS       "Milliseconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The minimum transmission interval."
+        DEFVAL { 3 }
+        ::= { zxAnLdpBfdEntry 5 }
+        
+    zxAnLdpBfdMinRxInterval  OBJECT-TYPE
+        SYNTAX      Unsigned32(3..999)
+        UNITS       "Milliseconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The minimum receiving interval."
+        DEFVAL { 3 }
+        ::= { zxAnLdpBfdEntry 6 }
+        
+    zxAnLdpBfdMultiple  OBJECT-TYPE
+        SYNTAX      Unsigned32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The multiple used to calculate the maximum time 
+            when a control message is not received from the remote IP.
+            The time is over means the LSP has some problems.
+            Time = zxAnLdpBfdMultiple * zxAnLdpBfdMinRxInterval"
+        ::= { zxAnLdpBfdEntry 7 }
+                              
+    zxAnLdpBfdLspEffectStatus  OBJECT-TYPE
+        SYNTAX  INTEGER {
+            effective(1),
+            ineffective(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The LSP BFD effective status.
+              effective(1): LSP BFD is effective
+              ineffective(2): LSP BFD is not effective."
+        ::= { zxAnLdpBfdEntry 8 }   
+        
+    zxAnLdpBfdSessionStatus  OBJECT-TYPE
+        SYNTAX  INTEGER{
+            up(1),
+            down(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The BFD session status."
+        DEFVAL { down }
+        ::= { zxAnLdpBfdEntry 9 }
+        
+    zxAnLdpBfdRowStatus  OBJECT-TYPE
+        SYNTAX          RowStatus
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnLdpBfdEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns 1. "
+        ::= { zxAnLdpBfdEntry 50 }
+ 
+--zxAnLdpBfdPeerTable
+
+    zxAnLdpBfdPeerTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnLdpBfdPeerEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Peer BFD table."
+        ::= { zxAnLdpBfdObjects 3 }  
+        
+    zxAnLdpBfdPeerEntry OBJECT-TYPE
+        SYNTAX      ZxAnLdpBfdPeerEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+             "An entry in zxAnLdpBfdPeerTable .
+
+            The multi-variables binding rule should be complied with when a 
+            manager create a peer BFD. According to this rule, all the 
+            related MIB variables must be included in one SNMP set operation.
+                    
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set 
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used alone. 
+                    
+            To create a peer BFD, there are several cases. establish LSP BFD,
+            upgrade LSP BFD, variables are different in each case.
+             
+            Case 1: establish peer BFD :
+             mandatory: zxAnLdpBfdPeerMinTxInterval,zxAnLdpBfdPeerMinRxInterval.
+                        zxAnLdpBfdPeerMultiple,zxAnLdpBfdPeerRowStatus.
+             optional : none
+
+            Case 2: upgrade peer BFD :
+             mandatory: zxAnLdpBfdPeerMinTxInterval,zxAnLdpBfdPeerMinRxInterval.
+                        zxAnLdpBfdPeerMultiple,zxAnLdpBfdPeerRowStatus.
+             optional : none
+             
+            If a manager tries to modify any other variables in this
+            entry, agent will return error with SNMP error code ."
+        INDEX { zxAnLdpBfdPeerDestIpAddr }
+        ::= { zxAnLdpBfdPeerTable 1 }
+        
+    ZxAnLdpBfdPeerEntry ::= SEQUENCE {
+        zxAnLdpBfdPeerDestIpAddr       IpAddress,
+        zxAnLdpBfdPeerLocalDesc        DisplayString,
+        zxAnLdpBfdPeerMinTxInterval    Unsigned32, 
+        zxAnLdpBfdPeerMinRxInterval    Unsigned32,   
+        zxAnLdpBfdPeerMultiple         Unsigned32,   
+        zxAnLdpBfdPeerLspEffectStatus  INTEGER,
+        zxAnLdpBfdPeerRowStatus        RowStatus                            
+    }   
+         
+    zxAnLdpBfdPeerDestIpAddr  OBJECT-TYPE
+        SYNTAX      IpAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The peer destination IP address."
+        ::= { zxAnLdpBfdPeerEntry 1 } 
+        
+    zxAnLdpBfdPeerLocalDesc  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..64))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The peer BFD local description."
+        ::= { zxAnLdpBfdPeerEntry 2 }
+        
+    zxAnLdpBfdPeerMinTxInterval  OBJECT-TYPE
+        SYNTAX      Unsigned32(3..999)
+        UNITS       "Milliseconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The minimum BFD transmission interval 
+            toward to LDP remote peer."
+        DEFVAL  { 3 }
+        ::= { zxAnLdpBfdPeerEntry 3 }
+        
+    zxAnLdpBfdPeerMinRxInterval  OBJECT-TYPE
+        SYNTAX      Unsigned32(3..999)
+        UNITS       "Milliseconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The minimum BFD receiving interval 
+            which is came from LDP remote peer."
+        DEFVAL  { 3 }
+        ::= { zxAnLdpBfdPeerEntry 4 }
+        
+    zxAnLdpBfdPeerMultiple  OBJECT-TYPE
+        SYNTAX      Unsigned32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The maximum time when a control message is not received 
+            from the peer.
+            The time is over means the session has some problems.
+            Time = zxAnLdpBfdPeerMultiple * zxAnLdpBfdPeerMinRxInterval."
+        ::= { zxAnLdpBfdPeerEntry 5 }
+                              
+    zxAnLdpBfdPeerLspEffectStatus  OBJECT-TYPE
+        SYNTAX  INTEGER {
+            effective(1),
+            ineffective(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The peer LSP BFD effective status.
+              effective(1): peer LSP BFD is effective
+              ineffective(2): peer LSP BFD is not effective."
+        DEFVAL{ ineffective }
+        ::= { zxAnLdpBfdPeerEntry 6 }              
+
+    zxAnLdpBfdPeerRowStatus  OBJECT-TYPE
+        SYNTAX          RowStatus
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnLdpBfdPeerEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns 1. "
+        ::= { zxAnLdpBfdPeerEntry 50 }
+        
+--zxAnLdpMd5Table   
+
+    zxAnLdpMd5Table OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnLdpMd5Entry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "LDP MD5 table."
+        ::= { zxAnLdpMd5Objects 2 } 
+        
+    zxAnLdpMd5Entry OBJECT-TYPE
+        SYNTAX      ZxAnLdpMd5Entry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "zxAnLdpMd5Table entry.
+             Entry includes information about the
+             MD5 password. It's the MD5 key when the TCP session is established 
+             between LDP neighbor.
+
+             The multi-variables binding rule should be complied with when a 
+             manager create a session MD5. According to this rule, all the 
+             related MIB variables must be included in one SNMP set operation.
+                    
+             There are two types of variables: mandatory and optional.
+             All of the mandatory variables must be included in one SNMP set 
+             operation. Optional variables may be included in one SNMP set 
+             operation with the mandatory variables, but must not be used alone. 
+                    
+             To create a session MD5, there are several cases ,
+             establish MD5 encryption, create MD5, upgrade MD5.
+            
+             variables are different in each case.
+             
+             Case 1: establish MD5 encryption
+                mandatory: zxAnLdpMd5PwdEncryptStatus,zxAnLdpMd5Pwd.
+                           zxAnLdpMd5RowStatus.
+                           
+                optional : none
+
+             Case 2: create MD5
+                mandatory: zxAnLdpMd5PwdEncryptStatus,zxAnLdpMd5Pwd.
+                           zxAnLdpMd5RowStatus.
+                optional : none
+            
+            Case 3:upgrade MD5
+                mandatory: zxAnLdpMd5PwdEncryptStatus,zxAnLdpMd5Pwd.
+                           zxAnLdpMd5RowStatus.
+                optional : none
+           
+             
+             If a manager tries to modify any other variables in this
+             entry, agent will return error with SNMP error code."
+        INDEX { zxAnLdpMd5IpAddr }
+        ::= { zxAnLdpMd5Table 1 }
+
+    ZxAnLdpMd5Entry ::= SEQUENCE {
+        zxAnLdpMd5IpAddr            IpAddress,  
+        zxAnLdpMd5PwdEncryptStatus  INTEGER,  
+        zxAnLdpMd5Pwd               DisplayString,
+        zxAnLdpMd5RowStatus         RowStatus           
+    }  
+
+    zxAnLdpMd5IpAddr  OBJECT-TYPE
+        SYNTAX      IpAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The neighbor LSR IP address."
+        ::= { zxAnLdpMd5Entry 1 } 
+        
+    zxAnLdpMd5PwdEncryptStatus  OBJECT-TYPE
+        SYNTAX      INTEGER {
+           enabled(1),
+           disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "MD5 password encryption status.
+            enabled(1): encrypted passwords
+            disabled(2): clear-text passwords"
+        DEFVAL { disabled }
+        ::= { zxAnLdpMd5Entry 2 }
+        
+    zxAnLdpMd5Pwd  OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The password used for communicating between LSR TCP session."
+        DEFVAL { "" }
+        ::= { zxAnLdpMd5Entry 3 } 
+   
+    zxAnLdpMd5RowStatus  OBJECT-TYPE
+        SYNTAX          RowStatus
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+             "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAnLdpMd5Entry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns 1. "
+        ::= { zxAnLdpMd5Entry 50 }
+        
+--zxAnLdpIfTable  
+
+    zxAnLdpIfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnLdpIfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The LDP interface table."
+        ::= { zxAnLdpIfObjects 2 }   
+        
+    zxAnLdpIfEntry OBJECT-TYPE
+        SYNTAX     ZxAnLdpIfEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+             "An entry in zxAnLdpIfTable.
+
+              The multi-variables binding rule should be complied with when a 
+              manager create related interface parameters. 
+              According to this rule, all the 
+              related MIB variables must be included in one SNMP set operation.
+                    
+              There are two types of variables: mandatory and optional.
+              All of the mandatory variables must be included in one SNMP set 
+              operation. Optional variables may be included in one SNMP set 
+              operation with the mandatory variables, but must not be used 
+              alone. 
+                    
+              To create parameters under the interface, there are several cases, 
+              configure DOD, transmission address and enable IPv4  or IPv6
+              variables are different in each case.
+             
+                Case 1: configure DOD under the interface context
+                mandatory: zxAnLdpIfLabelDistMode.
+                optional : none
+    
+                Case 2: configure transmission address
+                mandatory: zxAnLdpIfTransIpAddrType
+                           zxAnLdpIfTransIpAddr
+                optional : none
+                
+                Case 3:enable IPv4 
+                mandatory: zxAnLdpIfRowStatus
+                optional : none
+    
+                Case 4:enable IPv6:
+                mandatory: zxAnLdpIfRowStatus
+                optional : none
+             
+              If a manager tries to modify any other variables in this
+              entry, agent will return error with SNMP error code"
+              INDEX { zxAnLdpIfIpAddrType, zxAnLdpIfIndex }
+           ::= { zxAnLdpIfTable 1 }
+
+    ZxAnLdpIfEntry ::= SEQUENCE {
+        zxAnLdpIfIpAddrType           InetAddressType,
+        zxAnLdpIfIndex                Unsigned32,
+        zxAnLdpIfName                 DisplayString,
+        zxAnLdpIfIpAddr               InetAddress,  
+        zxAnLdpIfAdminStatus          INTEGER, 
+        zxAnLdpIfOperStatus           INTEGER,
+        zxAnLdpIfMplsIpv4Enable       INTEGER,
+        zxAnLdpIfMplsIpv6Enable       INTEGER,
+        zxAnLdpIfTransIpAddrType      InetAddressType,
+        zxAnLdpIfTransIpAddr          InetAddress,
+        zxAnLdpIfLabelDistMode        INTEGER,
+        zxAnLdpIfRowStatus            RowStatus
+        } 
+
+    zxAnLdpIfIpAddrType  OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The IP address type of the interface."
+        DEFVAL      { unknown }
+        ::= { zxAnLdpIfEntry 1 }             
+            
+    zxAnLdpIfIndex  OBJECT-TYPE
+        SYNTAX      Unsigned32
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The LDP interface index."
+        ::= { zxAnLdpIfEntry 2 } 
+        
+    zxAnLdpIfName  OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The name of the interface."
+        ::= { zxAnLdpIfEntry 3 }  
+        
+    zxAnLdpIfIpAddr  OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "The IP address of the interface."
+        ::= { zxAnLdpIfEntry 4 }  
+        
+    zxAnLdpIfAdminStatus  OBJECT-TYPE
+        SYNTAX   INTEGER {
+          up(1),
+          down(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The administrative status of a interface."
+        ::= { zxAnLdpIfEntry 5 }  
+        
+    zxAnLdpIfOperStatus  OBJECT-TYPE
+        SYNTAX   INTEGER {
+           up(1),
+           down(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The operational status of a interface."
+        ::= { zxAnLdpIfEntry 6 }      
+                            
+    zxAnLdpIfMplsIpv4Enable  OBJECT-TYPE
+        SYNTAX  INTEGER {
+           enabled(1),
+           disabled(2)           
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+             "MPLS IPv4 enabling status."
+        DEFVAL { disabled }
+        ::= { zxAnLdpIfEntry 7 } 
+          
+    zxAnLdpIfMplsIpv6Enable  OBJECT-TYPE
+        SYNTAX   INTEGER{
+           enabled(1),
+           disabled(2)
+         }
+        MAX-ACCESS read-only
+        STATUS     current
+        DESCRIPTION
+            "MPLS IPv6 enabling status."
+        DEFVAL { disabled }
+        ::= { zxAnLdpIfEntry 8 }
+        
+    zxAnLdpIfTransIpAddrType  OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The LDP transport address type of the interface."
+        DEFVAL { unknown }
+        ::= { zxAnLdpIfEntry 9 } 
+            
+    zxAnLdpIfTransIpAddr  OBJECT-TYPE
+        SYNTAX     InetAddress
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION
+            "The LDP transport address.
+            The address to be used for the sending LSR when
+            opening the LDP session TCP connection."
+        ::= { zxAnLdpIfEntry 10 }
+        
+    zxAnLdpIfLabelDistMode OBJECT-TYPE
+        SYNTAX   INTEGER{
+           downstreamOnDemand(1),
+           downstreamUnsolicited(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+             "The LDP label distribution mode.
+             
+             Each interface on an LSR is configured to operate in either
+             downstream unsolicited or downstream on demand advertisement mode.
+             LSRs exchange advertisement modes during initialization. 
+             The major difference between downstream unsolicited and 
+             downstream on demand modes is in which LSR takes responsibility 
+             for initiating mapping requests and mapping advertisements.
+             
+             downstreamOnDemand(1): the upstream LSR is responsible for
+              requesting label mappings, the downstream LSR sends advertisements
+              based on requests.
+              
+             downstreamUnsolicited(2): the downstream LSR is responsible for 
+             advertising a label mapping when it needs an upstream LSR to use 
+             the label. Each LSR advertises a label for each FEC to the other
+             LDP neighbors without requesting it."
+         ::= { zxAnLdpIfEntry 11 }
+         
+    zxAnLdpIfRowStatus  OBJECT-TYPE
+        SYNTAX          RowStatus
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+             "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAnLdpIfEntry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns 1. "
+        ::= { zxAnLdpIfEntry 50 }
+        
+--zxAnLdpStaticLspNextAvailIndex
+
+    zxAnLdpStaticLspGlobalObjects      OBJECT IDENTIFIER ::= 
+                                                    { zxAnLdpStaticLspObjects 1}
+    
+     zxAnLdpStaticLspNextAvailIndex  OBJECT-TYPE
+         SYNTAX         Unsigned32(1..30000)
+         MAX-ACCESS     read-only
+         STATUS         current
+         DESCRIPTION
+             "The next available zxAnLdpStaticLspIndex. 
+             0 indicates that no unassigned entries are available."
+        ::= { zxAnLdpStaticLspGlobalObjects 1 }
+
+--zxAnLdpStaticLspTable
+
+    zxAnLdpStaticLspTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnLdpStaticLspEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Static LSP table."
+        ::= { zxAnLdpStaticLspObjects 2 } 
+        
+    zxAnLdpStaticLspEntry OBJECT-TYPE
+        SYNTAX      ZxAnLdpStaticLspEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "An entry in zxAnLdpStaticLspTable .
+
+             The multi-variables binding rule should be complied with when a 
+             manager create a static LSP. According to this rule, all the 
+             related MIB variables must be included in one SNMP set operation.
+                    
+             There are two types of variables: mandatory and optional.
+             All of the mandatory variables must be included in one SNMP set 
+             operation. Optional variables may be included in one SNMP set 
+             operation with the mandatory variables, but must not be used alone. 
+                    
+             To create a static LSP, there are several cases. 
+             -establish static LSP inner label, upgrade static LSP inner label.
+             -establish static LSP outer label, upgrade static LSP outer label.
+       
+             variables are different in each case.
+             
+             Case 1: establish static LSP inner label
+                mandatory: zxAnLdpStaticLspDestIpAddrType,
+                           zxAnLdpStaticLspDestIpAddr,
+                           zxAnLdpStaticLspIpPfxLen,
+                           zxAnLdpStaticLspInnerLabel
+                           zxAnLdpStaticLspRowStatus
+                optional : none
+
+             Case 2: upgrade static LSP inner label
+                mandatory: mandatory: zxAnLdpStaticLspDestIpAddrType,
+                           zxAnLdpStaticLspDestIpAddr,
+                           zxAnLdpStaticLspIpPfxLen,
+                           zxAnLdpStaticLspInnerLabel
+                           zxAnLdpStaticLspRowStatus
+                optional : none
+            
+            Case 3:establish static LSP outer label
+                mandatory: zxAnLdpStaticLspDestIpAddrType,
+                           zxAnLdpStaticLspDestIpAddr,
+                           zxAnLdpStaticLspIpPfxLen,
+                           zxAnLdpStaticLspNextHopIpAddType,
+                           zxAnLdpStaticLspNextHopIpAddr,
+                           zxAnLdpStaticLspOuterLabel
+                           zxAnLdpStaticLspRowStatus
+                optional : none
+
+            Case 4:upgrade static LSP outer label
+                mandatory: zxAnLdpStaticLspDestIpAddrType,
+                           zxAnLdpStaticLspDestIpAddr,
+                           zxAnLdpStaticLspIpPfxLen,
+                           zxAnLdpStaticLspNextHopIpAddType,
+                           zxAnLdpStaticLspNextHopIpAddr,
+                           zxAnLdpStaticLspOuterLabel
+                           zxAnLdpStaticLspRowStatus
+                optional : none
+             
+             If a manager tries to modify any other variables in this
+             entry, agent will return error with SNMP error code ."
+        INDEX { zxAnLdpStaticLspIndex }
+        ::= { zxAnLdpStaticLspTable 1 }
+        
+    ZxAnLdpStaticLspEntry ::= SEQUENCE {
+        zxAnLdpStaticLspIndex               Unsigned32,
+        zxAnLdpStaticLspDestIpAddrType      InetAddressType, 
+        zxAnLdpStaticLspDestIpAddr          InetAddress,
+        zxAnLdpStaticLspIpPfxLen            InetAddressPrefixLength,  
+        zxAnLdpStaticLspInnerLabel          Unsigned32, 
+        zxAnLdpStaticLspOuterLabel          Unsigned32,
+        zxAnLdpStaticLspNextHopIpAddType    InetAddressType, 
+        zxAnLdpStaticLspNextHopIpAddr       InetAddress,
+        zxAnLdpStaticLspRowStatus           RowStatus               
+    }     
+            
+    zxAnLdpStaticLspIndex  OBJECT-TYPE
+        SYNTAX      Unsigned32(1..30000)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The index of static LSP."
+        ::= { zxAnLdpStaticLspEntry 1 } 
+         
+    zxAnLdpStaticLspDestIpAddrType  OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The destination IP address type."
+    ::= { zxAnLdpStaticLspEntry 2 } 
+            
+    zxAnLdpStaticLspDestIpAddr  OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The destination IP address."
+        ::= { zxAnLdpStaticLspEntry 3 }    
+        
+    zxAnLdpStaticLspIpPfxLen  OBJECT-TYPE
+        SYNTAX      InetAddressPrefixLength
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The prefix length of mask."
+        ::= { zxAnLdpStaticLspEntry 4 } 
+
+    zxAnLdpStaticLspInnerLabel  OBJECT-TYPE
+        SYNTAX      Unsigned32(0|16..1048575)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The inner label value."
+        ::= { zxAnLdpStaticLspEntry 5 }   
+        
+    zxAnLdpStaticLspOuterLabel  OBJECT-TYPE
+        SYNTAX      Unsigned32(0|3|16..1048575)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The outer label value."
+        ::= { zxAnLdpStaticLspEntry 6 }
+        
+    zxAnLdpStaticLspNextHopIpAddType  OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The next hop IP address type"
+    DEFVAL { unknown }
+    ::= { zxAnLdpStaticLspEntry 7 }     
+        
+    zxAnLdpStaticLspNextHopIpAddr  OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The next hop IP address."
+        ::= { zxAnLdpStaticLspEntry 8 }  
+ 
+    zxAnLdpStaticLspRowStatus  OBJECT-TYPE
+        SYNTAX          RowStatus
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+             "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAnLdpStaticLspEntry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns 1. "
+        ::= { zxAnLdpStaticLspEntry 50 }
+        
+--zxAnLdpTargetSessTable
+    zxAnLdpTargetSessTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnLdpTargetSessEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Target session table."
+        ::= { zxAnLdpTargetSessObjects 2 } 
+        
+    zxAnLdpTargetSessEntry OBJECT-TYPE
+        SYNTAX      ZxAnLdpTargetSessEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+             "An entry in zxAnLdpTargetSessTable .
+
+             The multi-variables binding rule should be complied with when a 
+             manager create a target session. According to this rule, all the 
+             related MIB variables must be included in one SNMP set operation.
+                    
+             There are two types of variables: mandatory and optional.
+             All of the mandatory variables must be included in one SNMP set 
+             operation. Optional variables may be included in one SNMP set 
+             operation with the mandatory variables, but must not be used alone. 
+                    
+             To create a target session, there are several cases. 
+             establish target session, upgrade target session 
+             variables are different in each case.
+                 
+                 Case 1: To create a target session dod mod:
+            mandatory: zxAnLdpTargetSessLabelDistMode,zxAnLdpTargetSessRowStatus.
+                    optional : none 
+                    
+                 Case 2: To create a target session du mod:
+            mandatory: zxAnLdpTargetSessLabelDistMode,zxAnLdpTargetSessRowStatus.
+                    optional : none 
+    
+                 Case 3: To modify a target session:
+             mandatory: zxAnLdpTargetSessLabelDistMode,zxAnLdpTargetSessRowStatus.
+                optional : none
+
+             If a manager tries to modify any other variables in this
+             entry, agent will return error with SNMP error code ."
+        INDEX { zxAnLdpTargetSessIpAddrType, zxAnLdpTargetSessIpAddr }
+        ::= { zxAnLdpTargetSessTable 1 }
+        
+    ZxAnLdpTargetSessEntry ::= SEQUENCE {
+        zxAnLdpTargetSessIpAddrType     InetAddressType,
+        zxAnLdpTargetSessIpAddr         InetAddress, 
+        zxAnLdpTargetSessLabelDistMode  INTEGER,
+        zxAnLdpTargetSessRowStatus      RowStatus               
+    }     
+            
+    zxAnLdpTargetSessIpAddrType  OBJECT-TYPE
+        SYNTAX     InetAddressType
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "The target session IP address type."
+        DEFVAL { ipv4 }
+    ::= { zxAnLdpTargetSessEntry 1 }
+         
+    zxAnLdpTargetSessIpAddr  OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The target session IP address to be used for the LSR 
+             to send targeted hellos.
+             The peer's router id usually be set as the specific address
+             for a target session."
+         ::= { zxAnLdpTargetSessEntry 2 }
+         
+    zxAnLdpTargetSessLabelDistMode OBJECT-TYPE
+        SYNTAX  INTEGER{
+           downstreamOnDemand(1),
+           downstreamUnsolicited(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The label distribution mode.
+                
+             downstreamOnDemand(1): the upstream LSR is responsible for 
+             requesting label mappings,the downstream LSR sends advertisements 
+             based on requests.
+             
+             downstreamUnsolicited(2): the downstream LSR is responsible for 
+             advertising a label mapping when it needs an upstream LSR to use 
+             the label. Each LSR advertises a label for each FEC to the other
+             LDP neighbors without requesting it."
+        DEFVAL { downstreamUnsolicited }
+         ::= { zxAnLdpTargetSessEntry 3 }
+         
+    zxAnLdpTargetSessRowStatus  OBJECT-TYPE
+        SYNTAX          RowStatus
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+             "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAnLdpTargetSessEntry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns 1. "
+        ::= { zxAnLdpTargetSessEntry 50 } 
+        
+--  conformance 
+    zxAnLdpCompliances
+               OBJECT IDENTIFIER ::= { zxAnLdpConformance 1 }
+    zxAnLdpGroups  
+               OBJECT IDENTIFIER ::= { zxAnLdpConformance 2 }
+               
+-- compliance statements
+
+    zxAnLdpCompliances1 MODULE-COMPLIANCE
+        STATUS      current
+        DESCRIPTION
+               "The compliance statement for implementing LDP MIB."
+        MODULE  -- this module
+        MANDATORY-GROUPS { 
+                             zxAnLdpEnableGroup
+                         }
+        GROUP           zxAnLdpHelloIntervalGroup
+        DESCRIPTION
+               "This group is mandatory only for the platform which supports
+                LDP hello interval feature."
+        GROUP           zxAnLdpLsrAttrGroup
+        DESCRIPTION
+               "This group is mandatory only for the platform which supports
+                LDP attribute feature."
+        GROUP           zxAnLdpGrGroup
+        DESCRIPTION
+               "This group is mandatory only for the platform which supports
+                LDP GR feature."
+        GROUP           zxAnLdpBestMatchGroup
+        DESCRIPTION
+               "This group is mandatory only for the platform which supports
+                LDP best match feature."
+        GROUP           zxAnLdpAclGroup
+        DESCRIPTION
+               "This group is mandatory only for the platform which supports
+                LDP ACL feature."
+        GROUP           zxAnLdpBfdGroup
+        DESCRIPTION
+               "This group is mandatory only for the platform which supports
+                LDP BFD feature."
+        GROUP           zxAnLdpMd5Group
+        DESCRIPTION
+               "This group is mandatory only for the platform which supports
+                LDP MD5 feature."
+        GROUP           zxAnLdpIfGroup
+        DESCRIPTION
+               "This group is mandatory only for the platform which supports
+                LDP interface transport address feature."
+        GROUP           zxAnLdpStaticLspGroup
+        DESCRIPTION
+               "This group is mandatory only for the platform which supports
+                LDP Static Lsp feature."
+        GROUP           zxAnLdpTargetSessGroup
+        DESCRIPTION
+               "This group is mandatory only for the platform which supports
+                LDP target session feature."
+
+        ::= { zxAnLdpCompliances 1 } 
+        
+         
+        
+    zxAnLdpEnableGroup OBJECT-GROUP
+        OBJECTS         { 
+                            zxAnLdpLsrMplsEnable
+                        }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure as
+            well as show information regarding the LDP enable
+            data"
+        ::= { zxAnLdpGroups 1 } 
+        
+    zxAnLdpHelloIntervalGroup OBJECT-GROUP
+        OBJECTS         { 
+                            zxAnLdpLsrHMsgMaxKeepAdjTime,
+                            zxAnLdpLsrHMsgSentInterval,
+                            zxAnLdpLsrHMsgPeerMaxKeepAdjTime,
+                            zxAnLdpLsrHMsgPeerSentInterval
+  
+                         }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure as
+            well as show information regarding the LDP hello
+            data"
+        ::= { zxAnLdpGroups 2 } 
+        
+    zxAnLdpLsrAttrGroup OBJECT-GROUP
+        OBJECTS         { 
+                            zxAnLdpLsrMinBackoffTime,
+                            zxAnLdpLsrMaxBackoffTime,
+                            zxAnLdpLsrMaxKeepAliveTime,
+                            zxAnLdpLsrLabelRetentionMode,
+                            zxAnLdpLsrLabelDistControlMode,
+                            zxAnLdpLsrId,
+                            zxAnLdpLsrIdInterfaceName,
+                            zxAnLdpLsrIdEffectMode,
+                            zxAnLdpLsrHoldTime,
+                            zxAnLdpLsrBackoffTime,
+                            zxAnLdpLsrTargetTransAddrType,
+                            zxAnLdpLsrTargetTransAddr
+                        }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure as
+            well as show information regarding the LDP Lsr Attr
+            data"
+        ::= { zxAnLdpGroups 3 }      
+        
+    zxAnLdpGrGroup OBJECT-GROUP
+        OBJECTS         { 
+                            zxAnLdpGrEnable,
+                            zxAnLdpGrMaxPeerKeepLiveTime,
+                            zxAnLdpGrMaxKeepStaleLabelTime,
+                            zxAnLdpGrIsInGrProcess,
+                            zxAnLdpSessGrCapability,
+                            zxAnLdpSessMaxWaitReconnectTime,
+                            zxAnLdpSessMaxMapLabelTime,
+                            zxAnLdpSessIsInGrProcess,
+                            zxAnLdpSessGrStatus,
+                            zxAnLdpSessInGrProcessTime
+                        }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure as
+            well as show information regarding the LDP GR
+            data"
+        ::= { zxAnLdpGroups 4 } 
+    
+    zxAnLdpBestMatchGroup OBJECT-GROUP
+        OBJECTS         { 
+                            zxAnLdpBestMatchLsrEnable,
+                            zxAnLdpBestMatchIpAddrType,
+                            zxAnLdpBestMatchAclNumber,
+                            zxAnLdpBestMatchAclEffectMode,
+                            zxAnLdpBMFecType,
+                            zxAnLdpBMFecIpAddrType,
+                            zxAnLdpBMFecIpAddr,
+                            zxAnLdpBMFecIpAddrPfxLen,
+                            zxAnLdpBMRouteIpAddrType,
+                            zxAnLdpBMRouteIpAddr,
+                            zxAnLdpBMRouteIpAddrPfxLen                        
+                        }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure as
+            well as show information regarding the LDP best match
+            data"
+        ::= { zxAnLdpGroups 5 }    
+        
+    zxAnLdpAclGroup OBJECT-GROUP
+        OBJECTS         { 
+                            zxAnLdpAclFecFilterAcl,
+                            zxAnLdpAclFecFilterPolicy,
+                            zxAnLdpAclBgpFecFilterEnable,
+                            zxAnLdpAclFecFilterAclEffectMode,
+                            zxAnLdpAclPeerLabelFilterAcl,
+                            zxAnLdpPacketFilterLsrEnable,
+                            zxAnLdpPacketFilterIpAddrType,
+                            zxAnLdpPacketFilterAclNumber,
+                            zxAnLdpEgressLabelAssignLsrEn,
+                            zxAnLdpEgressIpAddrType,
+                            zxAnLdpEgressRouteNextHopAcl,
+                            zxAnLdpLabelRequestLsrEnable,
+                            zxAnLdpLabelRequestIpAddrType,
+                            zxAnLdpLabelRequestAcl
+                         }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure as
+            well as show information regarding the LDP ACL data."
+        ::= { zxAnLdpGroups 6 }      
+        
+    zxAnLdpBfdGroup OBJECT-GROUP
+        OBJECTS         { 
+                            zxAnLdpBfdEnable,
+                            zxAnLdpBfdProtectedFec,
+                            zxAnLdpBfdMinTxInterval,
+                            zxAnLdpBfdMinRxInterval,
+                            zxAnLdpBfdMultiple,
+                            zxAnLdpBfdPeerLspEffectStatus,
+                            zxAnLdpBfdSessionStatus,
+                            zxAnLdpBfdPeerMinTxInterval,
+                            zxAnLdpBfdPeerMinRxInterval,
+                            zxAnLdpBfdPeerMultiple,
+                            zxAnLdpBfdPeerLspEffectStatus
+                        }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure as
+            well as show information regarding the LDP BFD 
+            data"
+        ::= { zxAnLdpGroups 7 }   
+        
+    zxAnLdpMd5Group OBJECT-GROUP
+        OBJECTS         { 
+                          zxAnLdpMd5PwdEncryptStatus,
+                          zxAnLdpMd5Pwd
+                        }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure as
+            well as show information regarding the LDP Md5
+            data"
+        ::= { zxAnLdpGroups 8 }  
+        
+    zxAnLdpIfGroup OBJECT-GROUP
+        OBJECTS         { 
+                            zxAnLdpIfName,
+                            zxAnLdpIfIpAddr,
+                            zxAnLdpIfAdminStatus,
+                            zxAnLdpIfOperStatus,
+                            zxAnLdpIfMplsIpv4Enable,
+                            zxAnLdpIfMplsIpv6Enable,
+                            zxAnLdpIfTransIpAddrType,
+                            zxAnLdpIfTransIpAddr
+                        }    
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure as
+            well as show information regarding the LDP Interface
+            data"
+        ::= { zxAnLdpGroups 9 }   
+        
+    zxAnLdpStaticLspGroup OBJECT-GROUP
+        OBJECTS         { 
+                            zxAnLdpStaticLspDestIpAddrType,
+                            zxAnLdpStaticLspDestIpAddr,
+                            zxAnLdpStaticLspIpPfxLen,
+                            zxAnLdpStaticLspInnerLabel,
+                            zxAnLdpStaticLspOuterLabel,
+                            zxAnLdpStaticLspNextHopIpAddType,
+                            zxAnLdpStaticLspNextHopIpAddr
+                        }              
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure as
+            well as show information regarding the LDP static lsp
+            data"
+        ::= { zxAnLdpGroups 10 }  
+
+     zxAnLdpTargetSessGroup OBJECT-GROUP
+        OBJECTS         { 
+                            zxAnLdpTargetSessLabelDistMode                           
+                        }              
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure as
+            well as show information regarding the LDP target session
+            data"
+        ::= { zxAnLdpGroups 11 }   
+ 
+END

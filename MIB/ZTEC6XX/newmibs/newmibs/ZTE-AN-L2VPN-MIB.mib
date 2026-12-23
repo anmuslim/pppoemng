@@ -1,0 +1,3114 @@
+ZTE-AN-L2VPN-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY,OBJECT-TYPE,enterprises,
+        Unsigned32,Counter64,Integer32           FROM SNMPv2-SMI
+        TEXTUAL-CONVENTION,DisplayString         FROM SNMPv2-TC
+        TimeStamp,RowStatus,MacAddress           FROM SNMPv2-TC
+        OBJECT-GROUP,MODULE-COMPLIANCE           FROM SNMPv2-CONF
+        zxAnMpls                                 FROM ZTE-AN-SMI;
+
+    zxAnL2vpnMib MODULE-IDENTITY
+        LAST-UPDATED "201307290000Z"
+        ORGANIZATION "ZTE Corporation"
+        CONTACT-INFO "wuxuezhi     ZTE Corporation
+                      Mail: wu.xuezhi@zte.com.cn
+                      Tel : 025-52871186"
+        DESCRIPTION
+                     "The MIB module for the management of L2VPN."
+        REVISION     "201307290000Z"  -- July 29, 2013
+        DESCRIPTION
+                     "Initial version of L2VPN MIB module."
+        ::= { zxAnMpls 40 }
+
+------------------------------------------------------------------------------
+-- Groups in the ZTE-AN-L2VPN-MIB MIB Module
+------------------------------------------------------------------------------
+------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 1.zxAn L2VPN global objects
+-- 2.zxAn L2VPN VPLS instance query table
+-- 3.zxAn L2VPN static MAC table
+-- 4.zxAn L2VPN filter MAC table
+-- 5.zxAn L2VPN instance MAC table
+-- 6.zxAn L2VPN VLL instance query table
+-- 7.zxAn L2VPN MSPW instance query table
+-- 8.zxAn L2VPN VC table
+-- 9.zxAn L2VPN AC table
+-- 10.zxAn L2VPN instance and PW relation table
+-- 11.zxAn L2VPN instance and AC relation table
+-- 12.zxAn L2VPN PW statistic table
+-- 13.zxAn L2VPN AC statistic table
+
+------------------------------------------------------------------------------
+    zxAnL2vpnGlobalObjects           OBJECT IDENTIFIER ::= { zxAnL2vpnMib 1 }
+    zxAnL2vpnObjects                 OBJECT IDENTIFIER ::= { zxAnL2vpnMib 2 }
+    zxAnL2vpnNotifications           OBJECT IDENTIFIER ::= { zxAnL2vpnMib 3 }
+    zxAnL2vpnConformance             OBJECT IDENTIFIER ::= { zxAnL2vpnMib 4 }
+    
+    zxAnL2vpnInstObjects            OBJECT IDENTIFIER ::= { zxAnL2vpnObjects 1 }
+    zxAnL2vpnVcObjects              OBJECT IDENTIFIER ::= { zxAnL2vpnObjects 2 }
+    zxAnL2vpnAcObjects              OBJECT IDENTIFIER ::= {zxAnL2vpnObjects 3}
+    zxAnL2vpnInstPwRelationObjects  OBJECT IDENTIFIER ::= { zxAnL2vpnObjects 4 }
+    zxAnL2vpnInstAcRelationObjects  OBJECT IDENTIFIER ::= { zxAnL2vpnObjects 5 }
+    zxAnL2vpnStatsObjects           OBJECT IDENTIFIER ::= { zxAnL2vpnObjects 6 }
+
+    zxAnL2vpnVplsServiceObjects     
+                                OBJECT IDENTIFIER ::= { zxAnL2vpnInstObjects 1 }
+    zxAnL2vpnVllServiceObjects  OBJECT IDENTIFIER ::= { zxAnL2vpnInstObjects 2 }
+    zxAnL2vpnMspwServiceObjects OBJECT IDENTIFIER ::= { zxAnL2vpnInstObjects 3 }
+
+-------------------------------------------------------------------------------
+-- Textual conventions
+-------------------------------------------------------------------------------
+    L2vpnEnable ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "L2VPN enabling.
+            - enabled(1): L2VPN is enabled.
+            - disabled(2): L2VPN is disabled.
+            - unconfigured(3): unconfigured."        
+        SYNTAX    INTEGER {
+            enabled(1),
+            disabled(2),
+            unconfigured(3)
+        }
+        
+    L2vpnServiceType ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "L2VPN service type.
+            - none: no service type.
+            - eth: ethernet type.
+            - atm: ATM type.
+            - tdm: TDM type.
+            - ppp: PPP type.
+            - hdlc: HDLC type.
+            - fr: FR type."
+        SYNTAX  INTEGER {
+            none(1),
+            eth(2),
+            atm(3),
+            tdm(4),
+            ppp(5),
+            hdlc(6),
+            fr(7)
+        }
+
+     L2vpnProtocolPolicy ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "L2VPN protocol policy.
+            broadcast(1): broadcast the packages.
+            discard(2): discard the packages.
+            toCpu(3): send the packages to CPU."
+        SYNTAX  INTEGER {
+            broadcast(1),
+            discard(2),
+            toCpu(3)
+        }
+            
+    L2vpnMacWithdrawType ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "L2VPN MAC withdraw enabling type.
+            - disabled(1): MAC address withdrawal is disabled.
+            - nullMaclist(2): MAC withdraw signal is normal.
+            - peidMaclist(3): MAC withdraw signal contains PE information.
+            - maclist(4): MAC withdraw signal contains MAC address."
+        SYNTAX    INTEGER {
+            disabled(1),
+            nullMaclist(2),
+            peidMaclist(3),
+            maclist(4)
+        }
+                    
+    L2vpnFlowStatsEnableType ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "L2VPN flow statistic enabling type.
+            - enabled(1): flow statistic is enabled.
+            - disabled(2): flow statistic is disabled.
+            - pbitEnabled(3): flow statistic is enabled and contains pbit
+                           flow information."
+        SYNTAX    INTEGER {
+            enabled(1),
+            disabled(2),
+            pbitEnabled(3)
+        }
+                           
+------------------------------------------------------------------------------
+-- 1.zxAn L2VPN global objects
+------------------------------------------------------------------------------
+    zxAnL2vpnGrEnable  OBJECT-TYPE
+        SYNTAX      L2vpnEnable
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "L2VPN GR function enabling status."
+        DEFVAL  { disabled }
+        ::= { zxAnL2vpnGlobalObjects 1 }
+
+------------------------------------------------------------------------------
+-- 2.zxAn L2VPN VPLS instance query table
+------------------------------------------------------------------------------
+    zxAnL2vpnVplsServiceTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnL2vpnVplsServiceEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "Virtual private LAN services(VPLS) service table."
+        ::= { zxAnL2vpnVplsServiceObjects 2 }
+
+    zxAnL2vpnVplsServiceEntry   OBJECT-TYPE
+        SYNTAX  ZxAnL2vpnVplsServiceEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "zxAnL2vpnVplsServiceTable entry."
+        INDEX  {zxAnL2vpnVplsServiceName}
+        ::= { zxAnL2vpnVplsServiceTable 1 }
+
+    ZxAnL2vpnVplsServiceEntry  ::= SEQUENCE {
+        zxAnL2vpnVplsServiceName                   DisplayString,
+        zxAnL2vpnVplsLocalMembIsolateEn            INTEGER,
+        zxAnL2vpnVplsRmMemberIsolateEn             INTEGER,
+        zxAnL2vpnVplsServiceMtu                    Unsigned32,
+        zxAnL2vpnVplsMaxLearnedMacs                Unsigned32,
+        zxAnL2vpnVplsMacLearnEnable                INTEGER,
+        zxAnL2vpnVplsMacAgingTime                  Unsigned32,
+        zxAnL2vpnVplsMacWithdrawEnable             L2vpnMacWithdrawType,
+        zxAnL2vpnVplsFlowStatsEnable               L2vpnFlowStatsEnableType,
+        zxAnL2vpnVplsProtoMacCtrlPolicy            L2vpnProtocolPolicy,
+        zxAnL2vpnVplsProtoLacpPolicy               L2vpnProtocolPolicy,
+        zxAnL2vpnVplsProtoPortAuthPolicy           L2vpnProtocolPolicy,
+        zxAnL2vpnVplsProtoGarpPolicy               L2vpnProtocolPolicy,
+        zxAnL2vpnVplsProtoStpPolicy                L2vpnProtocolPolicy,
+        zxAnL2vpnVplsProtoMCastPolicy              L2vpnProtocolPolicy,
+        zxAnL2vpnVplsServiceMtuAdvrtEn             INTEGER,
+        zxAnL2vpnVplsInstMacLearnStatus            INTEGER,
+        zxAnL2vpnVplsInstLearnedMacs               Unsigned32,
+        zxAnL2vpnVplsInstStaticMacs                Unsigned32,
+        zxAnL2vpnVplsInstFilterMacs                Unsigned32,
+        zxAnL2vpnVplsInstDesc                      DisplayString,            
+        zxAnL2vpnVplsMacWithdrawTrustEn            INTEGER,
+        zxAnL2vpnVplsMacFailFwdPolicy              INTEGER,
+        zxAnL2vpnVplsBCastRateLimit                Unsigned32,
+        zxAnL2vpnVplsMCastRateLimit                Unsigned32,
+        zxAnL2vpnVplsUCastRateLimit                Unsigned32,
+        zxAnL2vpnVplsRowStatus                     RowStatus
+     }
+
+    zxAnL2vpnVplsServiceName  OBJECT-TYPE
+        SYNTAX  DisplayString (SIZE(1..64))
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "The unique service name which identifies a VPLS service."
+        ::= { zxAnL2vpnVplsServiceEntry 1 }
+
+    zxAnL2vpnVplsLocalMembIsolateEn  OBJECT-TYPE
+        SYNTAX  INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The local members isolation status.
+            - enabled(1): local members are isolated
+            - disabled(2): local members are not isolated."
+        DEFVAL  { disabled }
+        ::= { zxAnL2vpnVplsServiceEntry 2 }
+
+    zxAnL2vpnVplsRmMemberIsolateEn  OBJECT-TYPE
+        SYNTAX  INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The remote members isolation status.
+            - enabled(1): remote members are isolated
+            - disabled(2): remote members are not isolated."
+        DEFVAL  { disabled }
+        ::= { zxAnL2vpnVplsServiceEntry 3 }
+
+    zxAnL2vpnVplsServiceMtu  OBJECT-TYPE
+        SYNTAX  Unsigned32 (64..16383)
+        UNITS       "bytes"        
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The MTU of VPLS instance.
+
+            The multi-variables binding rule should be complied with this object
+
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used 
+            alone.
+
+            mandatory: zxAnL2vpnVplsServiceMtu
+            optional : zxAnL2vpnVplsServiceMtuAdvrtEn,"
+        DEFVAL  { 1518 }
+        ::= { zxAnL2vpnVplsServiceEntry 4 }
+
+    zxAnL2vpnVplsMaxLearnedMacs  OBJECT-TYPE
+        SYNTAX  Unsigned32 (1..32768)
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The maximum learned MAC addresses of VPLS instance."
+        DEFVAL  { 32768 }
+        ::= { zxAnL2vpnVplsServiceEntry 5 }
+
+    zxAnL2vpnVplsMacLearnEnable  OBJECT-TYPE
+        SYNTAX  INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The MAC learning status of VPLS service. 
+            - enabled(1): MAC learning is enabled.
+            - disabled(2): MAC learning is disabled."
+        DEFVAL  { enabled }
+        ::= { zxAnL2vpnVplsServiceEntry 6 }
+
+    zxAnL2vpnVplsMacAgingTime  OBJECT-TYPE
+        SYNTAX  Unsigned32 (60..10000)
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The MAC aging time of VPLS instance."
+        DEFVAL  { 180 }
+        ::= { zxAnL2vpnVplsServiceEntry 7 }
+
+    zxAnL2vpnVplsMacWithdrawEnable  OBJECT-TYPE
+        SYNTAX  L2vpnMacWithdrawType
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The MAC address withdrawal enabling status of VPLS service."
+        DEFVAL  { disabled }
+        ::= { zxAnL2vpnVplsServiceEntry 8 }
+
+    zxAnL2vpnVplsFlowStatsEnable  OBJECT-TYPE
+        SYNTAX  L2vpnFlowStatsEnableType
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The flow statistic enabling type."
+        ::= { zxAnL2vpnVplsServiceEntry 9 }
+
+    zxAnL2vpnVplsProtoMacCtrlPolicy  OBJECT-TYPE
+        SYNTAX  L2vpnProtocolPolicy
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN process policy when receiving MAC control packages."
+        DEFVAL  { broadcast }
+        ::= { zxAnL2vpnVplsServiceEntry 10 }
+
+    zxAnL2vpnVplsProtoLacpPolicy  OBJECT-TYPE
+        SYNTAX  L2vpnProtocolPolicy
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN process policy when receiving LACP packages."
+        DEFVAL  { broadcast }
+        ::= { zxAnL2vpnVplsServiceEntry 11 }
+
+    zxAnL2vpnVplsProtoPortAuthPolicy  OBJECT-TYPE
+        SYNTAX  L2vpnProtocolPolicy
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN process policy when receiving port 
+            authentication packages."
+        DEFVAL  { broadcast }
+        ::= { zxAnL2vpnVplsServiceEntry 12 }
+
+    zxAnL2vpnVplsProtoGarpPolicy  OBJECT-TYPE
+        SYNTAX  L2vpnProtocolPolicy
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN process policy when receiving GARP packages."
+        DEFVAL  { broadcast }
+        ::= { zxAnL2vpnVplsServiceEntry 13 }
+
+    zxAnL2vpnVplsProtoStpPolicy  OBJECT-TYPE
+        SYNTAX  L2vpnProtocolPolicy
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN process policy when receiving STP packages."
+        DEFVAL  { broadcast }
+        ::= { zxAnL2vpnVplsServiceEntry 14 }
+
+    zxAnL2vpnVplsProtoMCastPolicy  OBJECT-TYPE
+        SYNTAX  L2vpnProtocolPolicy
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN process policy 
+            when receiving all bridge multicast packages."
+        DEFVAL  { broadcast }
+        ::= { zxAnL2vpnVplsServiceEntry 15 }
+
+    zxAnL2vpnVplsServiceMtuAdvrtEn  OBJECT-TYPE
+        SYNTAX  INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN MTU advertising status.
+            - enabled(1): advertise MTU on the L2VPN instance.
+            - disabled(2): not advertise MTU, only take effect locally. 
+
+            This variable must comply with the multi-variables binding 
+            rule described in zxAnL2vpnVplsServiceMtu."
+        DEFVAL  { disabled }
+        ::= { zxAnL2vpnVplsServiceEntry 16 }
+
+    zxAnL2vpnVplsInstMacLearnStatus  OBJECT-TYPE
+        SYNTAX  INTEGER {
+            notLearning(1),
+            learning(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN instance MAC learning status.
+             notLearning(1): not learning MAC.
+             learning(2): learning MAC."
+        DEFVAL  { learning }
+        ::= { zxAnL2vpnVplsServiceEntry 17 }
+
+    zxAnL2vpnVplsInstLearnedMacs  OBJECT-TYPE
+        SYNTAX  Unsigned32 (0..32768)
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The learned MAC addresses of VPLS service."
+        ::= { zxAnL2vpnVplsServiceEntry 18 }
+
+    zxAnL2vpnVplsInstStaticMacs  OBJECT-TYPE
+        SYNTAX  Unsigned32 (0..32768)
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The static MAC addresses of VPLS service."
+        ::= { zxAnL2vpnVplsServiceEntry 19 }
+
+    zxAnL2vpnVplsInstFilterMacs  OBJECT-TYPE
+        SYNTAX  Unsigned32 (0..32768)
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The filter MAC addresses of VPLS service."
+        ::= { zxAnL2vpnVplsServiceEntry 20 }    
+        
+    zxAnL2vpnVplsInstDesc  OBJECT-TYPE
+        SYNTAX  DisplayString (SIZE(0..100))
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The VPLS service description.
+            If there is no information for VPLS service, 
+            then this object must contain a empty string."
+        DEFVAL  { "" }
+        ::= { zxAnL2vpnVplsServiceEntry 21 }        
+        
+    zxAnL2vpnVplsMacWithdrawTrustEn  OBJECT-TYPE
+        SYNTAX  INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The PW trusting status 
+            when receiving MAC withdraw messages from PW. 
+            Trust PW means the MAC that learned from this PW 
+            will not be deleted.
+            - enabled(1): not trust PW.
+            - disabled(2): trust PW."
+        DEFVAL  { disabled }   
+        ::= { zxAnL2vpnVplsServiceEntry 22 }
+        
+    zxAnL2vpnVplsMacFailFwdPolicy  OBJECT-TYPE
+        SYNTAX  INTEGER {
+            discard(1),
+            forward(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The package discarding status when MAC learned fails.
+            - discard: discard the package
+            - forward: forward the package."
+        DEFVAL  { discard }
+        ::= { zxAnL2vpnVplsServiceEntry 23 }
+        
+    zxAnL2vpnVplsBCastRateLimit  OBJECT-TYPE
+        SYNTAX  Unsigned32 (0|64..16384000)
+        UNITS   "kbps"
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The broadcast rate limit. The value 0 represents no limit."
+        DEFVAL  { 0 }
+        ::= { zxAnL2vpnVplsServiceEntry 24 }
+        
+    zxAnL2vpnVplsMCastRateLimit  OBJECT-TYPE
+        SYNTAX  Unsigned32 (0|64..16384000)
+        UNITS   "kbps"
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The multicast rate limit. The value 0 represents no limit."
+        DEFVAL  { 0 }
+        ::= { zxAnL2vpnVplsServiceEntry 25 }
+        
+    zxAnL2vpnVplsUCastRateLimit  OBJECT-TYPE
+        SYNTAX  Unsigned32 (0|64..16384000)
+        UNITS   "kbps"
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The unknown unicast rate limit. The value 0 represents no limit."
+        DEFVAL  { 0 }
+        ::= { zxAnL2vpnVplsServiceEntry 26 }
+        
+    zxAnL2vpnVplsRowStatus   OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4).
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns 1. "
+        ::= { zxAnL2vpnVplsServiceEntry 50 }
+
+------------------------------------------------------------------------------
+-- 3.zxAn L2VPN static MAC table
+------------------------------------------------------------------------------
+    zxAnL2vpnStaticMacTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnL2vpnStaticMacEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "VPLS static MAC table."
+        ::= { zxAnL2vpnVplsServiceObjects 3 }
+
+    zxAnL2vpnStaticMacEntry  OBJECT-TYPE
+        SYNTAX  ZxAnL2vpnStaticMacEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "zxAnL2vpnStaticMacTable entry.
+             
+            The multi-variables binding rule should be complied with when 
+            configuring a static MAC in a VPLS service. According to this rule, 
+            all the related MIB variables must be included in one SNMP set 
+            operation.
+                    
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used 
+            alone.
+                    
+            To configure a static MAC in a VPLS service, there are several
+            cases. The mandatory and optional variables are different in 
+            each case.
+
+            Case 1:To configure a static MAC to a VPLS service AC member:
+                mandatory: zxAnL2vpnStaticMacCipId
+                optional : none
+                
+            Case 2:To configure a static MAC to a VPLS service PW member:
+                mandatory: zxAnL2vpnStaticMacPwName
+                optional : none
+                
+            After an entry is created, no variable can be modified. 
+            If a manager tries to modify any other variables in this
+            entry, agent will return error with SNMP error code 
+            inconsistentValue."
+        INDEX  { zxAnL2vpnVplsServiceName,zxAnL2vpnMacAddr}
+        ::= { zxAnL2vpnStaticMacTable 1 }
+
+    ZxAnL2vpnStaticMacEntry ::= SEQUENCE {
+        zxAnL2vpnMacAddr                 MacAddress,
+        zxAnL2vpnStaticMacCipId          Unsigned32,
+        zxAnL2vpnStaticMacPwName         DisplayString,
+        zxAnL2vpnStaticMacRowStatus      RowStatus
+    }
+
+    zxAnL2vpnMacAddr  OBJECT-TYPE
+        SYNTAX   MacAddress
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "The MAC address."
+        ::= { zxAnL2vpnStaticMacEntry 1 }
+
+    zxAnL2vpnStaticMacCipId  OBJECT-TYPE
+        SYNTAX   Unsigned32 (0..2048)
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The ID of a CIP when the static MAC is configured to 
+            a VPLS service AC member.
+            The value 0 can not be written.
+            If static filter MAC is not configured to a VPLS service AC number,
+            this object is always 0."
+        DEFVAL  { 0 } 
+        ::= { zxAnL2vpnStaticMacEntry 2 }
+
+    zxAnL2vpnStaticMacPwName  OBJECT-TYPE
+        SYNTAX   DisplayString (SIZE(0..64))
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The PW name when the static MAC is configured in 
+            a VPLS service PW member.
+            The empty string can not be written.
+            If the static MAC is not configured in a VPLS service PW number,
+            this object is a empty string."
+        DEFVAL  { "" }
+        ::= { zxAnL2vpnStaticMacEntry 3 }
+        
+    zxAnL2vpnStaticMacRowStatus  OBJECT-TYPE
+        SYNTAX   RowStatus 
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+           "The status of this conceptual row.
+            
+           The supported actions of this conceptual row only include:
+           'createAndGo' and 'destroy'.
+
+           To create a row in this table, a manager must set this object to 
+           createAndGo(4), and must comply with the multi-variables binding 
+           rule described in zxAnL2vpnStaticMacEntry.
+    
+           To delete a row in this table, a manager must set this object to 
+           destroy(6). 
+           
+           To get this object, the agent always returns 1. "
+        ::= { zxAnL2vpnStaticMacEntry 50 }
+
+------------------------------------------------------------------------------
+-- 4.zxAn L2VPN filter MAC table
+------------------------------------------------------------------------------
+   zxAnL2vpnFilterMacTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnL2vpnFilterMacEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "VPLS filter MAC table."
+        ::= { zxAnL2vpnVplsServiceObjects 4 }
+
+     zxAnL2vpnFilterMacEntry  OBJECT-TYPE
+        SYNTAX  ZxAnL2vpnFilterMacEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "zxAnL2vpnFilterMacTable entry.
+            
+            The multi-variables binding rule should be complied with when 
+            configure a filter MAC in a VPLS service. According to this rule, 
+            all the related MIB variables must be included in one SNMP set 
+            operation.
+                    
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used 
+            alone.
+                    
+            To configure a filter MAC in a VPLS service, there are several
+            cases. The mandatory and optional variables are different in 
+            each case.
+             
+            Case 1: To configure a filter MAC to VPLS service:
+                mandatory: none
+                optional : none
+
+            Case 2:To configure a filter MAC to a VPLS service AC member:
+                mandatory: zxAnL2vpnFilterMacCipId
+                optional : none
+                
+            Case 3:To configure a filter MAC to a VPLS service PW member:
+                mandatory: zxAnL2vpnFilterMacPwName
+                optional : none
+                
+            After an entry is created, no variable can be modified. 
+            If a manager tries to modify any other variables in this
+            entry, agent will return error with SNMP error code 
+            inconsistentValue."
+        INDEX  { zxAnL2vpnVplsServiceName,zxAnL2vpnMacAddr}
+        ::= { zxAnL2vpnFilterMacTable 1 }
+
+    ZxAnL2vpnFilterMacEntry ::= SEQUENCE{
+        zxAnL2vpnFilterMacCipId      Unsigned32,
+        zxAnL2vpnFilterMacPwName     DisplayString,
+        zxAnL2vpnFilterMacRowStatus  RowStatus
+    }
+        
+    zxAnL2vpnFilterMacCipId  OBJECT-TYPE
+        SYNTAX   Unsigned32 (0..2048)
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The ID of a CIP when the filter MAC is configured to 
+            a VPLS service AC member.
+            The value 0 can not be written.
+            If the filter MAC is not configured to a VPLS service AC number,
+            this object is always 0."
+        DEFVAL  { 0 }
+        ::= { zxAnL2vpnFilterMacEntry 1 }
+    
+    zxAnL2vpnFilterMacPwName  OBJECT-TYPE
+        SYNTAX   DisplayString (SIZE(0..64))
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The PW name when the filter MAC is configured to 
+            a VPLS service PW member.
+            The empty string can not be written.      
+            If the filter MAC is not configured to a VPLS service PW number,
+            this object is a empty string"
+        DEFVAL  { "" }
+        ::= { zxAnL2vpnFilterMacEntry 2 }
+    
+    zxAnL2vpnFilterMacRowStatus  OBJECT-TYPE
+        SYNTAX   RowStatus 
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+           "The status of this conceptual row.
+           
+           The supported actions of this conceptual row only include:
+           'createAndGo' and 'destroy'.
+
+           To create a row in this table, a manager must set this object to 
+           createAndGo(4), and must comply with the multi-variables binding 
+           rule described in zxAnL2vpnFilterMacEntry.
+    
+           To delete a row in this table, a manager must set this object to 
+           destroy(6). 
+           
+           To get this object, the agent always returns 1. "
+        ::= { zxAnL2vpnFilterMacEntry 50 }
+
+------------------------------------------------------------------------------
+-- 5.zxAn L2VPN instance MAC table
+------------------------------------------------------------------------------
+    zxAnL2vpnDynamicMacTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnL2vpnDynamicMacEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "VPLS dynamic MAC table."
+        ::= { zxAnL2vpnVplsServiceObjects 5 }
+
+    zxAnL2vpnDynamicMacEntry  OBJECT-TYPE
+        SYNTAX  ZxAnL2vpnDynamicMacEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "zxAnL2vpnDynamicMacTable entry."
+        INDEX  { zxAnL2vpnVplsServiceName,zxAnL2vpnMacAddr }
+        ::= { zxAnL2vpnDynamicMacTable 1 }
+
+    ZxAnL2vpnDynamicMacEntry ::= SEQUENCE {
+        zxAnL2vpnDynMacCipId                    Unsigned32,
+        zxAnL2vpnDynMacPwName                   DisplayString,
+        zxAnL2vpnDynMacInOuterLabel             Unsigned32,
+        zxAnL2vpnDynMacExtOuterLabel            Unsigned32
+        }  
+    
+    zxAnL2vpnDynMacCipId  OBJECT-TYPE
+        SYNTAX   Unsigned32 (0..2048)
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The ID of a CIP if MAC is learned from AC.
+            If MAC is learned from PW, this object is always 0."
+        ::= { zxAnL2vpnDynamicMacEntry 1 }
+            
+    zxAnL2vpnDynMacPwName  OBJECT-TYPE
+        SYNTAX   DisplayString(SIZE(0..64))
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The PW name if MAC is learned from PW.
+            If MAC is learned from AC, this object is a empty string."
+        ::= { zxAnL2vpnDynamicMacEntry 2 }
+        
+    zxAnL2vpnDynMacInOuterLabel  OBJECT-TYPE
+        SYNTAX   Unsigned32
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The internal outer label of the PW if MAC is learned from PW.
+            If MAC is learned from AC or the label is unknown, the
+            object is always 0xFFFFFFFF."
+        ::= { zxAnL2vpnDynamicMacEntry 3 }
+        
+    zxAnL2vpnDynMacExtOuterLabel  OBJECT-TYPE
+        SYNTAX   Unsigned32
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The external outer label of the PW if MAC is learned from PW.
+            If MAC is learned from AC or the label is unknown, the
+            object is always 0xFFFFFFFF."
+        ::= { zxAnL2vpnDynamicMacEntry 4 }
+
+
+------------------------------------------------------------------------------
+-- 6.zxAn L2VPN VLL instance query table
+------------------------------------------------------------------------------
+    zxAnL2vpnVllServiceTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnL2vpnVllServiceEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "VLL service table."
+        ::= { zxAnL2vpnVllServiceObjects 2 }
+
+    zxAnL2vpnVllServiceEntry   OBJECT-TYPE
+        SYNTAX  ZxAnL2vpnVllServiceEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "zxAnL2vpnVllServiceTable entry."
+        INDEX  {zxAnL2vpnVllServiceName}
+        ::= { zxAnL2vpnVllServiceTable 1 }
+
+    ZxAnL2vpnVllServiceEntry  ::= SEQUENCE {
+        zxAnL2vpnVllServiceName           DisplayString,
+        zxAnL2vpnVllServiceType           L2vpnServiceType,
+        zxAnL2vpnVllServiceMtu            Unsigned32,
+        zxAnL2vpnVllMacWithdrawEnable     L2vpnMacWithdrawType,
+        zxAnL2vpnVllFlowStatsEnable       L2vpnFlowStatsEnableType,
+        zxAnL2vpnVllRowStatus             RowStatus
+        }
+
+    zxAnL2vpnVllServiceName  OBJECT-TYPE
+        SYNTAX  DisplayString (SIZE(1..64))
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "The unique VLL service name which identifies a VLL service."
+        ::= { zxAnL2vpnVllServiceEntry 1 }
+
+    zxAnL2vpnVllServiceType  OBJECT-TYPE
+        SYNTAX  L2vpnServiceType
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The VLL service type."
+        DEFVAL  { none }
+        ::= { zxAnL2vpnVllServiceEntry 2 }
+
+    zxAnL2vpnVllServiceMtu  OBJECT-TYPE
+        SYNTAX  Unsigned32 (64..16383)
+        UNITS       "bytes"        
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The MTU of VLL service."
+        DEFVAL  { 1518 }
+        ::= { zxAnL2vpnVllServiceEntry 3 }
+
+    zxAnL2vpnVllMacWithdrawEnable  OBJECT-TYPE
+        SYNTAX  L2vpnMacWithdrawType
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The MAC withdraw enabling type."
+        DEFVAL  { disabled }
+        ::= { zxAnL2vpnVllServiceEntry 4 }
+
+    zxAnL2vpnVllFlowStatsEnable  OBJECT-TYPE
+        SYNTAX  L2vpnFlowStatsEnableType
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The flow statistic enabling type."
+        ::= { zxAnL2vpnVllServiceEntry 5 }
+        
+    zxAnL2vpnVllRowStatus   OBJECT-TYPE
+        SYNTAX RowStatus
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+           "The status of this conceptual row.
+           
+           The supported actions of this conceptual row only include:
+           'createAndGo' and 'destroy'.
+
+           To create a row in this table, a manager must set this object to 
+           createAndGo(4).
+    
+           To delete a row in this table, a manager must set this object to 
+           destroy(6). 
+           
+           To get this object, the agent always returns 1. "
+        ::={zxAnL2vpnVllServiceEntry 50}
+
+------------------------------------------------------------------------------
+-- 7.zxAn L2VPN MSPW instance query table
+------------------------------------------------------------------------------
+    zxAnL2vpnMspwServiceTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnL2vpnMspwServiceEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "Multi-segment pseudowire(MSPW) service table."
+        ::= { zxAnL2vpnMspwServiceObjects 2 }
+
+    zxAnL2vpnMspwServiceEntry   OBJECT-TYPE
+        SYNTAX  ZxAnL2vpnMspwServiceEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "zxAnL2vpnMspwServiceTable entry."
+        INDEX  {zxAnL2vpnMspwServiceName}
+        ::= { zxAnL2vpnMspwServiceTable 1 }
+
+    ZxAnL2vpnMspwServiceEntry  ::= SEQUENCE {
+        zxAnL2vpnMspwServiceName     DisplayString,
+        zxAnL2vpnMspwFlowStatsEnable L2vpnFlowStatsEnableType,
+        zxAnL2vpnMspwRowStatus       RowStatus
+        }
+
+    zxAnL2vpnMspwServiceName  OBJECT-TYPE
+        SYNTAX  DisplayString (SIZE(1..64))
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "The unique MSPW service name which identifies a MSPW service."
+        ::= { zxAnL2vpnMspwServiceEntry 1 }
+
+    zxAnL2vpnMspwFlowStatsEnable  OBJECT-TYPE
+        SYNTAX  L2vpnFlowStatsEnableType
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The flow statistic enabling type."
+        ::= { zxAnL2vpnMspwServiceEntry 2 }
+        
+    zxAnL2vpnMspwRowStatus   OBJECT-TYPE
+        SYNTAX RowStatus
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+            
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4).
+            
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+            
+            To get this object, the agent always returns 1. "
+        ::={zxAnL2vpnMspwServiceEntry 50}
+
+------------------------------------------------------------------------------
+-- 8.zxAn L2VPN VC table
+------------------------------------------------------------------------------
+    zxAnL2vpnVcTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnL2vpnVcEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "The virtual circuit(VC) table."
+        ::= { zxAnL2vpnVcObjects 2 }
+
+    zxAnL2vpnVcEntry  OBJECT-TYPE
+        SYNTAX  ZxAnL2vpnVcEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "zxAnL2vpnVcTable entry."
+        INDEX  { zxAnL2vpnVcPwName}
+        ::= { zxAnL2vpnVcTable 1 }
+
+    ZxAnL2vpnVcEntry ::= SEQUENCE{
+        zxAnL2vpnVcPwName            DisplayString,
+        zxAnL2vpnVcStatus            INTEGER,
+        zxAnL2vpnVcOamMappingStatus  INTEGER,
+        zxAnL2vpnVcTunnelType        INTEGER,
+        zxAnL2vpnVcTunnelId          Unsigned32,
+        zxAnL2vpnVcInInternalLabel   Unsigned32,
+        zxAnL2vpnVcOutInternalLabel  Unsigned32,
+        zxAnL2vpnVcInExternalLabel   Unsigned32,
+        zxAnL2vpnVcOutExternalLabel  Unsigned32
+        }
+
+    zxAnL2vpnVcPwName   OBJECT-TYPE
+        SYNTAX   DisplayString (SIZE(1..64))
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "The name of PW which the VC generates from."
+        ::= { zxAnL2vpnVcEntry 1 }
+
+    zxAnL2vpnVcStatus  OBJECT-TYPE
+        SYNTAX  INTEGER {
+            up(1),
+            down(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The VC status.
+            up(1): VC is up.
+            down(2): VC is down."
+         ::= { zxAnL2vpnVcEntry 2 }
+
+    zxAnL2vpnVcOamMappingStatus  OBJECT-TYPE
+        SYNTAX  INTEGER {
+            allValid(1),
+            sendInvalid(2),
+            receiveInvalid(3),
+            sendReceiveInvalid(4)
+        }
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The VC OAM mapping status.
+            allValid(1): all valid.
+            sendInvalid(2): send invalid.
+            receiveInvalid(3): receive invalid.
+            sendReceiveInvalid(4): send and receive invalid."
+         ::= { zxAnL2vpnVcEntry 3 }
+
+    zxAnL2vpnVcTunnelType  OBJECT-TYPE
+        SYNTAX    INTEGER {
+            ldp(1),
+            te(2)
+        }
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The VC tunnel type.
+            ldp(1): VC outer LSP type is LDP.
+            te(2): VC outer LSP type is tunnel."
+         ::= { zxAnL2vpnVcEntry 4 }
+
+     zxAnL2vpnVcTunnelId  OBJECT-TYPE
+        SYNTAX   Unsigned32 (0..4000)
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The tunnel ID when zxAnL2vpnVcTunnelType is tunnelTe. 
+            If zxAnL2vpnVcTunnelType is tunnelLdp this object is always 0."
+         ::= { zxAnL2vpnVcEntry 5 }
+
+     zxAnL2vpnVcInInternalLabel  OBJECT-TYPE
+        SYNTAX   Unsigned32 
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The VC internal in label."
+         ::= { zxAnL2vpnVcEntry 6 }
+
+     zxAnL2vpnVcOutInternalLabel   OBJECT-TYPE
+        SYNTAX   Unsigned32
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The VC internal out label."
+         ::= { zxAnL2vpnVcEntry 7 }
+
+     zxAnL2vpnVcInExternalLabel   OBJECT-TYPE
+        SYNTAX   Unsigned32
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The VC external in label.
+            If the label is unknown, the object is 0xFFFFFFFF."
+         ::= { zxAnL2vpnVcEntry 8 }
+
+    zxAnL2vpnVcOutExternalLabel   OBJECT-TYPE
+        SYNTAX   Unsigned32 
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The VC external out label.
+            If the label is unknown, the object is 0xFFFFFFFF."
+        ::= { zxAnL2vpnVcEntry 9 }
+
+-----------------------------------------------------------------------------
+-- 9.zxAn L2VPN AC table
+-----------------------------------------------------------------------------
+    zxAnL2vpnAcConfTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnL2vpnAcConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "Attachment circuit(AC) table."
+        ::= { zxAnL2vpnAcObjects 2 }
+
+    zxAnL2vpnAcConfEntry  OBJECT-TYPE
+        SYNTAX  ZxAnL2vpnAcConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "zxAnL2vpnAcConfTable entry.
+            
+             A row in this table represents a AC. It is indexed by
+             zxAnL2vpnAcCipId, which uniquely identifies a single CIP.
+             CIP defined in the zxAnCipTable.
+             
+             A row in this table is automatically created by the agent
+             when a row in zxAnL2vpnInstAcRelationTable is created.
+
+             zxAnL2vpnAcMacLimit, zxAnL2vpnAcMacLearnEnable and
+             zxAnL2vpnAcTreeRole can be set only when 
+             zxAnL2vpnAcBoundVpnType is 'vpls(2)'. "
+        INDEX  { zxAnL2vpnAcCipId}
+        ::= { zxAnL2vpnAcConfTable 1 }
+
+    ZxAnL2vpnAcConfEntry ::= SEQUENCE {
+        zxAnL2vpnAcCipId                       Unsigned32,
+        zxAnL2vpnAcServiceType                 L2vpnServiceType,
+        zxAnL2vpnAcBoundVpnName                DisplayString,
+        zxAnL2vpnAcBoundVpnType                INTEGER,
+        zxAnL2vpnAcFlowStatsEnable             L2vpnFlowStatsEnableType,
+        zxAnL2vpnAcMappingStatus               INTEGER,
+        zxAnL2vpnAcOamMappingEnable            INTEGER,
+        zxAnL2vpnAcTrackSessionType            INTEGER,
+        zxAnL2vpnAcTrackSessionName            DisplayString,
+        zxAnL2vpnAcCfmMdId                     Unsigned32,
+        zxAnL2vpnAcCfmMaId                     Unsigned32,
+        zxAnL2vpnAcCfmMepId                    Unsigned32,
+        zxAnL2vpnAcMacLimit                    Unsigned32,
+        zxAnL2vpnAcMacLearnEnable              L2vpnEnable,
+        zxAnL2vpnAcLearnedMacs                 Unsigned32,
+        zxAnL2vpnAcStaticMacs                  Unsigned32,
+        zxAnL2vpnAcMacLearnStatus              INTEGER,
+        zxAnL2vpnAcTreeRole                    INTEGER
+        }
+
+    zxAnL2vpnAcCipId  OBJECT-TYPE
+        SYNTAX   Unsigned32 (1..2048)
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "The ID of CIP which is bound to a L2VPN service.
+            When a CIP is bound to a L2VPN service, the CIP can be considered
+            as a L2VPN AC."
+        ::= { zxAnL2vpnAcConfEntry 1 }
+
+
+    zxAnL2vpnAcServiceType  OBJECT-TYPE
+        SYNTAX  L2vpnServiceType
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The service type of CIP."
+        DEFVAL  { none }
+        ::= { zxAnL2vpnAcConfEntry 2 }
+
+    zxAnL2vpnAcBoundVpnName  OBJECT-TYPE
+        SYNTAX   DisplayString (SIZE(1..64))
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The name of L2VPN service which the CIP is bound to."
+        ::= { zxAnL2vpnAcConfEntry 3 }
+
+    zxAnL2vpnAcBoundVpnType  OBJECT-TYPE
+        SYNTAX    INTEGER {
+            none(1),
+            vpls(2),
+            vll(3),
+            mspw(4),
+            vls(5),
+            vlanVll(6),
+            tdmRelay(7)
+        }
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The type of L2VPN service which the CIP is bound to.
+            none(1): no type.
+            vpls(2): VPLS type.
+            vll(3): VLL type.
+            mspw(4): MSPW type.
+            vls(5): VLS type.
+            vlanVll(6): VLAN VLL type.
+            tdmRelay(7): TDM relay type."
+        DEFVAL  { none }
+        ::= { zxAnL2vpnAcConfEntry 4 }
+
+     zxAnL2vpnAcFlowStatsEnable  OBJECT-TYPE
+        SYNTAX   L2vpnFlowStatsEnableType
+        MAX-ACCESS  read-write
+        STATUS  current
+        DESCRIPTION
+            "The flow statistic enabling type in AC."
+        DEFVAL  { disabled }
+        ::= { zxAnL2vpnAcConfEntry 5 }
+
+     zxAnL2vpnAcMappingStatus  OBJECT-TYPE
+        SYNTAX    INTEGER {
+            allValid(1),
+            sendInvalid(2),
+            receiveInvalid(3),
+            sendReceiveInvalid(4)
+        }
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The AC OAM mapping status.
+             allValid(1): all valid.
+             sendInvalid(2): send invalid.
+             receiveInvalid(3): receive invalid.
+             sendReceiveInvalid(4): send and receive invalid."
+        ::= { zxAnL2vpnAcConfEntry 6 }
+
+     zxAnL2vpnAcOamMappingEnable  OBJECT-TYPE
+        SYNTAX    INTEGER {
+            disabled(1),
+            enableBfd(2),
+            enableLdp(3),
+            enableTmplsOam(4),
+            enableY1731(5)
+        }
+        MAX-ACCESS  read-write
+        STATUS  current
+        DESCRIPTION
+            "The OAM mapping enabling type.
+            disabled(1): OAM mapping is disabled.
+            enableBfd(2): OAM mapping type is BFD.
+            enableLdp(3): OAM mapping type is LDP.
+            enableTmplsOam(4): OAM mapping type is TMPLS OAM.
+            enableY1731(5): OAM mapping type is Y1731."
+        DEFVAL  { disabled }
+        ::= { zxAnL2vpnAcConfEntry 7 }
+
+     zxAnL2vpnAcTrackSessionType  OBJECT-TYPE
+        SYNTAX    INTEGER {
+            disabled(1),
+            trackCfm(2),
+            trackSession(3)
+        }
+        MAX-ACCESS  read-write
+        STATUS  current
+        DESCRIPTION
+            "The AC track session type.
+
+            - disabled(1): AC OAM detect is disabled.
+            - trackCfm(2): AC OAM detect type is CFM.
+            - trackSession(3): AC OAM detect type is track session.
+
+            The multi-variables binding rule should be complied with when
+            set this object.
+
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used 
+            alone.
+
+            To set this object, there are several cases. The mandatory and
+            optional variables are different in each case.
+
+            Case 1: to set AC OAM detect type is 'disabled(1)':
+                 mandatory: zxAnL2vpnAcTrackSessionType
+                 optional : none
+
+            Case 2: to set AC OAM detect type is 'trackCfm(2)':
+                 mandatory: zxAnL2vpnAcTrackSessionType, zxAnL2vpnAcCfmMdId,
+                                    zxAnL2vpnAcCfmMaId, zxAnL2vpnAcCfmMepId
+                 optional : none
+
+            Case 3: to set AC OAM detect type is 'trackSession(3)':
+                 mandatory: zxAnL2vpnAcTrackSessionType, 
+                            zxAnL2vpnAcTrackSessionName
+                 optional : none"
+        DEFVAL  { disabled }
+        ::= { zxAnL2vpnAcConfEntry 8 }
+
+    zxAnL2vpnAcTrackSessionName  OBJECT-TYPE
+        SYNTAX  DisplayString (SIZE(0..64))
+        MAX-ACCESS  read-write
+        STATUS  current
+        DESCRIPTION
+            "The track session name.
+            
+            This variable must comply with the multi-variables binding 
+            rule described in zxAnL2vpnAcTrackSessionType.
+
+            The empty string can not be written."
+        DEFVAL  { "" }
+        ::= { zxAnL2vpnAcConfEntry 9 }
+
+    zxAnL2vpnAcCfmMdId  OBJECT-TYPE
+        SYNTAX  Unsigned32 (0..16)
+        MAX-ACCESS  read-write
+        STATUS  current
+        DESCRIPTION
+            "The CFM MD ID.
+            
+            This variable must comply with the multi-variables binding 
+            rule described in zxAnL2vpnAcTrackSessionType.
+
+            The value 0 can not be written."
+        DEFVAL  { 0 }
+        ::= { zxAnL2vpnAcConfEntry 10 }
+
+    zxAnL2vpnAcCfmMaId  OBJECT-TYPE
+        SYNTAX   Unsigned32 (0..32)
+        MAX-ACCESS  read-write
+        STATUS  current
+        DESCRIPTION
+            "The CFM MA ID.
+            
+            This variable must comply with the multi-variables binding 
+            rule described in zxAnL2vpnAcTrackSessionType.
+
+            The value 0 can not be written."
+        DEFVAL  { 0 }
+         ::= { zxAnL2vpnAcConfEntry 11 }
+
+    zxAnL2vpnAcCfmMepId  OBJECT-TYPE
+        SYNTAX   Unsigned32 (0..8191)
+        MAX-ACCESS  read-write
+        STATUS  current
+        DESCRIPTION
+            "The CFM MEP ID.
+            
+            This variable must comply with the multi-variables binding 
+            rule described in zxAnL2vpnAcTrackSessionType.
+
+            The value 0 can not be written."
+        DEFVAL  { 0 }
+         ::= { zxAnL2vpnAcConfEntry 12 }
+
+    zxAnL2vpnAcMacLimit  OBJECT-TYPE
+        SYNTAX   Unsigned32 (0..32768)
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The maximum learned and static MAC allowed for this AC when 
+            the AC is bound to a VPLS service.
+            The value 0 means no limit for AC or the AC is not 
+            bound to a VPLS service."
+         ::= { zxAnL2vpnAcConfEntry 13 }
+
+    zxAnL2vpnAcMacLearnEnable  OBJECT-TYPE
+        SYNTAX  L2vpnEnable
+        MAX-ACCESS  read-write
+        STATUS  current
+        DESCRIPTION
+            "The MAC learning status in AC when this AC is bound to a 
+            VPLS service. 
+
+            If zxAnL2vpnAcBoundVpnType is not 'vpls(2)',
+            this object can not be written and is always 'unconfigured(3)'.
+
+            The value 'unconfigured(3)' can not be written."
+        DEFVAL  { enabled }
+         ::= { zxAnL2vpnAcConfEntry 14 }
+
+    zxAnL2vpnAcLearnedMacs  OBJECT-TYPE
+        SYNTAX   Unsigned32 (0..524288)
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The learned MAC addresses when AC is bound to a VPLS service. 
+
+            If zxAnL2vpnAcBoundVpnType is not 'vpls(2)', 
+            this object is always 0."
+         ::= { zxAnL2vpnAcConfEntry 15 }
+
+    zxAnL2vpnAcStaticMacs  OBJECT-TYPE
+        SYNTAX   Unsigned32 (0..524288)
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The static MAC addresses when AC is bound to a VPLS service. 
+
+            If zxAnL2vpnAcBoundVpnType is not 'vpls(2)', 
+            this object is always 0."
+         ::= { zxAnL2vpnAcConfEntry 16 }
+
+    zxAnL2vpnAcMacLearnStatus  OBJECT-TYPE
+        SYNTAX    INTEGER {
+            notLearning(1),
+            learning(2),
+            unconfigured(3)
+        }
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "AC MAC learning status when AC is bound to a VPLS service. 
+            notLearning(1): not learning MAC.
+            learning(2): learning MAC.
+            unconfigured(3): unconfigured.
+
+            If zxAnL2vpnAcBoundVpnType is not 'vpls(2)', 
+            this object is always 'unconfigured(3)'."
+        ::= { zxAnL2vpnAcConfEntry 17 }
+        
+    zxAnL2vpnAcTreeRole OBJECT-TYPE
+        SYNTAX    INTEGER {
+            root(1),
+            leaf(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The AC tree role when this AC is bound to a VPLS service. 
+            - root(1): AC is root
+            - leaf(2): AC is leaf.
+            
+            If zxAnL2vpnAcBoundVpnType is not 'vpls(2)',
+            this object can not be written and is always return 'root(1)'."
+        DEFVAL  { root }
+        ::= { zxAnL2vpnAcConfEntry 18 }
+
+------------------------------------------------------------------------------
+-- 10.zxAn L2VPN instance and PW relation table
+------------------------------------------------------------------------------
+    zxAnL2vpnInstPwRelationTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnL2vpnInstPwRelationEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+             "PW relation table.
+              This table provides an association between a
+              L2VPN service and the corresponding Pseudo
+              Wires. A service can have more than one PW association.
+              PW is defined in the zxAnPwConfTable."
+        ::= { zxAnL2vpnInstPwRelationObjects 2 }
+
+    zxAnL2vpnInstPwRelationEntry  OBJECT-TYPE
+        SYNTAX  ZxAnL2vpnInstPwRelationEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "zxAnL2vpnInstPwRelationTable entry.
+            Each row represents an association between a
+            L2VPN service and a Pseudo Wires(PW).
+            L2VPN service is defined in the 
+            zxAnL2vpnVplsServiceTable or zxAnL2vpnVllServiceTable.
+
+            The multi-variables binding rule should be complied with when a
+            manager binds a PW to a L2VPN service. According to this rule, 
+            all the related MIB variables must be included in one SNMP set 
+            operation.
+                    
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set 
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used alone. 
+                    
+            To bind a PW to a L2VPN service, there are several cases based on 
+            the L2VPN service type. The mandatory and optional 
+            variables are different in each case.
+             
+            Case 1: To bind a PW to a VPLS service:
+                mandatory: none
+                optional : zxAnL2vpnPwRelationBindingType
+
+            Case 2:To bind a PW to a VLL service:
+                mandatory: none
+                optional : none
+             
+            After an entry is created, no variable can be modified. 
+            If a manager tries to modify any other variables in this
+            entry, agent will return error with SNMP error code 
+            inconsistentValue."
+        INDEX  { zxAnL2vpnPwRelationL2vpnName,zxAnL2vpnPwRelationPwName}
+        ::= { zxAnL2vpnInstPwRelationTable 1 }
+
+    ZxAnL2vpnInstPwRelationEntry ::= SEQUENCE{
+        zxAnL2vpnPwRelationL2vpnName            DisplayString,
+        zxAnL2vpnPwRelationPwName               DisplayString,
+        zxAnL2vpnPwRelationBindingType          INTEGER,
+        zxAnL2vpnPwRelationRowStatus            RowStatus
+        }
+
+    zxAnL2vpnPwRelationL2vpnName  OBJECT-TYPE
+        SYNTAX  DisplayString (SIZE(1..64))
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "The unique name of L2VPN service."
+         ::= { zxAnL2vpnInstPwRelationEntry 1 }
+
+    zxAnL2vpnPwRelationPwName  OBJECT-TYPE
+        SYNTAX  DisplayString (SIZE(1..64))
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "The unique name of PW."
+         ::= { zxAnL2vpnInstPwRelationEntry 2 }
+     
+    zxAnL2vpnPwRelationBindingType  OBJECT-TYPE
+        SYNTAX  INTEGER {
+            spoke(1),
+            hub(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The PW binding type when binding a PW to a L2VPN service.
+            - spoke(1): PW is spoke.
+            - hub(2): PW is hub.
+            
+            If zxAnL2vpnPwRelationL2vpnName is not represents a VPLS service,
+            this object can not be written and is always 'hub(2)'."
+        DEFVAL  { hub }
+         ::= { zxAnL2vpnInstPwRelationEntry 3 }
+         
+    zxAnL2vpnPwRelationRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+           "The status of this conceptual row.
+           
+           The supported actions of this conceptual row only include:
+           'createAndGo' and 'destroy'.
+
+           To create a row in this table, a manager must set this object to 
+           createAndGo(4), and must comply with the multi-variables binding 
+           rule described in zxAnL2vpnInstPwRelationEntry.
+    
+           To delete a row in this table, a manager must set this object to 
+           destroy(6). 
+           
+           To get this object, the agent always returns 1. "
+         ::= { zxAnL2vpnInstPwRelationEntry 50 }    
+
+------------------------------------------------------------------------------
+-- 11.zxAn L2VPN instance and AC relation table
+------------------------------------------------------------------------------
+    zxAnL2vpnInstAcRelationTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnL2vpnInstAcRelationEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "The AC relation table.
+             This table provides an association between a
+             L2VPN service and the corresponding CIP. 
+             CIP is defined in the zxAnCipTable"
+        ::= { zxAnL2vpnInstAcRelationObjects 2 }
+
+    zxAnL2vpnInstAcRelationEntry  OBJECT-TYPE
+        SYNTAX  ZxAnL2vpnInstAcRelationEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "zxAnL2vpnInstAcRelationTable entry.
+             Each row represents an association between a VPLS and CIP."
+        INDEX  { zxAnL2vpnPwRelationL2vpnName,zxAnL2vpnAcCipId}
+        ::= { zxAnL2vpnInstAcRelationTable 1 }
+
+    ZxAnL2vpnInstAcRelationEntry ::= SEQUENCE {
+        zxAnL2vpnAcRelationRowStatus   RowStatus
+        }
+        
+    zxAnL2vpnAcRelationRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus 
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+           "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4).
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns 1. "
+        ::= { zxAnL2vpnInstAcRelationEntry 50 }
+
+------------------------------------------------------------------------------
+-- 12.zxAn L2VPN PW statistic table
+------------------------------------------------------------------------------
+    zxAnL2vpnPwStatsTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnL2vpnPwStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "L2VPN PW flow statistic table."
+        ::= { zxAnL2vpnStatsObjects 3 }
+
+    zxAnL2vpnPwStatsEntry  OBJECT-TYPE
+        SYNTAX  ZxAnL2vpnPwStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "zxAnL2vpnPwStatsTable entry."
+        INDEX  { zxAnL2vpnPwRelationPwName }
+        ::= { zxAnL2vpnPwStatsTable 1 }
+
+    ZxAnL2vpnPwStatsEntry ::= SEQUENCE {
+        zxAnL2vpnPwRxPkts                Counter64,
+        zxAnL2vpnPwRxOctets              Counter64,
+        zxAnL2vpnPwTxPkts                Counter64,
+        zxAnL2vpnPwTxOctets              Counter64,
+        zxAnL2vpnPwRxPktsRate            Unsigned32,
+        zxAnL2vpnPwRxOctetsRate          Unsigned32,
+        zxAnL2vpnPwTxPktsRate            Unsigned32,
+        zxAnL2vpnPwTxOctetsRate          Unsigned32,
+        zxAnL2vpnPwDiscardPkts           Counter64,
+        zxAnL2vpnPwDiscardOctets         Counter64,
+        zxAnL2vpnPwUcastRxPkts           Counter64,
+        zxAnL2vpnPwUcastRxOctets         Counter64,
+        zxAnL2vpnPwUcastTxPkts           Counter64,
+        zxAnL2vpnPwUcastTxOctets         Counter64,
+        zxAnL2vpnPwUcastDiscardPkts      Counter64,
+        zxAnL2vpnPwUcastDiscardOctets    Counter64,
+        zxAnL2vpnPwMcastRxPkts           Counter64,
+        zxAnL2vpnPwMcastRxOctets         Counter64,
+        zxAnL2vpnPwMcastTxPkts           Counter64,
+        zxAnL2vpnPwMcastTxOctets         Counter64,
+        zxAnL2vpnPwMcastDiscardPkts      Counter64,
+        zxAnL2vpnPwMcastDiscardOctets    Counter64,
+        zxAnL2vpnPwBcastRxPkts           Counter64,
+        zxAnL2vpnPwBcastRxOctets         Counter64,
+        zxAnL2vpnPwBcastTxPkts           Counter64,
+        zxAnL2vpnPwBcastTxOctets         Counter64,
+        zxAnL2vpnPwBcastDiscardPkts      Counter64,
+        zxAnL2vpnPwBcastDiscardOctets    Counter64,
+        zxAnL2vpnPwRxDiscardPkts         Counter64,
+        zxAnL2vpnPwFwdPkts               Counter64,
+        zxAnL2vpnPwBuffDiscardPkts       Counter64,
+        zxAnL2vpnPwDelayDiscardPkts      Counter64,
+        zxAnL2vpnPwErrorDiscardPkts      Counter64,
+        zxAnL2vpnPwFilterDiscardPkts     Counter64,
+        zxAnL2vpnPwRxPktsPbit0           Counter64,
+        zxAnL2vpnPwRxPktsPbit1           Counter64,
+        zxAnL2vpnPwRxPktsPbit2           Counter64,
+        zxAnL2vpnPwRxPktsPbit3           Counter64,
+        zxAnL2vpnPwRxPktsPbit4           Counter64,
+        zxAnL2vpnPwRxPktsPbit5           Counter64,
+        zxAnL2vpnPwRxPktsPbit6           Counter64,
+        zxAnL2vpnPwRxPktsPbit7           Counter64,
+        zxAnL2vpnPwRxOctetsPbit0         Counter64,
+        zxAnL2vpnPwRxOctetsPbit1         Counter64,
+        zxAnL2vpnPwRxOctetsPbit2         Counter64,
+        zxAnL2vpnPwRxOctetsPbit3         Counter64,
+        zxAnL2vpnPwRxOctetsPbit4         Counter64,
+        zxAnL2vpnPwRxOctetsPbit5         Counter64,
+        zxAnL2vpnPwRxOctetsPbit6         Counter64,
+        zxAnL2vpnPwRxOctetsPbit7         Counter64,
+        zxAnL2vpnPwTxPktsPbit0           Counter64,
+        zxAnL2vpnPwTxPktsPbit1           Counter64,
+        zxAnL2vpnPwTxPktsPbit2           Counter64,
+        zxAnL2vpnPwTxPktsPbit3           Counter64,
+        zxAnL2vpnPwTxPktsPbit4           Counter64,
+        zxAnL2vpnPwTxPktsPbit5           Counter64,
+        zxAnL2vpnPwTxPktsPbit6           Counter64,
+        zxAnL2vpnPwTxPktsPbit7           Counter64,
+        zxAnL2vpnPwTxOctetsPbit0         Counter64,
+        zxAnL2vpnPwTxOctetsPbit1         Counter64,
+        zxAnL2vpnPwTxOctetsPbit2         Counter64,
+        zxAnL2vpnPwTxOctetsPbit3         Counter64,
+        zxAnL2vpnPwTxOctetsPbit4         Counter64,
+        zxAnL2vpnPwTxOctetsPbit5         Counter64,
+        zxAnL2vpnPwTxOctetsPbit6         Counter64,
+        zxAnL2vpnPwTxOctetsPbit7         Counter64
+        }
+
+    zxAnL2vpnPwRxPkts  OBJECT-TYPE
+        SYNTAX  Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received packages."
+        ::= { zxAnL2vpnPwStatsEntry 1 }
+
+    zxAnL2vpnPwRxOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received octets."
+        ::= { zxAnL2vpnPwStatsEntry 2 }
+
+    zxAnL2vpnPwTxPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted packages."
+        ::= { zxAnL2vpnPwStatsEntry 3}
+
+    zxAnL2vpnPwTxOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted octets."
+        ::= { zxAnL2vpnPwStatsEntry 4 }
+
+    zxAnL2vpnPwRxPktsRate  OBJECT-TYPE
+        SYNTAX   Unsigned32
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received package rate."
+        ::= { zxAnL2vpnPwStatsEntry 5 }
+
+    zxAnL2vpnPwRxOctetsRate  OBJECT-TYPE
+        SYNTAX   Unsigned32
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received octets rate."
+        ::= { zxAnL2vpnPwStatsEntry 6 }
+
+    zxAnL2vpnPwTxPktsRate  OBJECT-TYPE
+        SYNTAX   Unsigned32
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted package rate."
+        ::= { zxAnL2vpnPwStatsEntry 7 }
+
+    zxAnL2vpnPwTxOctetsRate  OBJECT-TYPE
+        SYNTAX   Unsigned32
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted octets rate."
+        ::= { zxAnL2vpnPwStatsEntry 8 }
+        
+    zxAnL2vpnPwDiscardPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW discarded packages."
+        ::= { zxAnL2vpnPwStatsEntry 9 }
+         
+     zxAnL2vpnPwDiscardOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW discarded octets."
+        ::= { zxAnL2vpnPwStatsEntry 10 }
+         
+    zxAnL2vpnPwUcastRxPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received unicast packages."
+        ::= { zxAnL2vpnPwStatsEntry 11 }
+         
+     zxAnL2vpnPwUcastRxOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received unicast octets."
+        ::= { zxAnL2vpnPwStatsEntry 12 }
+         
+     zxAnL2vpnPwUcastTxPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted unicast packages."
+        ::= { zxAnL2vpnPwStatsEntry 13 }
+         
+     zxAnL2vpnPwUcastTxOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted unicast octets."
+        ::= { zxAnL2vpnPwStatsEntry 14 }
+         
+    zxAnL2vpnPwUcastDiscardPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW discarded unicast packages."
+        ::= { zxAnL2vpnPwStatsEntry 15 }
+         
+     zxAnL2vpnPwUcastDiscardOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW discarded unicast octets."
+        ::= { zxAnL2vpnPwStatsEntry 16 }
+         
+     zxAnL2vpnPwMcastRxPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received multicast packages."
+        ::= { zxAnL2vpnPwStatsEntry 17 }
+         
+     zxAnL2vpnPwMcastRxOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received multicast octets."
+        ::= { zxAnL2vpnPwStatsEntry 18 }
+         
+    zxAnL2vpnPwMcastTxPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted multicast packages."
+        ::= { zxAnL2vpnPwStatsEntry 19 }
+         
+     zxAnL2vpnPwMcastTxOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted octets."
+        ::= { zxAnL2vpnPwStatsEntry 20 }
+         
+     zxAnL2vpnPwMcastDiscardPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW discarded packages."
+        ::= { zxAnL2vpnPwStatsEntry 21 }
+         
+     zxAnL2vpnPwMcastDiscardOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW discarded octets."
+        ::= { zxAnL2vpnPwStatsEntry 22 }
+         
+    zxAnL2vpnPwBcastRxPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received broadcast packages."
+        ::= { zxAnL2vpnPwStatsEntry 23 }
+         
+     zxAnL2vpnPwBcastRxOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received broadcast octets."
+        ::= { zxAnL2vpnPwStatsEntry 24 }
+         
+     zxAnL2vpnPwBcastTxPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted broadcast packages."
+        ::= { zxAnL2vpnPwStatsEntry 25 }
+         
+     zxAnL2vpnPwBcastTxOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted broadcast octets."
+        ::= { zxAnL2vpnPwStatsEntry 26 }
+         
+    zxAnL2vpnPwBcastDiscardPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW discarded broadcast packages."
+        ::= { zxAnL2vpnPwStatsEntry 27 }
+         
+     zxAnL2vpnPwBcastDiscardOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW discarded broadcast octets."
+        ::= { zxAnL2vpnPwStatsEntry 28 }
+         
+     zxAnL2vpnPwRxDiscardPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW discarded packages."
+        ::= { zxAnL2vpnPwStatsEntry 29 }
+         
+    zxAnL2vpnPwFwdPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW forwarded packages."
+        ::= { zxAnL2vpnPwStatsEntry 30 }
+         
+     zxAnL2vpnPwBuffDiscardPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW discarded packages caused by buffer shortage."
+        ::= { zxAnL2vpnPwStatsEntry 31 }
+         
+     zxAnL2vpnPwDelayDiscardPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW discarded packages caused by delay."
+        ::= { zxAnL2vpnPwStatsEntry 32 }
+         
+    zxAnL2vpnPwErrorDiscardPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW discarded packages caused by mistake."
+        ::= { zxAnL2vpnPwStatsEntry 33 }
+         
+     zxAnL2vpnPwFilterDiscardPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW discarded packages caused by filter."
+        ::= { zxAnL2vpnPwStatsEntry 34 }
+    
+     zxAnL2vpnPwRxPktsPbit0  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received pbit0 packages."
+        ::= { zxAnL2vpnPwStatsEntry 35 }
+         
+     zxAnL2vpnPwRxPktsPbit1  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received pbit1 packages."
+        ::= { zxAnL2vpnPwStatsEntry 36 }
+         
+     zxAnL2vpnPwRxPktsPbit2  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received pbit2 packages."
+        ::= { zxAnL2vpnPwStatsEntry 37 }
+         
+     zxAnL2vpnPwRxPktsPbit3  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received pbit3 packages."
+        ::= { zxAnL2vpnPwStatsEntry 38 }
+         
+     zxAnL2vpnPwRxPktsPbit4  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received pbit4 packages."
+        ::= { zxAnL2vpnPwStatsEntry 39 }
+         
+     zxAnL2vpnPwRxPktsPbit5  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received pbit5 packages."
+        ::= { zxAnL2vpnPwStatsEntry 40 }
+         
+     zxAnL2vpnPwRxPktsPbit6  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received pbit6 packages."
+        ::= { zxAnL2vpnPwStatsEntry 41 }
+         
+     zxAnL2vpnPwRxPktsPbit7  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received pbit7 packages."
+        ::= { zxAnL2vpnPwStatsEntry 42 }
+         
+     zxAnL2vpnPwRxOctetsPbit0 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received pbit0 octets."
+        ::= { zxAnL2vpnPwStatsEntry 43 }
+         
+     zxAnL2vpnPwRxOctetsPbit1 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received pbit1 octets."
+        ::= { zxAnL2vpnPwStatsEntry 44 }
+         
+    zxAnL2vpnPwRxOctetsPbit2 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received pbit2 octets."
+        ::= { zxAnL2vpnPwStatsEntry 45 }
+         
+     zxAnL2vpnPwRxOctetsPbit3 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received pbit3 octets."
+        ::= { zxAnL2vpnPwStatsEntry 46 } 
+         
+     zxAnL2vpnPwRxOctetsPbit4 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received pbit4 octets."
+        ::= { zxAnL2vpnPwStatsEntry 47 }
+         
+     zxAnL2vpnPwRxOctetsPbit5 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received pbit5 octets."
+        ::= { zxAnL2vpnPwStatsEntry 48 }
+         
+    zxAnL2vpnPwRxOctetsPbit6 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received pbit6 octets."
+        ::= { zxAnL2vpnPwStatsEntry 49 }
+         
+     zxAnL2vpnPwRxOctetsPbit7 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW received pbit7 octets."
+        ::= { zxAnL2vpnPwStatsEntry 50 }
+         
+     zxAnL2vpnPwTxPktsPbit0 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted pbit0 packages."
+        ::= { zxAnL2vpnPwStatsEntry 51 }
+         
+     zxAnL2vpnPwTxPktsPbit1 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted pbit1 packages."
+        ::= { zxAnL2vpnPwStatsEntry 52 }
+         
+     zxAnL2vpnPwTxPktsPbit2 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted pbit2 packages."
+        ::= { zxAnL2vpnPwStatsEntry 53 }
+         
+     zxAnL2vpnPwTxPktsPbit3 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted pbit3 packages."
+        ::= { zxAnL2vpnPwStatsEntry 54 }
+         
+     zxAnL2vpnPwTxPktsPbit4 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted pbit4 packages."
+        ::= { zxAnL2vpnPwStatsEntry 55 }
+         
+     zxAnL2vpnPwTxPktsPbit5 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted pbit5 packages."
+        ::= { zxAnL2vpnPwStatsEntry 56 }
+         
+     zxAnL2vpnPwTxPktsPbit6 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted pbit6 packages."
+        ::= { zxAnL2vpnPwStatsEntry 57 }
+         
+     zxAnL2vpnPwTxPktsPbit7 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted pbit7 packages."
+        ::= { zxAnL2vpnPwStatsEntry 58 }
+         
+     zxAnL2vpnPwTxOctetsPbit0 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted pbit0 octets."
+        ::= { zxAnL2vpnPwStatsEntry 59 }
+         
+     zxAnL2vpnPwTxOctetsPbit1 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted pbit1 octets."
+        ::= { zxAnL2vpnPwStatsEntry 60 }
+         
+     zxAnL2vpnPwTxOctetsPbit2 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted pbit2 octets."
+        ::= { zxAnL2vpnPwStatsEntry 61 }
+         
+     zxAnL2vpnPwTxOctetsPbit3 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted pbit3 octets."
+        ::= { zxAnL2vpnPwStatsEntry 62 }
+         
+     zxAnL2vpnPwTxOctetsPbit4 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted pbit4 octets."
+        ::= { zxAnL2vpnPwStatsEntry 63 }
+         
+     zxAnL2vpnPwTxOctetsPbit5 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted pbit5 octets."
+        ::= { zxAnL2vpnPwStatsEntry 64 }
+         
+     zxAnL2vpnPwTxOctetsPbit6 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted pbit6 octets."
+        ::= { zxAnL2vpnPwStatsEntry 65 }
+         
+     zxAnL2vpnPwTxOctetsPbit7 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN PW transmitted pbit7 octets."
+        ::= { zxAnL2vpnPwStatsEntry 66 }
+         
+------------------------------------------------------------------------------
+-- 13.zxAn L2VPN AC statistic table
+------------------------------------------------------------------------------
+    zxAnL2vpnAcStatsTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnL2vpnAcStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "L2VPN AC flow statistic information table."
+        ::= { zxAnL2vpnStatsObjects 4 }
+
+    zxAnL2vpnAcStatsEntry  OBJECT-TYPE
+        SYNTAX  ZxAnL2vpnAcStatsEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "zxAnL2vpnAcStatsTable entry."
+        INDEX  { zxAnL2vpnAcCipId }
+        ::= { zxAnL2vpnAcStatsTable 1 }
+
+    ZxAnL2vpnAcStatsEntry ::= SEQUENCE {
+        zxAnL2vpnAcRxPkts                Counter64,
+        zxAnL2vpnAcRxOctets              Counter64,
+        zxAnL2vpnAcTxPkts                Counter64,
+        zxAnL2vpnAcTxOctets              Counter64,
+        zxAnL2vpnAcRxPktsRate            Unsigned32,
+        zxAnL2vpnAcRxOctetsRate          Unsigned32,
+        zxAnL2vpnAcTxPktsRate            Unsigned32,
+        zxAnL2vpnAcTxOctetsRate          Unsigned32,
+        zxAnL2vpnAcDiscardPkts           Counter64,
+        zxAnL2vpnAcDiscardOctets         Counter64,
+        zxAnL2vpnAcUcastRxPkts           Counter64,
+        zxAnL2vpnAcUcastRxOctets         Counter64,
+        zxAnL2vpnAcUcastTxPkts           Counter64,
+        zxAnL2vpnAcUcastTxOctets         Counter64,
+        zxAnL2vpnAcUcastDiscardPkts      Counter64,
+        zxAnL2vpnAcUcastDiscardOctets    Counter64,
+        zxAnL2vpnAcMcastRxPkts           Counter64,
+        zxAnL2vpnAcMcastRxOctets         Counter64,
+        zxAnL2vpnAcMcastTxPkts           Counter64,
+        zxAnL2vpnAcMcastTxOctets         Counter64,
+        zxAnL2vpnAcMcastDiscardPkts      Counter64,
+        zxAnL2vpnAcMcastDiscardOctets    Counter64,
+        zxAnL2vpnAcBcastRxPkts           Counter64,
+        zxAnL2vpnAcBcastRxOctets         Counter64,
+        zxAnL2vpnAcBcastTxPkts           Counter64,
+        zxAnL2vpnAcBcastTxOctets         Counter64,
+        zxAnL2vpnAcBcastDiscardPkts      Counter64,
+        zxAnL2vpnAcBcastDiscardOctets    Counter64,
+        zxAnL2vpnAcRxPktsPbit0           Counter64,
+        zxAnL2vpnAcRxPktsPbit1           Counter64,
+        zxAnL2vpnAcRxPktsPbit2           Counter64,
+        zxAnL2vpnAcRxPktsPbit3           Counter64,
+        zxAnL2vpnAcRxPktsPbit4           Counter64,
+        zxAnL2vpnAcRxPktsPbit5           Counter64,
+        zxAnL2vpnAcRxPktsPbit6           Counter64,
+        zxAnL2vpnAcRxPktsPbit7           Counter64,
+        zxAnL2vpnAcRxOctetsPbit0         Counter64,
+        zxAnL2vpnAcRxOctetsPbit1         Counter64,
+        zxAnL2vpnAcRxOctetsPbit2         Counter64,
+        zxAnL2vpnAcRxOctetsPbit3         Counter64,
+        zxAnL2vpnAcRxOctetsPbit4         Counter64,
+        zxAnL2vpnAcRxOctetsPbit5         Counter64,
+        zxAnL2vpnAcRxOctetsPbit6         Counter64,
+        zxAnL2vpnAcRxOctetsPbit7         Counter64,
+        zxAnL2vpnAcTxPktsPbit0           Counter64,
+        zxAnL2vpnAcTxPktsPbit1           Counter64,
+        zxAnL2vpnAcTxPktsPbit2           Counter64,
+        zxAnL2vpnAcTxPktsPbit3           Counter64,
+        zxAnL2vpnAcTxPktsPbit4           Counter64,
+        zxAnL2vpnAcTxPktsPbit5           Counter64,
+        zxAnL2vpnAcTxPktsPbit6           Counter64,
+        zxAnL2vpnAcTxPktsPbit7           Counter64,
+        zxAnL2vpnAcTxOctetsPbit0         Counter64,
+        zxAnL2vpnAcTxOctetsPbit1         Counter64,
+        zxAnL2vpnAcTxOctetsPbit2         Counter64,
+        zxAnL2vpnAcTxOctetsPbit3         Counter64,
+        zxAnL2vpnAcTxOctetsPbit4         Counter64,
+        zxAnL2vpnAcTxOctetsPbit5         Counter64,
+        zxAnL2vpnAcTxOctetsPbit6         Counter64,
+        zxAnL2vpnAcTxOctetsPbit7         Counter64
+    }
+
+    zxAnL2vpnAcRxPkts  OBJECT-TYPE
+        SYNTAX  Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "L2VPN AC received packages."
+         ::= { zxAnL2vpnAcStatsEntry 1 }
+
+    zxAnL2vpnAcRxOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received octets."
+        ::= { zxAnL2vpnAcStatsEntry 2 }
+
+    zxAnL2vpnAcTxPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted packages."
+        ::= { zxAnL2vpnAcStatsEntry 3 }
+
+    zxAnL2vpnAcTxOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted octets."
+        ::= { zxAnL2vpnAcStatsEntry 4 }
+
+    zxAnL2vpnAcRxPktsRate  OBJECT-TYPE
+        SYNTAX   Unsigned32
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received package rate."
+        ::= { zxAnL2vpnAcStatsEntry 5 }
+
+    zxAnL2vpnAcRxOctetsRate  OBJECT-TYPE
+        SYNTAX   Unsigned32
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received package rate."
+        ::= { zxAnL2vpnAcStatsEntry 6 }
+
+    zxAnL2vpnAcTxPktsRate  OBJECT-TYPE
+        SYNTAX   Unsigned32
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted package rate."
+        ::= { zxAnL2vpnAcStatsEntry 7 }
+
+    zxAnL2vpnAcTxOctetsRate  OBJECT-TYPE
+        SYNTAX   Unsigned32
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted octets rate."
+        ::= { zxAnL2vpnAcStatsEntry 8 }
+         
+     zxAnL2vpnAcDiscardPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC discarded packages."
+        ::= { zxAnL2vpnAcStatsEntry 9 }
+         
+     zxAnL2vpnAcDiscardOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC discarded octets."
+        ::= { zxAnL2vpnAcStatsEntry 10 }
+         
+    zxAnL2vpnAcUcastRxPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received unicast packages."
+        ::= { zxAnL2vpnAcStatsEntry 11 }
+         
+     zxAnL2vpnAcUcastRxOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received unicast octets."
+        ::= { zxAnL2vpnAcStatsEntry 12 }
+         
+     zxAnL2vpnAcUcastTxPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted unicast package."
+        ::= { zxAnL2vpnAcStatsEntry 13 }
+         
+     zxAnL2vpnAcUcastTxOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted unicast octets."
+        ::= { zxAnL2vpnAcStatsEntry 14 }
+         
+    zxAnL2vpnAcUcastDiscardPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC discarded unicast package."
+        ::= { zxAnL2vpnAcStatsEntry 15 }
+         
+     zxAnL2vpnAcUcastDiscardOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC discarded unicast octets."
+        ::= { zxAnL2vpnAcStatsEntry 16 }
+         
+     zxAnL2vpnAcMcastRxPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received multicast package."
+        ::= { zxAnL2vpnAcStatsEntry 17 }
+         
+     zxAnL2vpnAcMcastRxOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received multicast octets."
+        ::= { zxAnL2vpnAcStatsEntry 18 }
+         
+    zxAnL2vpnAcMcastTxPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted multicast packages."
+        ::= { zxAnL2vpnAcStatsEntry 19 }
+         
+     zxAnL2vpnAcMcastTxOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted multicast octets."
+        ::= { zxAnL2vpnAcStatsEntry 20 }
+         
+     zxAnL2vpnAcMcastDiscardPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC discarded multicast packages."
+        ::= { zxAnL2vpnAcStatsEntry 21 }
+         
+     zxAnL2vpnAcMcastDiscardOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC discarded multicast octets."
+        ::= { zxAnL2vpnAcStatsEntry 22 }
+         
+    zxAnL2vpnAcBcastRxPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received broadcast packages."
+        ::= { zxAnL2vpnAcStatsEntry 23 }
+         
+     zxAnL2vpnAcBcastRxOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received broadcast octets."
+        ::= { zxAnL2vpnAcStatsEntry 24 }
+         
+     zxAnL2vpnAcBcastTxPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted broadcast packages."
+        ::= { zxAnL2vpnAcStatsEntry 25 }
+         
+     zxAnL2vpnAcBcastTxOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted broadcast octets."
+        ::= { zxAnL2vpnAcStatsEntry 26 }
+         
+    zxAnL2vpnAcBcastDiscardPkts  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC discarded broadcast packages."
+        ::= { zxAnL2vpnAcStatsEntry 27 }
+         
+     zxAnL2vpnAcBcastDiscardOctets  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC discarded broadcast octets."
+        ::= { zxAnL2vpnAcStatsEntry 28 }  
+         
+     zxAnL2vpnAcRxPktsPbit0  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received pbit0 packages."
+        ::= { zxAnL2vpnAcStatsEntry 29 }
+         
+     zxAnL2vpnAcRxPktsPbit1  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received pbit1 packages."
+        ::= { zxAnL2vpnAcStatsEntry 30 }
+         
+     zxAnL2vpnAcRxPktsPbit2  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received pbit2 packages."
+        ::= { zxAnL2vpnAcStatsEntry 31 }
+         
+     zxAnL2vpnAcRxPktsPbit3  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received pbit3 packages."
+        ::= { zxAnL2vpnAcStatsEntry 32 }
+         
+     zxAnL2vpnAcRxPktsPbit4  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received pbit4 packages."
+        ::= { zxAnL2vpnAcStatsEntry 33 }
+         
+     zxAnL2vpnAcRxPktsPbit5  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received pbit5 packages."
+        ::= { zxAnL2vpnAcStatsEntry 34 }
+         
+     zxAnL2vpnAcRxPktsPbit6  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received pbit6 packages."
+        ::= { zxAnL2vpnAcStatsEntry 35 }
+         
+     zxAnL2vpnAcRxPktsPbit7  OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received pbit7 packages."
+        ::= { zxAnL2vpnAcStatsEntry 36 }
+         
+     zxAnL2vpnAcRxOctetsPbit0 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received pbit0 octets."
+        ::= { zxAnL2vpnAcStatsEntry 37 }
+         
+     zxAnL2vpnAcRxOctetsPbit1 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received pbit1 octets."
+        ::= { zxAnL2vpnAcStatsEntry 38 }
+         
+    zxAnL2vpnAcRxOctetsPbit2 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received pbit2 octets."
+        ::= { zxAnL2vpnAcStatsEntry 39 }
+         
+     zxAnL2vpnAcRxOctetsPbit3 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received pbit3 octets."
+        ::= { zxAnL2vpnAcStatsEntry 40 } 
+         
+     zxAnL2vpnAcRxOctetsPbit4 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received pbit4 octets."
+        ::= { zxAnL2vpnAcStatsEntry 41 }
+         
+     zxAnL2vpnAcRxOctetsPbit5 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received pbit5 octets."
+        ::= { zxAnL2vpnAcStatsEntry 42 }
+         
+    zxAnL2vpnAcRxOctetsPbit6 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received pbit6 octets."
+        ::= { zxAnL2vpnAcStatsEntry 43 }
+         
+     zxAnL2vpnAcRxOctetsPbit7 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC received pbit7 octets."
+        ::= { zxAnL2vpnAcStatsEntry 44 }
+         
+     zxAnL2vpnAcTxPktsPbit0 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted pbit 0 packages."
+        ::= { zxAnL2vpnAcStatsEntry 45 }
+         
+     zxAnL2vpnAcTxPktsPbit1 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted pbit 1 packages."
+        ::= { zxAnL2vpnAcStatsEntry 46 }
+         
+     zxAnL2vpnAcTxPktsPbit2 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted pbit 2 packages."
+        ::= { zxAnL2vpnAcStatsEntry 47 }
+         
+     zxAnL2vpnAcTxPktsPbit3 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted pbit 3 packages."
+        ::= { zxAnL2vpnAcStatsEntry 48 }
+         
+     zxAnL2vpnAcTxPktsPbit4 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted pbit 4 packages."
+        ::= { zxAnL2vpnAcStatsEntry 49 }
+         
+     zxAnL2vpnAcTxPktsPbit5 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted pbit 5 packages."
+        ::= { zxAnL2vpnAcStatsEntry 50 }
+         
+     zxAnL2vpnAcTxPktsPbit6 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted pbit 6 packages."
+        ::= { zxAnL2vpnAcStatsEntry 51 }
+         
+     zxAnL2vpnAcTxPktsPbit7 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted pbit 7 packages."
+        ::= { zxAnL2vpnAcStatsEntry 52 }
+         
+     zxAnL2vpnAcTxOctetsPbit0 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+        "The L2VPN AC transmitted pbit 0 octets."
+        ::= { zxAnL2vpnAcStatsEntry 53 }
+         
+     zxAnL2vpnAcTxOctetsPbit1 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted pbit 1 octets."
+        ::= { zxAnL2vpnAcStatsEntry 54 }
+         
+     zxAnL2vpnAcTxOctetsPbit2 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted pbit 2 octets."
+        ::= { zxAnL2vpnAcStatsEntry 55 }
+         
+     zxAnL2vpnAcTxOctetsPbit3 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted pbit 3 octets."
+        ::= { zxAnL2vpnAcStatsEntry 56 }
+         
+     zxAnL2vpnAcTxOctetsPbit4 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted pbit 4 octets."
+        ::= { zxAnL2vpnAcStatsEntry 57 }
+         
+     zxAnL2vpnAcTxOctetsPbit5 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted pbit 5 octets."
+        ::= { zxAnL2vpnAcStatsEntry 58 }
+         
+     zxAnL2vpnAcTxOctetsPbit6 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted pbit 6 octets."
+        ::= { zxAnL2vpnAcStatsEntry 59 }
+         
+     zxAnL2vpnAcTxOctetsPbit7 OBJECT-TYPE
+        SYNTAX   Counter64
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The L2VPN AC transmitted pbit 7 octets."
+        ::= { zxAnL2vpnAcStatsEntry 60 }
+
+--  conformance 
+    zxAnL2vpnCompliances
+               OBJECT IDENTIFIER ::= { zxAnL2vpnConformance 1 }
+    zxAnL2vpnGroups  
+               OBJECT IDENTIFIER ::= { zxAnL2vpnConformance 2 }
+               
+-- compliance statements
+    zxAnL2vpnBasicCompliances MODULE-COMPLIANCE
+        STATUS      current
+        DESCRIPTION
+               "The compliance statement for implementing L2VPN service MIB."
+        MODULE  -- this module
+        MANDATORY-GROUPS { 
+                            zxAnL2vpnVplsGroup,
+                            zxAnL2vpnVllGroup,
+                            zxAnL2vpnMspwGroup,
+                            zxAnL2vpnPwBindGroup,
+                            zxAnL2vpnAcBindGroup,
+                            zxAnL2vpnAcGroup
+                         }
+                         
+        GROUP           zxAnL2vpnGrGroup
+        DESCRIPTION
+               "This group is mandatory only for the platform which supports
+                gr in L2VPN service."
+        
+        GROUP           zxAnL2vpnVplsStaticMacGroup
+        DESCRIPTION
+               "This group is mandatory only for the platform which supports
+                static MAC in vpls."
+                
+        GROUP           zxAnL2vpnVplsFilterMacGroup
+        DESCRIPTION
+               "This group is mandatory only for the platform which supports
+                filter MAC in vpls."
+                
+        GROUP           zxAnL2vpnVplsDynamicMacGroup
+        DESCRIPTION
+               "This group is mandatory only for the platform which supports
+                the dynamic MAC display in vpls."
+                
+        GROUP           zxAnL2vpnVcGroup
+        DESCRIPTION
+               "This group is mandatory only for the platform which supports
+                 the forward information lib display."
+               
+        GROUP           zxAnL2vpnPwFlowStatsGroup
+        DESCRIPTION
+               "This group is mandatory only for the platform which provides 
+               per-pw flow statics."
+               
+        GROUP           zxAnL2vpnAcFlowStatsGroup
+        DESCRIPTION
+               "This group is mandatory only for the platform which provides 
+               per-ac flow statics."
+                
+        ::= { zxAnL2vpnCompliances 1 }   
+        
+    zxAnL2vpnGrGroup OBJECT-GROUP
+        OBJECTS  { zxAnL2vpnGrEnable }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure as
+            well as show information regarding the L2VPN graceful restart
+            data."
+        ::= { zxAnL2vpnGroups 1 } 
+        
+    zxAnL2vpnVplsGroup OBJECT-GROUP
+        OBJECTS  {
+        zxAnL2vpnVplsLocalMembIsolateEn,
+        zxAnL2vpnVplsRmMemberIsolateEn,
+        zxAnL2vpnVplsServiceMtu,
+        zxAnL2vpnVplsMaxLearnedMacs,
+        zxAnL2vpnVplsMacLearnEnable,
+        zxAnL2vpnVplsMacAgingTime,
+        zxAnL2vpnVplsMacWithdrawEnable,
+        zxAnL2vpnVplsFlowStatsEnable,
+        zxAnL2vpnVplsProtoMacCtrlPolicy,
+        zxAnL2vpnVplsProtoLacpPolicy,
+        zxAnL2vpnVplsProtoPortAuthPolicy,
+        zxAnL2vpnVplsProtoGarpPolicy,
+        zxAnL2vpnVplsProtoStpPolicy,
+        zxAnL2vpnVplsProtoMCastPolicy,
+        zxAnL2vpnVplsServiceMtuAdvrtEn,
+        zxAnL2vpnVplsInstMacLearnStatus,
+        zxAnL2vpnVplsInstLearnedMacs,
+        zxAnL2vpnVplsInstStaticMacs,
+        zxAnL2vpnVplsInstFilterMacs,
+        zxAnL2vpnVplsInstDesc,            
+        zxAnL2vpnVplsMacWithdrawTrustEn,
+        zxAnL2vpnVplsMacFailFwdPolicy,
+        zxAnL2vpnVplsBCastRateLimit,
+        zxAnL2vpnVplsMCastRateLimit,
+        zxAnL2vpnVplsUCastRateLimit,
+        zxAnL2vpnVplsRowStatus
+        }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure as
+            well as show information regarding the vpls service."
+        ::= { zxAnL2vpnGroups 2 }
+    
+    zxAnL2vpnVplsStaticMacGroup OBJECT-GROUP
+        OBJECTS  {
+        zxAnL2vpnStaticMacCipId,
+        zxAnL2vpnStaticMacPwName,
+        zxAnL2vpnStaticMacRowStatus
+        }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure as
+            well as show information regarding the static MAC in the
+            vpls service."
+        ::= { zxAnL2vpnGroups 3 }
+    
+    zxAnL2vpnVplsFilterMacGroup OBJECT-GROUP
+        OBJECTS  {
+        zxAnL2vpnFilterMacCipId,
+        zxAnL2vpnFilterMacPwName,
+        zxAnL2vpnFilterMacRowStatus
+        }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure as
+            well as show information regarding the filter MAC in the
+            vpls service."
+        ::= { zxAnL2vpnGroups 4 }
+    
+    zxAnL2vpnVplsDynamicMacGroup OBJECT-GROUP
+        OBJECTS  {
+        zxAnL2vpnDynMacCipId,
+        zxAnL2vpnDynMacPwName,
+        zxAnL2vpnDynMacInOuterLabel,
+        zxAnL2vpnDynMacExtOuterLabel
+        }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object used to show the dynamic MAC in 
+            the vpls service."
+        ::= { zxAnL2vpnGroups 5 }
+            
+    zxAnL2vpnVllGroup OBJECT-GROUP
+        OBJECTS  {
+        zxAnL2vpnVllServiceType,
+        zxAnL2vpnVllServiceMtu,
+        zxAnL2vpnVllMacWithdrawEnable,
+        zxAnL2vpnVllFlowStatsEnable,
+        zxAnL2vpnVllRowStatus 
+        }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure as
+            well as show information regarding the vpws services."
+        ::= { zxAnL2vpnGroups 7 }
+        
+    zxAnL2vpnMspwGroup OBJECT-GROUP
+        OBJECTS  {
+        zxAnL2vpnMspwFlowStatsEnable,                        
+        zxAnL2vpnMspwRowStatus
+        }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure as
+            well as show information regarding the mspw services."
+        ::= { zxAnL2vpnGroups 8 }
+    
+    zxAnL2vpnPwBindGroup OBJECT-GROUP
+        OBJECTS  {
+        zxAnL2vpnPwRelationBindingType,
+        zxAnL2vpnPwRelationRowStatus
+        }
+        STATUS          current
+        DESCRIPTION
+            "The group of objects supporting management of
+             Pseudo Wire (PW) Binding to L2VPN services."
+        ::= { zxAnL2vpnGroups 9 }
+    
+    zxAnL2vpnVcGroup OBJECT-GROUP
+        OBJECTS  {
+        zxAnL2vpnVcStatus,
+        zxAnL2vpnVcOamMappingStatus,
+        zxAnL2vpnVcTunnelType,
+        zxAnL2vpnVcTunnelId,
+        zxAnL2vpnVcInInternalLabel,
+        zxAnL2vpnVcOutInternalLabel,
+        zxAnL2vpnVcInExternalLabel,
+        zxAnL2vpnVcOutExternalLabel
+        }
+        STATUS          current
+        DESCRIPTION
+            "The group of objects used to show the VC information."
+        ::= { zxAnL2vpnGroups 10 }
+        
+    zxAnL2vpnAcBindGroup OBJECT-GROUP
+        OBJECTS  {
+        zxAnL2vpnAcRelationRowStatus
+        }
+        STATUS          current
+        DESCRIPTION
+            "The group of objects supporting management of
+             Attachment circuit (AC) Binding to L2VPN services."
+        ::= { zxAnL2vpnGroups 11 }
+    
+    zxAnL2vpnAcGroup OBJECT-GROUP
+        OBJECTS  {
+        zxAnL2vpnAcServiceType,
+        zxAnL2vpnAcBoundVpnName,
+        zxAnL2vpnAcBoundVpnType,
+        zxAnL2vpnAcFlowStatsEnable,
+        zxAnL2vpnAcMappingStatus,
+        zxAnL2vpnAcOamMappingEnable,
+        zxAnL2vpnAcTrackSessionType,
+        zxAnL2vpnAcTrackSessionName,
+        zxAnL2vpnAcCfmMdId,
+        zxAnL2vpnAcCfmMaId,
+        zxAnL2vpnAcCfmMepId,
+        zxAnL2vpnAcMacLimit,
+        zxAnL2vpnAcMacLearnEnable,
+        zxAnL2vpnAcLearnedMacs,
+        zxAnL2vpnAcStaticMacs,
+        zxAnL2vpnAcMacLearnStatus,
+        zxAnL2vpnAcTreeRole
+        }
+        STATUS          current
+        DESCRIPTION
+            "The group of objects supporting management of
+             Attachment circuit (AC) which have been Binded to 
+             L2VPN services."
+        ::= { zxAnL2vpnGroups 12 }
+        
+    zxAnL2vpnPwFlowStatsGroup OBJECT-GROUP
+        OBJECTS  {
+        zxAnL2vpnPwRxPkts,
+        zxAnL2vpnPwRxOctets,
+        zxAnL2vpnPwTxPkts,
+        zxAnL2vpnPwTxOctets,
+        zxAnL2vpnPwRxPktsRate,
+        zxAnL2vpnPwRxOctetsRate,
+        zxAnL2vpnPwTxPktsRate,
+        zxAnL2vpnPwTxOctetsRate,
+        zxAnL2vpnPwDiscardPkts,
+        zxAnL2vpnPwDiscardOctets,
+        zxAnL2vpnPwUcastRxPkts,
+        zxAnL2vpnPwUcastRxOctets,
+        zxAnL2vpnPwUcastTxPkts,
+        zxAnL2vpnPwUcastTxOctets,
+        zxAnL2vpnPwUcastDiscardPkts,
+        zxAnL2vpnPwUcastDiscardOctets,
+        zxAnL2vpnPwMcastRxPkts,
+        zxAnL2vpnPwMcastRxOctets,
+        zxAnL2vpnPwMcastTxPkts,
+        zxAnL2vpnPwMcastTxOctets,
+        zxAnL2vpnPwMcastDiscardPkts,
+        zxAnL2vpnPwMcastDiscardOctets,
+        zxAnL2vpnPwBcastRxPkts,
+        zxAnL2vpnPwBcastRxOctets,
+        zxAnL2vpnPwBcastTxPkts,
+        zxAnL2vpnPwBcastTxOctets,
+        zxAnL2vpnPwBcastDiscardPkts,
+        zxAnL2vpnPwBcastDiscardOctets,
+        zxAnL2vpnPwRxDiscardPkts,
+        zxAnL2vpnPwFwdPkts,
+        zxAnL2vpnPwBuffDiscardPkts,
+        zxAnL2vpnPwDelayDiscardPkts,
+        zxAnL2vpnPwErrorDiscardPkts,
+        zxAnL2vpnPwFilterDiscardPkts,
+        zxAnL2vpnPwRxPktsPbit0,
+        zxAnL2vpnPwRxPktsPbit1,
+        zxAnL2vpnPwRxPktsPbit2,
+        zxAnL2vpnPwRxPktsPbit3,
+        zxAnL2vpnPwRxPktsPbit4,
+        zxAnL2vpnPwRxPktsPbit5,
+        zxAnL2vpnPwRxPktsPbit6,
+        zxAnL2vpnPwRxPktsPbit7,
+        zxAnL2vpnPwRxOctetsPbit0,
+        zxAnL2vpnPwRxOctetsPbit1,
+        zxAnL2vpnPwRxOctetsPbit2,
+        zxAnL2vpnPwRxOctetsPbit3,
+        zxAnL2vpnPwRxOctetsPbit4,
+        zxAnL2vpnPwRxOctetsPbit5,
+        zxAnL2vpnPwRxOctetsPbit6,
+        zxAnL2vpnPwRxOctetsPbit7,
+        zxAnL2vpnPwTxPktsPbit0,
+        zxAnL2vpnPwTxPktsPbit1,
+        zxAnL2vpnPwTxPktsPbit2,
+        zxAnL2vpnPwTxPktsPbit3,
+        zxAnL2vpnPwTxPktsPbit4,
+        zxAnL2vpnPwTxPktsPbit5,
+        zxAnL2vpnPwTxPktsPbit6,
+        zxAnL2vpnPwTxPktsPbit7,
+        zxAnL2vpnPwTxOctetsPbit0,
+        zxAnL2vpnPwTxOctetsPbit1,
+        zxAnL2vpnPwTxOctetsPbit2,
+        zxAnL2vpnPwTxOctetsPbit3,
+        zxAnL2vpnPwTxOctetsPbit4,
+        zxAnL2vpnPwTxOctetsPbit5,
+        zxAnL2vpnPwTxOctetsPbit6,
+        zxAnL2vpnPwTxOctetsPbit7
+        }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object needed for PW flow statistics."
+        ::= { zxAnL2vpnGroups 14 }
+        
+    zxAnL2vpnAcFlowStatsGroup OBJECT-GROUP
+        OBJECTS  {
+        zxAnL2vpnAcRxPkts,
+        zxAnL2vpnAcRxOctets,
+        zxAnL2vpnAcTxPkts,
+        zxAnL2vpnAcTxOctets,
+        zxAnL2vpnAcRxPktsRate,
+        zxAnL2vpnAcRxOctetsRate,
+        zxAnL2vpnAcTxPktsRate,
+        zxAnL2vpnAcTxOctetsRate,
+        zxAnL2vpnAcDiscardPkts,
+        zxAnL2vpnAcDiscardOctets,
+        zxAnL2vpnAcUcastRxPkts,
+        zxAnL2vpnAcUcastRxOctets,
+        zxAnL2vpnAcUcastTxPkts,
+        zxAnL2vpnAcUcastTxOctets,
+        zxAnL2vpnAcUcastDiscardPkts,
+        zxAnL2vpnAcUcastDiscardOctets,
+        zxAnL2vpnAcMcastRxPkts,
+        zxAnL2vpnAcMcastRxOctets,
+        zxAnL2vpnAcMcastTxPkts,
+        zxAnL2vpnAcMcastTxOctets,
+        zxAnL2vpnAcMcastDiscardPkts,
+        zxAnL2vpnAcMcastDiscardOctets,
+        zxAnL2vpnAcBcastRxPkts,
+        zxAnL2vpnAcBcastRxOctets,
+        zxAnL2vpnAcBcastTxPkts,
+        zxAnL2vpnAcBcastTxOctets,
+        zxAnL2vpnAcBcastDiscardPkts,
+        zxAnL2vpnAcBcastDiscardOctets,
+        zxAnL2vpnAcRxPktsPbit0,
+        zxAnL2vpnAcRxPktsPbit1,
+        zxAnL2vpnAcRxPktsPbit2,
+        zxAnL2vpnAcRxPktsPbit3,
+        zxAnL2vpnAcRxPktsPbit4,
+        zxAnL2vpnAcRxPktsPbit5,
+        zxAnL2vpnAcRxPktsPbit6,
+        zxAnL2vpnAcRxPktsPbit7,
+        zxAnL2vpnAcRxOctetsPbit0,
+        zxAnL2vpnAcRxOctetsPbit1,
+        zxAnL2vpnAcRxOctetsPbit2,
+        zxAnL2vpnAcRxOctetsPbit3,
+        zxAnL2vpnAcRxOctetsPbit4,
+        zxAnL2vpnAcRxOctetsPbit5,
+        zxAnL2vpnAcRxOctetsPbit6,
+        zxAnL2vpnAcRxOctetsPbit7,
+        zxAnL2vpnAcTxPktsPbit0,
+        zxAnL2vpnAcTxPktsPbit1,
+        zxAnL2vpnAcTxPktsPbit2,
+        zxAnL2vpnAcTxPktsPbit3,
+        zxAnL2vpnAcTxPktsPbit4,
+        zxAnL2vpnAcTxPktsPbit5,
+        zxAnL2vpnAcTxPktsPbit6,
+        zxAnL2vpnAcTxPktsPbit7,
+        zxAnL2vpnAcTxOctetsPbit0,
+        zxAnL2vpnAcTxOctetsPbit1,
+        zxAnL2vpnAcTxOctetsPbit2,
+        zxAnL2vpnAcTxOctetsPbit3,
+        zxAnL2vpnAcTxOctetsPbit4,
+        zxAnL2vpnAcTxOctetsPbit5,
+        zxAnL2vpnAcTxOctetsPbit6,
+        zxAnL2vpnAcTxOctetsPbit7
+        }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object needed for AC flow statistics."
+        ::= { zxAnL2vpnGroups 15 }
+
+END

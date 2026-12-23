@@ -1,0 +1,704 @@
+ZTE-AN-ACCESS-CTRL-AAA-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE, Integer32, IpAddress
+                                                    FROM SNMPv2-SMI
+        RowStatus,DisplayString,
+        TEXTUAL-CONVENTION                          FROM SNMPv2-TC
+        InetAddress,InetAddressType                 FROM INET-ADDRESS-MIB
+        zxAnSystem                                  FROM ZTE-AN-SMI;
+
+    zxAnAccessCtrlAaaMib MODULE-IDENTITY
+        LAST-UPDATED    "201211071000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "ZTE shanghai software development dept.III 
+                         Zhang Jianjun  021-68897226 "
+        DESCRIPTION     "This MIB defines managed objects of zte AAA 
+                         management."
+        REVISION        "201211071000Z"    -- November 07, 2012 at 10:00 GMT
+        DESCRIPTION     "Initial version of this MIB module."
+        ::= { zxAnSystem 70 }
+                 
+    zxAnAaaAuthenticationObjects    
+                                OBJECT IDENTIFIER ::= { zxAnAccessCtrlAaaMib 2 }
+    zxAnAaaAuthorizationObjects       
+                                OBJECT IDENTIFIER ::= { zxAnAccessCtrlAaaMib 3 }   
+    zxAnAaaAccountingObjects     
+                                OBJECT IDENTIFIER ::= { zxAnAccessCtrlAaaMib 4 }
+
+--------------------------------------------------------------------------------
+-- Textual Conventions
+--------------------------------------------------------------------------------
+                                
+    ZxAnAaaAuthenMethodPriority ::= TEXTUAL-CONVENTION
+        STATUS      current
+        DESCRIPTION
+            "This is the priority order of an authentication method to be used 
+             in user authentication for a session. At start up, the agent 
+             assigns the value of this object. Later this can be changed by the 
+             management station. This object reflects the relative priority of 
+             the authentication method denoted by zxAnAaaAuthenLocalPriority and
+             zxAnAaaAuthenTacacsplusPriority with respect to already configured 
+             authentication methods. 
+             
+             The zero value indicates that the priority is not set and that the 
+             authentication methods are applied in descending order. Each object 
+             must contain a unique value for priority or zero. In the case when 
+             a priority is set for a value that is already used by existing 
+             object the existing object's priority will be swapped."
+        SYNTAX      Integer32(0..3)
+
+    ZxAnAaaAuthorMethodPriority ::= TEXTUAL-CONVENTION
+        STATUS      current
+        DESCRIPTION
+            "This is the priority order of an authorization method to be used 
+             in user authorization for a session. At start up, the agent 
+             assigns the value of this object. Later this can be changed by the 
+             management station. This object reflects the relative priority of 
+             the authorization method denoted by zxAnAaaAuthorLocalPriority and
+             zxAnAaaAuthorTacacsplusPriority with respect to already configured 
+             authorization methods. 
+             
+             The zero value indicates that the priority is not set and that the 
+             authorization methods are applied in descending order. Each object 
+             must contain a unique value for priority or zero. In the case when 
+             a priority is set for a value that is already used by existing 
+             object the existing object's priority will be swapped."
+        SYNTAX      Integer32(0..3)    
+                                
+--------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 1.  AAA Global Configuration 
+-- 2.  AAA Authentication Objects
+-- 2.1 AAA Authentication Global Objects
+-- 2.2 AAA Authentication Session Objects
+-- 2.3 AAA Authentication Login Objects
+-- 3.  AAA Authorization Objects
+-- 3.1 AAA Authorization Global Objects
+-- 3.2 AAA Authorization Session Objects
+-- 3.3 AAA Command Authorization Objects
+-- 4.  AAA Accounting Objects
+-- 4.1 AAA Accounting Global Objects
+-- 4.2 AAA Command Accounting Objects
+--------------------------------------------------------------------------------   
+   
+--------------------------------------------------------------------------------
+-- 1.  AAA Global Configuration 
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 2.  AAA Authentication Objects
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 2.1 AAA Authentication Global Objects
+--------------------------------------------------------------------------------
+    
+--------------------------------------------------------------------------------
+-- 2.2 AAA Authentication Session Objects
+--------------------------------------------------------------------------------
+    
+    zxAnAaaAuthenticationSession  OBJECT IDENTIFIER  ::=  
+                                  { zxAnAaaAuthenticationObjects 2 }
+    
+    zxAnAaaAuthenSessionTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnAaaAuthenSessionEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Authentication session table."
+        ::= { zxAnAaaAuthenticationSession 2 }
+
+    zxAnAaaAuthenSessionEntry  OBJECT-TYPE
+        SYNTAX      ZxAnAaaAuthenSessionEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Authentication session table entry."
+        INDEX  { zxAnAaaAuthenSessionType }
+        ::= { zxAnAaaAuthenSessionTable 1 }
+        
+    ZxAnAaaAuthenSessionEntry ::= SEQUENCE {
+        zxAnAaaAuthenSessionType        INTEGER,        
+        zxAnAaaAuthenSessionAuthMode    INTEGER,
+        zxAnAaaAuthenSessionAuthType    INTEGER,
+        zxAnAaaAuthenSessionRowStatus   RowStatus
+        }
+    
+    zxAnAaaAuthenSessionType  OBJECT-TYPE
+        SYNTAX      INTEGER  
+        { 
+            telnet(1),
+            ssh(2),
+            console(3)
+        } 
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This is the session type used to connect to the device.
+            
+             telnet(1) indicates telnet session.
+             ssh(2) indicates SSH session.
+             console(3) indicates console session."
+        ::= { zxAnAaaAuthenSessionEntry 1 }
+        
+    zxAnAaaAuthenSessionAuthMode  OBJECT-TYPE
+        SYNTAX      INTEGER  
+        { 
+            local(1),
+            aaa(2)
+        } 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This is the authentication mode used to authenticate users.
+            
+             local(1) indicates that local password is used for authentication. 
+             Which password is used depend on what login mode users specified. 
+             aaa(2) indicates that AAA method is used for authentication."
+        DEFVAL { local }
+        ::= { zxAnAaaAuthenSessionEntry 2 }
+
+    zxAnAaaAuthenSessionAuthType  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            chap(1),
+            pap(2),
+            ascii(3), 
+            zteAscii(4)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The session authentication type.
+             ascii(3) is not supported when zxAnAaaAuthenSessionType is ssh(2)."
+         DEFVAL { chap }
+        ::= { zxAnAaaAuthenSessionEntry 3 }
+            
+    zxAnAaaAuthenSessionRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnAaaAuthenSessionEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnAaaAuthenSessionEntry 50 }
+ 
+--------------------------------------------------------------------------------
+-- 2.3 AAA Authentication Login Objects
+--------------------------------------------------------------------------------
+
+    zxAnAaaAuthenticaitonLogin  OBJECT IDENTIFIER  ::=  
+                                { zxAnAaaAuthenticationObjects 3 } 
+ 
+    zxAnAaaAuthenLoginTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnAaaAuthenLoginEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Login mode authentication table."
+        ::= { zxAnAaaAuthenticaitonLogin 2 }
+
+    zxAnAaaAuthenLoginEntry  OBJECT-TYPE
+        SYNTAX      ZxAnAaaAuthenLoginEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Login mode authentication table entry."
+        INDEX  
+        { 
+            zxAnAaaAuthenLoginMode 
+        }
+        ::= { zxAnAaaAuthenLoginTable 1 }
+        
+    ZxAnAaaAuthenLoginEntry ::= SEQUENCE {
+        zxAnAaaAuthenLoginMode           INTEGER,        
+        zxAnAaaAuthenLoginLocalPri       ZxAnAaaAuthenMethodPriority,
+        zxAnAaaAuthenLoginTacacsplusPri  ZxAnAaaAuthenMethodPriority,
+        zxAnAaaAuthenLoginRadiusPri      ZxAnAaaAuthenMethodPriority,
+        zxAnAaaAuthenLoginNoAuthMethodEn INTEGER,
+        zxAnAaaAuthenLoginTacplusGrpName DisplayString,
+        zxAnAaaAuthenLoginRadiusGrpId    Integer32,
+        zxAnAaaAuthenLoginRowStatus      RowStatus
+        }
+        
+    zxAnAaaAuthenLoginMode  OBJECT-TYPE
+        SYNTAX      INTEGER  
+        { 
+            login(1),
+            enable(2)
+        }
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This is the login mode user used to login to the network device.
+ 
+             login(1) indicates the normal mode.
+             enable(2) indicates the privileged mode."  
+        ::= { zxAnAaaAuthenLoginEntry 1 }
+        
+    zxAnAaaAuthenLoginLocalPri  OBJECT-TYPE
+        SYNTAX      ZxAnAaaAuthenMethodPriority
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The local authentication method priority."
+        DEFVAL { 0 }  
+        ::= { zxAnAaaAuthenLoginEntry 2 }
+        
+    zxAnAaaAuthenLoginTacacsplusPri  OBJECT-TYPE
+        SYNTAX      ZxAnAaaAuthenMethodPriority
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The TACACS+ authentication method priority."
+        DEFVAL { 0 } 
+        ::= { zxAnAaaAuthenLoginEntry 3 }
+        
+    zxAnAaaAuthenLoginRadiusPri  OBJECT-TYPE
+        SYNTAX      ZxAnAaaAuthenMethodPriority
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The RADIUS authentication method priority." 
+         DEFVAL { 0 } 
+        ::= { zxAnAaaAuthenLoginEntry 4 }
+        
+    zxAnAaaAuthenLoginNoAuthMethodEn  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable or disable the none authentication method.
+             enabled(1)  - Use none authentication as the last method.
+             disabled(2) - Don't use none authentication method."
+        DEFVAL { disabled } 
+        ::= { zxAnAaaAuthenLoginEntry 5 }
+        
+    zxAnAaaAuthenLoginTacplusGrpName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The TACACS+ authentication group name. 
+            
+             If zxAnAaaAuthenLoginTacacsplusPri is zero(0), 
+             zxAnAaaAuthenLoginTacplusGrpName should be empty string.
+             If the value of zxAnAaaAuthenLoginTacacsplusPri is not zero(0),
+             zxAnAaaAuthenLoginTacplusGrpName must be set with 
+             zxAnAaaAuthenLoginTacacsplusPri at the same time."
+        ::= { zxAnAaaAuthenLoginEntry 6 }
+        
+    zxAnAaaAuthenLoginRadiusGrpId   OBJECT-TYPE     
+        SYNTAX      Integer32(0..10)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION 
+            "The RADIUS authentication group ID. 
+             
+             If zxAnAaaAuthenLoginRadiusPri is zero(0), 
+             zxAnAaaAuthenLoginRadiusGrpId should zero(0).
+             
+             If the value of zxAnAaaAuthenLoginRadiusPri is not zero(0),
+             this object must be setted with zxAnAaaAuthenLoginRadiusPri at 
+             the same time."           
+       ::=  {  zxAnAaaAuthenLoginEntry  7  }
+       
+    zxAnAaaAuthenLoginRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnAaaAuthenLoginEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnAaaAuthenLoginEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 3.  AAA Authorization Objects
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 3.1 AAA Authorization Global Objects
+--------------------------------------------------------------------------------
+                                     
+    zxAnAaaAuthorGlobalObjects OBJECT IDENTIFIER  ::=  
+                                     { zxAnAaaAuthorizationObjects 1 }
+
+    zxAnAaaAuthorLocalPriority  OBJECT-TYPE
+        SYNTAX      ZxAnAaaAuthorMethodPriority
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The local authorization method priority."
+        DEFVAL { 0 }
+        ::= { zxAnAaaAuthorGlobalObjects 1 }  
+        
+    zxAnAaaAuthorTacacsplusPriority  OBJECT-TYPE
+        SYNTAX      ZxAnAaaAuthorMethodPriority
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The TACACS+ authorization method priority."             
+        DEFVAL { 0 }
+        ::= { zxAnAaaAuthorGlobalObjects 2 }  
+        
+    zxAnAaaAuthorRadiusPriority  OBJECT-TYPE
+        SYNTAX      ZxAnAaaAuthorMethodPriority
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The RADIUS authorization method priority."
+        DEFVAL { 0 }
+        ::= { zxAnAaaAuthorGlobalObjects 3 } 
+        
+    zxAnAaaAuthorNoAuthorMethodEn  OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable or disable the authorization method.
+             enabled(1)  - Use none authorization as the last method.
+             disabled(2) - Don't use none authorization method.
+             
+             This Object must be setted with zxAnAaaAuthorLocalPriority, 
+             zxAnAaaAuthorTacacsplusPriority and zxAnAaaAuthorRadiusPriority at 
+             the same time."
+        DEFVAL { disabled }
+        ::= { zxAnAaaAuthorGlobalObjects 4 } 
+        
+    zxAnAaaAuthorTacacsplusGroupName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The TACACS+ authorization group name. 
+            
+             If zxAnAaaAuthorTacacsplusPriority is zero(0), 
+             zxAnAaaAuthorTacacsplusGroupName should be empty string.
+             
+             If the value of zxAnAaaAuthorTacacsplusPriority is not zero(0),
+             zxAnAaaAuthorTacacsplusGroupName must be set with 
+             zxAnAaaAuthorTacacsplusPriority at the same time."
+        ::= { zxAnAaaAuthorGlobalObjects 5 }
+        
+    zxAnAaaAuthorRadiusGroupId   OBJECT-TYPE     
+        SYNTAX      Integer32(0..10)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION 
+            "The RADIUS authorization group ID. 
+            
+             If zxAnAaaAuthorRadiusPriority is zero(0), 
+             zxAnAaaAuthorRadiusGroupId should be zero(0).
+             
+             If zxAnAaaAuthorRadiusPriority is not zero(0),
+             zxAnAaaAuthorRadiusGroupId must be setted with 
+             zxAnAaaAuthorRadiusPriority at the same time."                          
+        ::= { zxAnAaaAuthorGlobalObjects 6 }
+
+--------------------------------------------------------------------------------
+-- 3.2 AAA Authorization Session Objects
+--------------------------------------------------------------------------------
+    
+    zxAnAaaAuthorizationSession  OBJECT IDENTIFIER  ::=  
+                                 { zxAnAaaAuthorizationObjects 2 }
+    
+    zxAnAaaAuthorSessionTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnAaaAuthorSessionEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Authorization session table."
+        ::= { zxAnAaaAuthorizationSession 2 }
+
+    zxAnAaaAuthorSessionEntry  OBJECT-TYPE
+        SYNTAX      ZxAnAaaAuthorSessionEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Authorization session table entry."
+        INDEX  { zxAnAaaAuthorSessionType }
+        ::= { zxAnAaaAuthorSessionTable 1 }
+        
+    ZxAnAaaAuthorSessionEntry ::= SEQUENCE {
+        zxAnAaaAuthorSessionType        INTEGER,        
+        zxAnAaaAuthorSessionAuthMode    INTEGER,
+        zxAnAaaAuthorSessionRowStatus   RowStatus
+        }
+    
+    zxAnAaaAuthorSessionType  OBJECT-TYPE
+        SYNTAX      INTEGER  
+        { 
+            telnet(1),
+            ssh(2)
+        } 
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "This is the session type used to connect to the device.
+            
+             telnet(1) indicates telnet session.
+             ssh(2) indicates SSH session."
+        ::= { zxAnAaaAuthorSessionEntry 1 }
+        
+    zxAnAaaAuthorSessionAuthMode  OBJECT-TYPE
+        SYNTAX      INTEGER  
+        { 
+            local(1),
+            aaa(2)
+        } 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This is the authorization mode used to authorize users.
+            
+             local(1) indicates that local password is used for authorization. 
+             Which password is used depend on what login mode users specified. 
+             aaa(2) indicates that AAA method is used for authorization."
+        DEFVAL { local }
+        ::= { zxAnAaaAuthorSessionEntry 2 }
+
+            
+    zxAnAaaAuthorSessionRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnAaaAuthorSessionEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnAaaAuthorSessionEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 3.3 AAA Command Authorization Objects
+--------------------------------------------------------------------------------
+    
+    zxAnAaaCmdAuthorizationObjects OBJECT IDENTIFIER ::= 
+                            { zxAnAaaAuthorizationObjects 3 }
+
+--------------------------------------------------------------------------------
+-- 3.3.1 AAA Command Authorization Global Objects
+--------------------------------------------------------------------------------
+
+    zxAnAaaCmdAuthorGlobalObjects OBJECT IDENTIFIER ::= 
+                                  { zxAnAaaCmdAuthorizationObjects 1 }
+
+    zxAnAaaCmdAuthorizationEnable   OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current        
+        DESCRIPTION 
+            "Enable or disable the command authorization."
+        DEFVAL { disabled }
+        ::= { zxAnAaaCmdAuthorGlobalObjects 1 }                      
+
+--------------------------------------------------------------------------------
+-- 3.3.2 AAA Command Authorization Table
+--------------------------------------------------------------------------------
+
+    zxAnAaaCmdAuthorTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnAaaCmdAuthorEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Command authorization table."
+        ::= { zxAnAaaCmdAuthorizationObjects 2 }
+
+    zxAnAaaCmdAuthorEntry  OBJECT-TYPE
+        SYNTAX      ZxAnAaaCmdAuthorEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Command authorization table entry."
+        INDEX  { zxAnAaaCmdAuthorUserPrivilege }
+        ::= { zxAnAaaCmdAuthorTable 1 }
+        
+    ZxAnAaaCmdAuthorEntry ::= SEQUENCE {
+        zxAnAaaCmdAuthorUserPrivilege     Integer32,        
+        zxAnAaaCmdAuthorTacplusGroupName  DisplayString,
+        zxAnAaaCmdAuthorNoAuthorMethodEn  INTEGER,
+        zxAnAaaCmdAuthorRowStatus         RowStatus
+        }
+    
+    zxAnAaaCmdAuthorUserPrivilege  OBJECT-TYPE
+        SYNTAX      Integer32(0..15)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "User privilege level."
+        ::= { zxAnAaaCmdAuthorEntry 1 }
+        
+    zxAnAaaCmdAuthorTacplusGroupName  OBJECT-TYPE
+        SYNTAX           DisplayString  (SIZE ( 1 .. 31 )) 
+        MAX-ACCESS       read-create
+        STATUS           current
+        DESCRIPTION
+            "The TACACS+ group name that used to authorizate commands."
+        ::= { zxAnAaaCmdAuthorEntry 2 }
+      
+    zxAnAaaCmdAuthorNoAuthorMethodEn  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable or disable the non-authorization method.
+             enabled(1)  - means authorization succeeded even though the server
+             group (name as zxAnAaaCmdAuthorTacplusGroupName) is not available.
+             disabled(2) - means authorization failed when the server group
+             (name as zxAnAaaCmdAuthorTacplusGroupName) is not available.
+             
+             This object must be setted with zxAnAaaCmdAuthorTacplusGroupName
+             at the same time."
+        DEFVAL { disabled }
+        ::= { zxAnAaaCmdAuthorEntry 3 } 
+        
+    zxAnAaaCmdAuthorRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in ZxAnAaaCmdAuthorEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnAaaCmdAuthorEntry 50 }   
+
+--------------------------------------------------------------------------------
+-- 4.  AAA Accounting Objects
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 4.1 AAA Accounting Global Objects
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 4.2 AAA Command Accounting Objects
+--------------------------------------------------------------------------------
+    
+    zxAnAaaCmdAccountObjects OBJECT IDENTIFIER ::= 
+                            { zxAnAaaAccountingObjects 2 }
+     
+--------------------------------------------------------------------------------
+-- 4.2.1 AAA Command Accounting Global Objects
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 4.2.2 AAA Command Accounting Table
+--------------------------------------------------------------------------------
+
+    zxAnAaaCmdAccountTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnAaaCmdAccountEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Command accounting table."
+        ::= { zxAnAaaCmdAccountObjects 2 }
+
+    zxAnAaaCmdAccountEntry  OBJECT-TYPE
+        SYNTAX      ZxAnAaaCmdAccountEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "Command accounting table entry."
+        INDEX  { zxAnAaaCmdAcctUserPrivilege }
+        ::= { zxAnAaaCmdAccountTable 1 }
+        
+    ZxAnAaaCmdAccountEntry ::= SEQUENCE {
+        zxAnAaaCmdAcctUserPrivilege     Integer32,        
+        zxAnAaaCmdAcctTacacsplusGrpName DisplayString,
+        zxAnAaaCmdAcctRowStatus         RowStatus
+        }
+    
+    zxAnAaaCmdAcctUserPrivilege  OBJECT-TYPE
+        SYNTAX      Integer32(0..15)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "User privilege level."
+        ::= { zxAnAaaCmdAccountEntry 1 }
+
+    zxAnAaaCmdAcctTacacsplusGrpName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32)) 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The TACACS+ group name that used to account commands."
+        ::= { zxAnAaaCmdAccountEntry 2 }
+
+    zxAnAaaCmdAcctRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnAaaCmdAccountEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnAaaCmdAccountEntry 50 }
+        
+END

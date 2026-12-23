@@ -1,0 +1,702 @@
+ZTE-AN-L3-IF-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE, 
+        NOTIFICATION-TYPE,  Integer32,  
+        IpAddress                               FROM SNMPv2-SMI
+        MacAddress, DisplayString, RowStatus    FROM SNMPv2-TC
+        MODULE-COMPLIANCE, OBJECT-GROUP         FROM SNMPv2-CONF
+        InetAddress,InetAddressPrefixLength,                
+        InetAddressType                         FROM INET-ADDRESS-MIB
+        zxAnLayer3                              FROM ZTE-AN-SMI
+        ifIndex                                 FROM IF-MIB;
+         
+    zxAnL3InterfaceMib MODULE-IDENTITY
+        LAST-UPDATED   "201106070000Z"  -- Jun. 7, 2011
+        ORGANIZATION   "ZTE Corporation"
+        CONTACT-INFO    
+               "Ted Wang     ZTE Corporation
+                Mail: wang.xiaoyong3@zte.com.cn
+                Tel : +86-21-68897477"
+        DESCRIPTION     
+               "This MIB defines ZTE Access Node managed objects for
+                layer 3 interface."
+        REVISION       "201106070000Z"
+        DESCRIPTION    "The initial revision of this MIB module."
+        ::= { zxAnLayer3 10 }
+    
+    zxAnL3InterfaceGlobalObjects  OBJECT IDENTIFIER ::= { zxAnL3InterfaceMib 1 }
+    zxAnL3InterfaceObjects        OBJECT IDENTIFIER ::= { zxAnL3InterfaceMib 2 }
+    zxAnL3InterfaceConformance    OBJECT IDENTIFIER ::= { zxAnL3InterfaceMib 4 }
+        
+------------------------------------------------------------------------------
+-- Following management objects are defined.
+--  1. L3 Interface Global Objects
+--  2. L3 Interface Objects
+--  2.1 L3 Interface Table
+--  2.2 L3 Interface IpAddress Table
+--  2.3 L3 Interface IpAddress Table For IPv6
+--  2.4 L3 Out of band Interface IpAddress Table
+--  2.5 L3 Out of band Interface IpAddress Table For IPv6
+
+-- Following conformance information is defined.
+--  6. layer 3 interface conformance
+------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------
+--  1. L3 Interface Global Objects
+------------------------------------------------------------------------------
+
+    zxAnL3IfCapabilities OBJECT-TYPE
+        SYNTAX      BITS {
+            supportIpv4Mtu(0),
+            supportL3IfMacAddr(1)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The layer 3 interface capabilities.
+             The bit value 1 means the function represented by this bit is
+             supported by this equipment.
+             bit 0: value 1 means supporting zxAnL3IfIpv4Mtu in zxAnL3IfTable.
+             bit 1: value 1 means supporting zxAnL3IfMacAddress in 
+             zxAnL3IfTable.
+
+             NOTE: No recommended to display it in NMS."
+        ::=  { zxAnL3InterfaceGlobalObjects  100 }
+
+------------------------------------------------------------------------------
+--  2. L3 Interface Objects
+------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------
+--  2.1 L3 Interface Table
+------------------------------------------------------------------------------
+ 
+    zxAnL3IfTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnL3IfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "ZTE access node's L3 interface table."
+        ::= { zxAnL3InterfaceObjects  1 }
+       
+    zxAnL3IfEntry  OBJECT-TYPE
+        SYNTAX      ZxAnL3IfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION  
+            "An entry in zxAnL3IfTable. It mainly includes the attributes of one
+             layer 3 interface.
+
+            Its index ifIndex is a coding mechnaism of ZTE interfaces.
+            for example, interface vlan 1's index is 0x22000001."
+        INDEX { ifIndex }
+        ::= { zxAnL3IfTable 1 }
+    
+    ZxAnL3IfEntry ::= SEQUENCE {
+        zxAnL3IfName                  DisplayString,
+        zxAnL3IfMngEnable             INTEGER,
+        zxAnL3IfArpProxyEnable        INTEGER,
+        zxAnL3IfArpAgingTime          Integer32,
+        zxAnL3IfIpv6Enable            INTEGER,
+        zxAnL3IfIpv6Mtu               Integer32,
+        zxAnL3IfIpv6DadAttemps        Integer32,
+        zxAnL3IfIpv4Mtu               Integer32,
+        zxAnL3IfMacAddress            MacAddress,
+        zxAnL3IfRowStatus             RowStatus   
+    }
+
+    zxAnL3IfName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..64))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION  
+            "A textual string refer to an l3 interface, it also identifies the
+             local interface."
+        ::= { zxAnL3IfEntry 1 }
+     
+    zxAnL3IfMngEnable  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enable(1),
+            disable(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "This variable states whether the IP vrf management mechanism is
+             enabled or not on a layer 3 interface.
+                
+             A value of 1 indicates IP vrf management is supported on the
+             interface then this layer 3 interface belongs to the same VPN of
+             out-of-band interface. 
+             
+             A value of 2 indicates IP vrf management is supported on the
+             interface but the user disabled it."                           
+        DEFVAL { disable }   
+        ::= { zxAnL3IfEntry 2 }
+        
+    zxAnL3IfArpProxyEnable  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enable(1),
+            disable(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "This variable states whether the arp proxy mechanism is enabled or
+             not on a layer 3 interface.
+                
+             A value of 1 indicates arp proxy is supported on the interface. 
+             A value of 2 indicates arp proxy is supported on the interface but
+             the user disabled it." 
+        DEFVAL { disable }
+        ::= { zxAnL3IfEntry 3 }
+         
+    zxAnL3IfArpAgingTime  OBJECT-TYPE 
+        SYNTAX      Integer32(1..4294967) 
+        UNITS       "Seconds" 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "This object specifies layer 3 interface's ARP cache timeout."
+        DEFVAL { 600 }
+        ::=  { zxAnL3IfEntry 4 }
+         
+    zxAnL3IfIpv6Enable  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enable(1),
+            disable(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "This variable states whether the IPv6 mechanism is enabled or not
+             on a layer 3 interface.
+                
+             A value of 1 indicates IPv6 is supported on the interface. 
+             A value of 2 indicates IPv6 is supported on the interface but the
+             user disabled it."                           
+        DEFVAL { disable }   
+        ::= { zxAnL3IfEntry 5 }
+    
+    zxAnL3IfIpv6Mtu  OBJECT-TYPE
+        SYNTAX      Integer32(1280..1500)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "This object specifies IPv6 MTU of packets sent from this layer 3
+             interface."
+        DEFVAL { 1500 }   
+        ::= { zxAnL3IfEntry 6 }
+    
+    zxAnL3IfIpv6DadAttemps  OBJECT-TYPE
+        SYNTAX      Integer32(1..60)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "This object specifies The DAD(Duplicate Address Detection) attempts
+             of this layer 3 interface."
+        DEFVAL { 1 }   
+        ::= { zxAnL3IfEntry 7 }  
+    
+    zxAnL3IfIpv4Mtu  OBJECT-TYPE
+        SYNTAX      Integer32(128..1500)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "This object specifies IPv4 MTU of packets sent from this layer 3
+             interface."
+        DEFVAL { 1500 }   
+        ::= { zxAnL3IfEntry 8 }
+    
+    zxAnL3IfMacAddress  OBJECT-TYPE
+        SYNTAX      MacAddress
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "This object specifies MAC address of this layer 3 interface."
+        ::= { zxAnL3IfEntry 9 }
+    
+    zxAnL3IfRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+            "This object is used to manage the creation and deletion of rows in
+             this table. It only supports 'active(1)', 'createAndGo(4)'and
+             'destroy(6)' value.
+                
+             To create a row in this table, a manager must set this object to
+             createAndGo(4).
+                
+             To delete a row in this table, a manager must set this object to
+             destroy(6). 
+                
+             To get this object, the agent always return active(1)."
+        ::= { zxAnL3IfEntry 50 }
+
+------------------------------------------------------------------------------
+--  2.2 L3 Interface IpAddress Table
+------------------------------------------------------------------------------
+    zxAnL3IfIpAddressTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF ZxAnL3IfIpAddressEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION  
+               "ZTE access node's layer 3 interface IPv4 Address table."
+        ::= { zxAnL3InterfaceObjects  2 }
+    
+    zxAnL3IfIpAddressEntry OBJECT-TYPE
+        SYNTAX     ZxAnL3IfIpAddressEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION  
+               "An entry in zxAnL3IfIpAddressTable.
+               
+                It is used for setting IPv4 address of one layer 3 interface.
+                
+                The multi-variables binding rule should be complied with 
+                when a manager creates an IPv4 address. According to this 
+                rule, all the related mib variables must be included in 
+                one SNMP set operation.
+                
+                There are two types of variables: mandatory and optional.
+                All of the mandatory variables must be included in one 
+                SNMP set operation. Optional variables may be included in 
+                one SNMP set operation with the mandatory variables, but 
+                must not be used alone.
+               
+                To create an IPv4 address, zxAnL3IfIpAddressMask and 
+                zxAnL3IfIpCategory are mandatory with zxAnL3IfIpRowStatus."
+        INDEX { 
+            ifIndex, 
+            zxAnL3IfIpAddress 
+            }
+        ::= { zxAnL3IfIpAddressTable 1 }  
+         
+    ZxAnL3IfIpAddressEntry ::= SEQUENCE {
+            zxAnL3IfIpAddress       IpAddress,
+            zxAnL3IfIpAddressMask   IpAddress,
+            zxAnL3IfIpCategory      INTEGER,
+            zxAnL3IfIpRowStatus     RowStatus
+            }
+    
+    zxAnL3IfIpAddress OBJECT-TYPE
+        SYNTAX     IpAddress
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION  
+               "The IP address to which this entry's addressing information
+                pertains."
+        ::= { zxAnL3IfIpAddressEntry 1 }
+         
+    zxAnL3IfIpAddressMask OBJECT-TYPE
+        SYNTAX     IpAddress
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION  
+               "The subnet mask associated with the IP address of this
+                entry. The value of the mask is an IP address with all the
+                network bits set to 1 and all the hosts bits set to 0."
+        ::= { zxAnL3IfIpAddressEntry 2 }
+    
+    zxAnL3IfIpCategory OBJECT-TYPE
+        SYNTAX     INTEGER {
+                    primary(1),
+                    secondary(2)
+                 }
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION  
+               "Represents the IP address category.
+                
+                primary(1)    - Indicates that this interface provides 
+                primary addressing information.
+                
+                secondary(2)  - Indicates that this interface provides a 
+                secondary IP addressing information. There may be more 
+                than one secondary IP addressing information for a layer
+                3 interface. "
+        ::= { zxAnL3IfIpAddressEntry 3 }
+    
+    zxAnL3IfIpRowStatus OBJECT-TYPE
+        SYNTAX     RowStatus
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION  
+               "This object is used to manage the creation and deletion
+                of rows in this table. It only supports 'active(1)',
+                'createAndGo(4)'and 'destroy(6)' value.
+                
+                To create a row in this table, a manager must set this 
+                object to createAndGo(4).
+                
+                To delete a row in this table, a manager must set this 
+                object to destroy(6). 
+                
+                To get this object, the agent always return active(1)."
+        ::= { zxAnL3IfIpAddressEntry 50 }
+        
+    
+        
+------------------------------------------------------------------------------
+--  2.3 L3 Interface IpAddress Table For IPv6
+------------------------------------------------------------------------------
+    zxAnL3IfIpv6IpAddressTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF ZxAnL3IfIpv6IpAddressEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION  
+               "ZTE access node's layer 3 interface IP address table for IPv6."
+        ::= { zxAnL3InterfaceObjects  3 }
+    
+    zxAnL3IfIpv6IpAddressEntry OBJECT-TYPE
+        SYNTAX     ZxAnL3IfIpv6IpAddressEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION  
+               "An entry in zxAnL3IfIpv6IpAddressTable.
+                
+                The multi-variables binding rule should be complied with 
+                when a manager creates an IPv6 address. According to this 
+                rule, all the related mib variables must be included in 
+                one SNMP set operation.
+                
+                There are two types of variables: mandatory and optional.
+                All of the mandatory variables must be included in one 
+                SNMP set operation. Optional variables may be included in 
+                one SNMP set operation with the mandatory variables, but 
+                must not be used alone.
+                
+                To create an IPv6 address, zxAnL3IfIpv6IpPfxLen is 
+                mandatory with zxAnL3IfIpv6RowStatus."
+         INDEX { 
+            ifIndex, 
+            zxAnL3IfIpv6IpAddressType, 
+            zxAnL3IfIpv6IpAddress
+            }
+        ::= { zxAnL3IfIpv6IpAddressTable 1 }  
+         
+    ZxAnL3IfIpv6IpAddressEntry ::= SEQUENCE {
+            zxAnL3IfIpv6IpAddressType InetAddressType,
+            zxAnL3IfIpv6IpAddress     InetAddress,
+            zxAnL3IfIpv6IpPfxLen      InetAddressPrefixLength,
+            zxAnL3IfIpv6RowStatus     RowStatus
+            }
+     
+    zxAnL3IfIpv6IpAddressType OBJECT-TYPE
+        SYNTAX     InetAddressType
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION  
+               "The type of the inetCidrRouteDest address, as defined
+                in the InetAddress MIB.
+    
+                Only those address types that may appear in an actual
+                routing table are allowed as values of this object."
+        REFERENCE "RFC 4001"
+        ::= { zxAnL3IfIpv6IpAddressEntry 1 }
+    
+    zxAnL3IfIpv6IpAddress OBJECT-TYPE
+        SYNTAX     InetAddress
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION  
+               "The IPv6 address to which this entry's addressing information
+                pertains.
+    
+                The type of this address is determined by the value of
+                the zxAnL3IfIpv6IpAddressType object.
+    
+                The values for the index objects zxAnL3IfIpv6IpAddress and
+                zxAnL3IfIpv6IpPfxLen must be consistent. When the value
+                of zxAnL3IfIpv6IpAddress (excluding the zone index, if one
+                is present) is x, then the bitwise logical-AND
+                of x with the value of the mask formed from the
+                corresponding index object zxAnL3IfIpv6IpPfxLen MUST be
+                equal to x. If not, then the index pair is not
+                consistent and an inconsistentName error must be
+                returned on SET or CREATE requests."
+        ::= { zxAnL3IfIpv6IpAddressEntry 2 }
+         
+    zxAnL3IfIpv6IpPfxLen OBJECT-TYPE
+        SYNTAX     InetAddressPrefixLength
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION  
+               "Indicates the number of leading one bits that form the
+                mask to be logical-ANDed with the destination address
+                before being compared to the value in the
+                zxAnL3IfIpv6IpAddress field.
+    
+                The values for the index objects zxAnL3IfIpv6IpAddress and
+                zxAnL3IfIpv6IpPfxLen must be consistent. When the value
+                of zxAnL3IfIpv6IpAddress (excluding the zone index, if one
+                is present) is x, then the bitwise logical-AND
+                of x with the value of the mask formed from the
+                corresponding index object zxAnL3IfIpv6IpPfxLen MUST be
+                equal to x. If not, then the index pair is not
+                consistent and an inconsistentName error must be
+                returned on SET or CREATE requests."             
+        ::= { zxAnL3IfIpv6IpAddressEntry 3 }
+    
+    zxAnL3IfIpv6RowStatus OBJECT-TYPE
+        SYNTAX     RowStatus
+        MAX-ACCESS read-create
+        STATUS     current
+        DESCRIPTION  
+               "This object is used to manage the creation and deletion
+                of rows in this table. It only supports 'active(1)',
+                'createAndGo(4)'and 'destroy(6)' value.
+                
+                To create a row in this table, a manager must set this 
+                object to createAndGo(4).
+                
+                To delete a row in this table, a manager must set this 
+                object to destroy(6). 
+                
+                To get this object, the agent always return active(1)."
+        ::= { zxAnL3IfIpv6IpAddressEntry 50 }
+
+------------------------------------------------------------------------------
+--  2.4 L3 Out of band Interface IpAddress Table
+------------------------------------------------------------------------------
+    zxAnL3IfOutOfBandIpAddrTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF ZxAnL3IfOutOfBandIpAddrEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION  
+               "ZTE access node's out of band IP address table."
+        ::= { zxAnL3InterfaceObjects  4 }
+    
+    zxAnL3IfOutOfBandIpAddrEntry OBJECT-TYPE
+        SYNTAX     ZxAnL3IfOutOfBandIpAddrEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION  
+               "An entry in zxAnL3IfOutOfBandIpAddrTable.
+               
+                It is uesd for setting an IP address for a layer 3 out-of-band 
+                interface."
+        INDEX { ifIndex }
+        ::= { zxAnL3IfOutOfBandIpAddrTable 1 }  
+         
+    ZxAnL3IfOutOfBandIpAddrEntry ::= SEQUENCE {
+            zxAnL3IfOutOfBandIpAddr       IpAddress,
+            zxAnL3IfOutOfBandIpAddrMask   IpAddress
+            }
+    
+    zxAnL3IfOutOfBandIpAddr OBJECT-TYPE
+        SYNTAX     IpAddress
+        MAX-ACCESS read-write
+        STATUS     current
+        DESCRIPTION  
+               "The IP address to which this entry's addressing information
+                pertains.
+                
+                The multi-variables binding rule should be complied with 
+                when a manager creates an IP address. According to this 
+                rule, all the related mib variables must be included in 
+                one SNMP set operation.
+                
+                There are two types of variables: mandatory and optional.
+                All of the mandatory variables must be included in one 
+                SNMP set operation. Optional variables may be included in 
+                one SNMP set operation with the mandatory variables, but 
+                must not be used alone.
+                
+                To create an IP address, zxAnL3IfOutOfBandIpAddrMask is 
+                mandatory with zxAnL3IfOutOfBandIpAddr."
+        ::= { zxAnL3IfOutOfBandIpAddrEntry 1 }
+         
+    zxAnL3IfOutOfBandIpAddrMask OBJECT-TYPE
+        SYNTAX     IpAddress
+        MAX-ACCESS read-write
+        STATUS     current
+        DESCRIPTION  
+               "The subnet mask associated with the IP address of this
+                entry. The value of the mask is an IP address with all the
+                network bits set to 1 and all the hosts bits set to 0."
+        ::= { zxAnL3IfOutOfBandIpAddrEntry 2 }
+
+------------------------------------------------------------------------------
+--  2.5 L3 Out of band Interface IpAddress Table For IPv6
+------------------------------------------------------------------------------
+    zxAnL3IfOutOfBandIpv6AddrTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF ZxAnL3IfOutOfBandIpv6AddrEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION  
+               "ZTE access node's out of band IPv6 address table."   
+         ::= { zxAnL3InterfaceObjects  5 }
+    
+    zxAnL3IfOutOfBandIpv6AddrEntry OBJECT-TYPE
+        SYNTAX     ZxAnL3IfOutOfBandIpv6AddrEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION  
+               "An entry in zxAnL3IfOutOfBandIpv6AddrTable.
+               
+                It is uesd for setting an IPv6 address for a layer 3  
+                out-of-band interface."
+        INDEX { 
+            ifIndex 
+            }
+        ::= { zxAnL3IfOutOfBandIpv6AddrTable 1 }  
+         
+    ZxAnL3IfOutOfBandIpv6AddrEntry ::= SEQUENCE {  
+            zxAnL3IfOutOfBandIpv6AddrType      InetAddressType,
+            zxAnL3IfOutOfBandIpv6Addr          InetAddress,
+            zxAnL3IfOutOfBandIpv6PfxLen        InetAddressPrefixLength
+            }
+     
+    zxAnL3IfOutOfBandIpv6AddrType OBJECT-TYPE
+        SYNTAX     InetAddressType
+        MAX-ACCESS read-write
+        STATUS     current
+        DESCRIPTION  
+               "The type of the zxAnL3IfOutOfBandIpv6Addr address, as defined
+                in the InetAddress MIB.
+    
+                Only those address types that may appear in an actual
+                routing table are allowed as values of this object."
+        REFERENCE "RFC 4001"
+        ::= { zxAnL3IfOutOfBandIpv6AddrEntry 1 }
+     
+    zxAnL3IfOutOfBandIpv6Addr OBJECT-TYPE
+        SYNTAX     InetAddress
+        MAX-ACCESS read-write
+        STATUS     current
+        DESCRIPTION  
+               "The IPv6 address to which this entry's addressing information
+                pertains.
+    
+                The type of this address is determined by the value of
+                the zxAnL3IfOutOfBandIpv6AddrType object.
+    
+                The values for the index objects zxAnL3IfOutOfBandIpv6Addr and
+                zxAnL3IfOutOfBandIpv6PfxLen must be consistent. When the value
+                of zxAnL3IfOutOfBandIpv6Addr (excluding the zone index, if one
+                is present) is x, then the bitwise logical-AND
+                of x with the value of the mask formed from the
+                corresponding index object zxAnL3IfOutOfBandIpv6PfxLen MUST be
+                equal to x. If not, then the index pair is not
+                consistent and an inconsistentName error must be
+                returned on SET or CREATE requests.
+                
+                To create an IPv6 address, zxAnL3IfOutOfBandIpv6AddrType and 
+                zxAnL3IfOutOfBandIpv6PfxLen are mandatory with 
+                zxAnL3IfOutOfBandIpv6Addr."
+        ::= { zxAnL3IfOutOfBandIpv6AddrEntry 2 }
+         
+    zxAnL3IfOutOfBandIpv6PfxLen OBJECT-TYPE
+        SYNTAX     InetAddressPrefixLength
+        MAX-ACCESS read-write
+        STATUS     current
+        DESCRIPTION  
+               "Indicates the number of leading one bits that form the
+                mask to be logical-ANDed with the destination address
+                before being compared to the value in the
+                zxAnL3IfOutOfBandIpv6Addr field.
+    
+                The values for the index objects zxAnL3IfOutOfBandIpv6Addr and
+                zxAnL3IfOutOfBandIpv6PfxLen must be consistent. When the value
+                of zxAnL3IfOutOfBandIpv6Addr (excluding the zone index, if one
+                is present) is x, then the bitwise logical-AND
+                of x with the value of the mask formed from the
+                corresponding index object zxAnL3IfOutOfBandIpv6PfxLen MUST be
+                equal to x. If not, then the index pair is not
+                consistent and an inconsistentName error must be
+                returned on SET or CREATE requests."
+        ::= { zxAnL3IfOutOfBandIpv6AddrEntry 3 }
+
+------------------------------------------------------------------------------
+--  Following conformance information is defined.
+--  6.layer 3 interface conformance
+------------------------------------------------------------------------------        
+
+    zxAnL3IfCompliances
+         OBJECT IDENTIFIER ::= { zxAnL3InterfaceConformance 1 }
+                
+    zxAnL3IfGroups  
+         OBJECT IDENTIFIER ::= { zxAnL3InterfaceConformance 2 }
+    
+    -- compliance statements
+    
+    zxAnL3IfCompliance MODULE-COMPLIANCE
+        STATUS  current
+        DESCRIPTION  
+               "The compliance statement for implementing layer 3 interface."
+        MODULE  -- this module
+        MANDATORY-GROUPS { 
+            zxAnL3IfGroup, zxAnL3IfIpAddressGroup,
+            zxAnL3IfIpv6AddressGroup
+            }
+    
+        ::= { zxAnL3IfCompliances 1 }   
+     
+    zxAnL3IfOutOfBandCompliance MODULE-COMPLIANCE
+        STATUS  current
+        DESCRIPTION  
+               "The compliance statement for implementing layer 3 interface 
+                out-of-band IPv4 and IPv6 address."
+        MODULE  -- this module
+        MANDATORY-GROUPS { 
+            zxAnL3IfOutOfBandIpAddrGroup, zxAnL3IfOutOfBandIpv6AddrGroup 
+            }
+    
+        ::= { zxAnL3IfCompliances 2 } 
+           
+    zxAnL3IfGroup OBJECT-GROUP
+        OBJECTS { zxAnL3IfMngEnable, zxAnL3IfArpProxyEnable,
+                  zxAnL3IfArpAgingTime, zxAnL3IfIpv6Enable,
+                  zxAnL3IfIpv6Mtu, zxAnL3IfIpv6DadAttemps,
+                  zxAnL3IfRowStatus        
+            }
+        STATUS current
+        DESCRIPTION  
+               "Create/destroy layer 3 interface and update interface 
+                parameters function."
+         
+        ::= { zxAnL3IfGroups 1 }
+     
+    zxAnL3IfIpAddressGroup OBJECT-GROUP
+        OBJECTS { zxAnL3IfIpAddressMask, zxAnL3IfIpCategory,
+                  zxAnL3IfIpRowStatus         
+            }
+        STATUS current
+        DESCRIPTION  
+               "Create/destroy layer 3 interface IPv4 address function."
+         
+        ::= { zxAnL3IfGroups 2 }
+    
+    zxAnL3IfIpv6AddressGroup OBJECT-GROUP
+        OBJECTS { zxAnL3IfIpv6IpPfxLen, zxAnL3IfIpv6RowStatus
+            }
+        STATUS current
+        DESCRIPTION  
+               "Create/destroy layer 3 interface IPv6 address function."
+         
+        ::= { zxAnL3IfGroups 3 }
+     
+    zxAnL3IfOutOfBandIpAddrGroup OBJECT-GROUP
+        OBJECTS { zxAnL3IfOutOfBandIpAddr, zxAnL3IfOutOfBandIpAddrMask
+            }
+        STATUS current
+        DESCRIPTION  
+               "Modify layer 3 out-of-band interface IPv4 address function."
+         
+        ::= { zxAnL3IfGroups 4 }
+      
+    zxAnL3IfOutOfBandIpv6AddrGroup OBJECT-GROUP
+        OBJECTS { zxAnL3IfOutOfBandIpv6AddrType, zxAnL3IfOutOfBandIpv6Addr,
+                  zxAnL3IfOutOfBandIpv6PfxLen
+            }
+        STATUS current
+        DESCRIPTION  
+               "Modify layer 3 out-of-band interface IPv6 address function."
+                
+        ::= { zxAnL3IfGroups 5 }
+        
+END

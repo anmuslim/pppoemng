@@ -1,0 +1,101 @@
+ZTE-AN-ND-FILTER-MIB DEFINITIONS ::= BEGIN 
+IMPORTS 
+    OBJECT-TYPE, MODULE-IDENTITY, IpAddress,
+    Integer32,NOTIFICATION-TYPE                  FROM SNMPv2-SMI 
+    MODULE-COMPLIANCE, OBJECT-GROUP              FROM SNMPv2-CONF
+    TruthValue, MacAddress, RowStatus            FROM SNMPv2-TC
+    VlanId, zxAccessNode,ZxAnSubIfIndex          FROM ZTE-AN-TC-MIB
+    zxAnServiceSecurity                          FROM ZTE-AN-SMI;
+         
+    zxAnNdFilterMib   MODULE-IDENTITY 
+        LAST-UPDATED    "201212310000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    
+               "Cheng Mingtao ZTE Corporation
+                Mail: cheng.mingtao@zte.com.cn
+                Tel : +86-21-68897224"
+        DESCRIPTION     
+               "The MIB module is for configuration of ND snooping filter
+                features." 
+        REVISION        "201212310000Z"
+        DESCRIPTION
+               "The modification of this mib file is the following:
+                - Adding ND filter table
+               "               
+        REVISION        "201212310000Z"
+        DESCRIPTION
+               "Initial version of this MIB module."                       
+        ::= { zxAnServiceSecurity 69 } 
+
+    zxAnNdFilterObjects        OBJECT IDENTIFIER  ::= { zxAnNdFilterMib 2 }  
+
+--------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 1-9 to be defined
+-- 10. ND filter conf table
+------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------
+-- 10. ND Filter Vlan configure
+------------------------------------------------------------------------------
+
+    zxAnNdFilterVlanObjects  OBJECT IDENTIFIER  ::= { zxAnNdFilterObjects 2 }
+     
+    zxAnNdFilterVlanConfTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF ZxAnNdFilterVlanConfEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "ND filter table based on VLAN.
+             If the VLAN item is set, the NE will dispatch the ND 
+             packets downward by check the out port strictly."
+        ::= { zxAnNdFilterVlanObjects 2 }
+
+    zxAnNdFilterVlanConfEntry OBJECT-TYPE
+        SYNTAX     ZxAnNdFilterVlanConfEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "An entry in zxAnNDFilterVlanConfTable."
+        INDEX { zxAnNdFilterVlanConfVid}
+        ::= { zxAnNdFilterVlanConfTable 1 }
+
+    ZxAnNdFilterVlanConfEntry ::= SEQUENCE {
+        zxAnNdFilterVlanConfVid                Integer32,
+        zxAnNdFilterVlanConfRowStatus          RowStatus
+        }
+
+    zxAnNdFilterVlanConfVid OBJECT-TYPE
+        SYNTAX      Integer32(1..4094)
+        MAX-ACCESS  not-accessible
+        STATUS      current       
+        DESCRIPTION
+            "This object indicates the VLAN ID on which ND filter feature
+             is configured."
+        ::= { zxAnNdFilterVlanConfEntry 1 }
+   
+    zxAnNdFilterVlanConfRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnNDFilterVlanConfEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1).
+            
+            And the entry just supports createAndGo(4) and destroy(6) 
+            operation.
+            "
+        ::= { zxAnNdFilterVlanConfEntry 50 }         
+
+END

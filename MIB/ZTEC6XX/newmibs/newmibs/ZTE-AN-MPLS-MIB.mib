@@ -1,0 +1,131 @@
+ZTE-AN-MPLS-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+    MODULE-IDENTITY,OBJECT-TYPE,enterprises  FROM SNMPv2-SMI
+    OBJECT-GROUP,MODULE-COMPLIANCE           FROM SNMPv2-CONF
+    zxAnMpls                                 FROM ZTE-AN-SMI;
+
+  zxAnMplsMib MODULE-IDENTITY
+    LAST-UPDATED "201309090000Z"
+    ORGANIZATION "ZTE Corporation"
+    CONTACT-INFO
+        "Cheng Mingtao    ZTE Corporation
+         Mail: cheng.mingtao@zte.com.cn
+         Tel : +86-021-68897220"
+
+    DESCRIPTION
+        "The MIB module for the management of MPLS configuration."
+
+    REVISION "201309090000Z"
+    DESCRIPTION
+        "Initial version of MPLS MIB."
+    ::= { zxAnMpls 60 }
+
+-------------------------------------------------------------------------------
+-- Groups in the ZTE-AN-MPLS-MIB MIB Module
+-------------------------------------------------------------------------------
+------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 1.zxAn Mpls Global objects
+
+------------------------------------------------------------------------------
+    zxAnMplsGlobalObjects           OBJECT IDENTIFIER ::= { zxAnMplsMib 1 }
+    zxAnMplsPktPwdGlobalObjects     OBJECT IDENTIFIER ::= 
+                                                      {zxAnMplsGlobalObjects 10}
+    zxAnMplsFlowStatsGlobalObjects  OBJECT IDENTIFIER ::= 
+                                                      {zxAnMplsGlobalObjects 11}
+    zxAnMplsNotifications           OBJECT IDENTIFIER ::= { zxAnMplsMib 3 }
+    zxAnMplsConformance             OBJECT IDENTIFIER ::= { zxAnMplsMib 4 }
+------------------------------------------------------------------------------
+-- 1.zxAn Mpls global objects
+------------------------------------------------------------------------------
+    zxAnMplsFwdIpPktEnable  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enables/disables IP packets forwarding with MPLS label."
+        DEFVAL { disabled }
+        ::= { zxAnMplsPktPwdGlobalObjects 1 }
+
+    zxAnMplsFwdProtoPktEnable  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enables/disables protocol packets forwarding with MPLS label.
+            Support LDP only."
+        DEFVAL { disabled }
+        ::= { zxAnMplsPktPwdGlobalObjects 2 }
+        
+    zxAnMplsL2vpnFlowStatsEnable  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enables/disables flow statistics in L2VPN services."
+        DEFVAL { disabled }
+        ::= { zxAnMplsFlowStatsGlobalObjects 3 }
+        
+    zxAnMplsL2vpnPbitFlowStatsEnable  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enables/disables pbit flow statistics in L2vpn services."
+        DEFVAL { disabled }
+        ::= { zxAnMplsFlowStatsGlobalObjects 4 }
+        
+--  conformance 
+    zxAnMplsCompliances
+               OBJECT IDENTIFIER ::= { zxAnMplsConformance 1 }
+    zxAnMplsGroups  
+               OBJECT IDENTIFIER ::= { zxAnMplsConformance 2 }
+               
+-- compliance statements
+    zxAnMplsBasicCompliances MODULE-COMPLIANCE
+        STATUS      current
+        DESCRIPTION
+               "The compliance statement for implementing mpls service MIB."
+        MODULE  -- this module
+        MANDATORY-GROUPS { 
+                            zxAnMplsForwardGroup,
+                            zxAnFlowstatGroup
+                         }
+        ::= { zxAnMplsCompliances 1 }   
+        
+    zxAnMplsForwardGroup OBJECT-GROUP
+        OBJECTS { 
+                    zxAnMplsFwdIpPktEnable,
+                    zxAnMplsFwdProtoPktEnable
+         }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure 
+            the mpls forward attribute"
+        ::= { zxAnMplsGroups 1 }
+        
+    zxAnFlowstatGroup OBJECT-GROUP
+        OBJECTS { 
+                    zxAnMplsL2vpnFlowStatsEnable,
+                    zxAnMplsL2vpnPbitFlowStatsEnable
+         }
+        STATUS          current
+        DESCRIPTION
+            "A collection of object which are used to configure 
+            the flow statistic attribute"
+        ::= { zxAnMplsGroups 2 }    
+
+END

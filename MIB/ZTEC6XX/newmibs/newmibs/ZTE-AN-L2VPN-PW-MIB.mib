@@ -1,0 +1,2516 @@
+ZTE-AN-L2VPN-PW-MIB DEFINITIONS ::= BEGIN
+IMPORTS
+    MODULE-IDENTITY, OBJECT-TYPE, NOTIFICATION-TYPE,
+    Integer32, Unsigned32, Counter64, IpAddress      FROM SNMPv2-SMI
+    RowStatus, DisplayString, TEXTUAL-CONVENTION     FROM SNMPv2-TC  
+    InetAddress, InetAddressType                     FROM INET-ADDRESS-MIB
+    PwOperStatusTC                                   FROM PW-TC-STD-MIB
+    zxAnMpls                                         FROM ZTE-AN-SMI
+    HCPerfCurrentCount                               FROM HC-PerfHist-TC-MIB
+    MODULE-COMPLIANCE, OBJECT-GROUP                  FROM SNMPv2-CONF;
+
+zxAnL2vpnPwMib MODULE-IDENTITY
+    LAST-UPDATED "200911160000Z"
+    ORGANIZATION "ZTE Corporation"
+    CONTACT-INFO
+        "Xu Xiang      ZTE Corporation
+        Mail: xu.xiang@zte.com.cn
+        Tel : +86-21-68897220"
+    DESCRIPTION
+        "ZXROS v4.8.32 L2VPN query and configuration MIB"
+    REVISION "200911160000Z"
+    DESCRIPTION  
+     "Initial version of this MIB module."
+    ::= { zxAnMpls 20 }
+    
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. Textual conventions
+-- 2. zxAnL2vpnPwConfTable
+-- 3. zxAnL2vpnPwClassMgrTable
+-- 4. zxAnL2vpnPwRgrMgrTable
+-- 5. zxAnL2vpnPwSigTable
+-- 6. zxAnL2vpnPwExPathMgrTable(delete-2011.9.9)
+-- 7. zxAnL2vpnPwAlmProfileTable
+-- 8. zxAnL2vpnPwAlmProfileConfTable
+
+-- Following conformance information is defined.
+-- 9. zxAnL2vpnPwConformance
+-------------------------------------------------------------------------------- 
+  
+--------------------------------------------------------------------------------
+-- Groups in the ZTE-AN-L2VPN-PW-MIB MIB Module
+--------------------------------------------------------------------------------
+    zxAnL2vpnPwObjects          OBJECT IDENTIFIER ::= { zxAnL2vpnPwMib 1}
+    zxAnL2vpnPwConf             OBJECT IDENTIFIER ::= { zxAnL2vpnPwObjects 1}
+    zxAnL2vpnPwSig              OBJECT IDENTIFIER ::= { zxAnL2vpnPwObjects 2}
+    zxAnL2vpnPwClass            OBJECT IDENTIFIER ::= { zxAnL2vpnPwObjects 3}
+    zxAnL2vpnPwRgr              OBJECT IDENTIFIER ::= { zxAnL2vpnPwObjects 4}
+--  zxAnL2vpnPwExPathMgr        OBJECT IDENTIFIER ::= { zxAnL2vpnPwObjects 5}
+    zxAnL2vpnPwAlmProfile       OBJECT IDENTIFIER ::= { zxAnL2vpnPwObjects 6}
+    
+--------------------------------------------------------------------------------
+-- 1.Textual conventions
+--------------------------------------------------------------------------------
+    MplsL2vpnType ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "MPLS L2VPN type"
+        SYNTAX  INTEGER
+        {
+            l2vpnVpls(1),
+            l2vpnVll(2),
+            l2vpnMspw(3),
+            l2vpnVls(4),
+            l2vpnVlanvll(5),
+            l2vpnUnconfigured(6)
+        }
+
+    MplsL2vpnPwMode ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "MPLS L2VPN PW mode"
+        SYNTAX  INTEGER 
+        {
+            static(1),
+            dynamicPwe3(2),
+            dynamicMartini(3),
+            unconfigured(4)
+        }
+
+    MplsL2vpnPwForwardType ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "MPLS L2VPN PW forward type"
+        SYNTAX  INTEGER 
+        {
+            pwSPOKE(1),
+            pwHUB(2),
+            pwUnconfigured(3)
+        }
+
+    MplsL2vpnPwSignalingType ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "MPLS L2VPN PW Signaling type"
+        SYNTAX  INTEGER 
+        {
+            pwIdFecSignaling(1),
+            genFecSignaling(2)
+        }
+
+    MplsL2vpnPwType ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "MPLS L2VPN PW type"
+        SYNTAX  INTEGER
+        {
+            pwTypeFRDLCIMartini(1),
+            pwTypeATMAAL5SDU(2),
+            pwTypeATMTRANSCELL(3),
+            pwTypeETHVLAN(4),
+            pwTypeETH(5),
+            pwTypeHDLC(6),
+            pwTypePPP(7),
+            pwTypeCEPMPLS(8),
+            pwTypeATMNToOneVCC(9),
+            pwTypeATMNToOneVPC(10),
+            pwTypeIPLayer2Trans(11),
+            pwTypeATMOneToOneVCC(12),
+            pwTypeATMOneToOneVPC(13),
+            pwTypeATMAAL5PDU(14),
+            pwTypeFRPort(15),
+            pwTypeCEPPacket(16),
+            pwTypeE1(17),
+            pwTypeT1(18),
+            pwTypeE3(19),
+            pwTypeT3(20),
+            pwTypeCESoPSNBasic(21),
+            pwTypeTDMoIPAAL1(22),
+            pwTypeCESoPSNTDM(23),
+            pwTypeTDMoIPAAL2(24),
+            pwTypeFRDLCI(25),
+            pwTypeUnconfigured(26)
+        }
+
+    MplsL2vpnPwCCType ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "MPLS L2VPN PW CC type"
+        SYNTAX  BITS
+        {
+            ccTypeTypel(0),
+            ccTypeType2(1),
+            ccTypeType3(2)
+        }
+
+    MplsL2vpnPwCVType ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "MPLS L2VPN PW CV type"
+        SYNTAX  BITS
+        {
+            cvTypeLspPing(0),
+            cvTypeBfdIpUdpFO(1),
+            cvTypeBfdIpUdpFS(2),
+            cvTypeBfdPwAchFO(3),
+            cvTypeBfdPwAchFS(4)
+        }
+
+    MplsL2vpnPwCbit ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "MPLS L2VPN PW Cbit state"
+        SYNTAX  INTEGER
+        {
+            disable(1),
+            enable(2)
+        }
+    
+    MplsL2vpnPwNegotiateStatus ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "MPLS L2VPN PW negotiation status"
+        SYNTAX  INTEGER
+        {
+            notFinishedSignaling(1),
+            notEstablished(2),        
+            established(3)
+        }
+
+    MplsL2vpnPwCwStatus ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "Indicates the status of the control word (CW) negotiation
+             based on the local configuration and the indications received
+             from the peer node.
+             waitingForNextMsg(1) indicates that the node is waiting for
+             another label mapping from the peer.
+      
+             sentWrongBitErrorCode(2) indicates that the local node has
+             notified the peer about a mismatch in the C-bit.
+      
+             rxWithdrawWithWrongBitErrorCode(3) indicates that a withdraw
+             message has been received with the wrong C-bit error code.
+      
+             illegalReceivedBit(4) indicates a C-bit configuration with
+             the peer which is not compatible with the PW type.
+      
+             cwPresent(5) indicates that the CW is present for this Pw:
+             If signaling is used - the C-bit is set and agreed between the
+             nodes, and for manually-configured PW the local configuration
+             requires the use of the CW.
+      
+             cwNotPresent(6) indicates that the CW is not present for
+             this Pw: If signaling is used - the C-bit is reset and agreed
+             between the nodes, and for manually-configured PW the local
+             configuration requires that the CW not be used.
+      
+             notYetKnown(7) indicates that a label mapping has not yet
+             been received from the peer."
+        SYNTAX  INTEGER
+        {
+            waitingForNextMsg (1),
+            sentWrongBitErrorCode (2),
+            rxWithdrawWithWrongBitErrorCode (3),
+            illegalReceivedBit (4),
+            cwPresent (5),
+            cwNotPresent (6),
+            notYetKnown(7)
+        }
+
+    MplsL2vpnGenFlag ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "MPLS L2VPN general flag."
+        SYNTAX  INTEGER
+        {
+            disable(1),
+            enable(2),
+            unconfigured(3)
+        }
+     MplsL2vpnFlowModeFlag ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "MPLS L2VPN Flow Label mode flag."
+        SYNTAX  INTEGER
+        {
+            enable(1),
+            unconfigured(2)
+        }
+    
+    
+    MplsL2vpnSequenceFlag ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "MPLS L2VPN Sequence flag."
+        SYNTAX  INTEGER
+        {
+            disable(1),
+            enable(2)
+        }
+  
+    MplsL2vpnMacLearnEnableType ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "MPLS L2VPN Mac Learn Enable Node Type."
+        SYNTAX  INTEGER {
+            disable(1),
+            enable(2),
+            unconfigured(3)
+        }
+        
+     MplsL2vpnFlowStatsEnableType ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "L2VPN Flow Statictis Enable Type"
+        SYNTAX    INTEGER 
+        {
+            disable(1),
+            enable(2),
+            pbitEnable(3),
+            unconfigured(4)
+        }    
+           
+     MplsL2vpnStaticLoopbackType ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "L2VPN Static Loopback Enable Type"
+        SYNTAX    INTEGER 
+        {
+            disable(1),
+            enable(2)
+        }   
+          
+    MplsL2vpnGenYesNo ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "MPLS L2VPN yes or no."
+        SYNTAX  INTEGER
+        {
+            no(1),
+            yes(2)
+        }
+
+    MplsL2vpnPwBFD ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "MPLS L2VPN PW Whether Bind Bfd"
+        SYNTAX  INTEGER 
+        {
+            no(1),
+            yes(2)
+        }
+
+    MplsL2vpnPwStatusNotify ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "MPLS L2VPN PW Status Notification"
+        SYNTAX  INTEGER
+        {
+            disable(1),
+            enable(2)
+        }
+ 
+    L2vpnMacLearnRateLimitPolicy ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "L2VPN Mac Learn Rate Limit Policy"
+        SYNTAX  INTEGER
+        {
+            learnPolicyDefault(1),
+            learningDisable(2),
+            learnPolicyUnconfigured(3)
+        }
+
+    L2vpnMacMoveRateLimitPolicy ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "L2VPN Mac Move Rate Limit Policy"
+        SYNTAX  INTEGER
+        {
+            movePolicyDefault(1),
+            movingDisable(2),
+            movePolicyUnconfigured(3)
+        }
+
+    L2vpnPwMacLearnStatus::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "L2VPN PW Mac Learn Status"
+        SYNTAX  INTEGER
+        {
+            pwMacNotLearn(1),
+            pwMacLearn(2),
+            pwMacLearnUnconfigured(3)
+        }
+
+    L2vpnPwMacMoveStatus::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "L2VPN PW Mac Move Status"
+        SYNTAX  INTEGER 
+        {
+            pwMacNotMove(1),
+            pwMacMove(2),
+            pwMacMoveUnknown(3)
+        }
+
+    MplsL2vpnPwRgrNegType ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+             "MPLS L2VPN PW redundancy group negotiation type."
+        SYNTAX  INTEGER 
+        {
+            notNegotiation(1),
+            independentNegotiation(2),
+            masterNegotiation(3),
+            slaveNegotiation(4),
+            unconfigured(5)
+        }
+
+    MplsL2vpnPwRgrProtectType ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "MPLS L2VPN PW redundancy group protect type.
+            
+            There are six types:
+            -onePlusOne2send1recv : the type of two send one receive.
+            -onePlusOne2send2recv : the type of two send two receive.
+            -oneByOne1send1recv   : the type of one send one receive.
+            -oneByOne1send2recv   : the type of one send two receive.
+            -loadshare            : the type of ECMP.
+            -unconfigured         : not configured."
+        SYNTAX  INTEGER
+        {
+            onePlusOne2send1recv(1),
+            onePlusOne2send2recv(2),
+            oneByOne1send1recv(3),
+            oneByOne1send2recv(4),
+            loadshare(5),
+            unconfigured(6)
+        }
+
+    MplsL2vpnPwRgrProtectMode ::=  TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+             "MPLS L2VPN PW redundancy group forceback type."
+        SYNTAX  INTEGER
+        {
+           disable(1),
+           delayTime(2),
+           unconfigured(10)
+        }
+
+    MplsL2vpnPwRgrProtectStateType ::= TEXTUAL-CONVENTION
+         STATUS       current
+         DESCRIPTION
+              "MPLS L2VPN PW redundancy group switch status.
+              There are thirteen types:
+             -norequestwork : the type of no request work
+             -lockout :the type of lock out
+             -forcedswitch :the type of forced switch
+             -signalfailwork :the type of signal fail work
+             -manualswitch :the type of manual switch
+             -waittorestore :the type of wait to restore
+             -exerciseworkactive :the type of exercise work active
+             -exerciseprotectactive :the type of exercise protect active
+             -donotrevert :the type of do not revert
+             -signalfailprotect :the type of signal fail protect
+             -signaldegradelprotect :the type of signal degrade protect
+             -signaldegradelwork :the type of signal degrade work
+             -unconfigured :for some unconfigured situation"
+         SYNTAX  INTEGER
+         {
+            norequestwork(1),
+            lockout(2),
+            forcedswitch(3),
+            signalfailwork(4),
+            manualswitch(5),
+            waittorestore(6),
+            exerciseworkactive(7),
+            exerciseprotectactive(8),
+            donotrevert(9),
+            signalfailprotect(10),
+            signaldegradelprotect(11),
+            signaldegradelwork(12),
+            unconfigured(13)
+         }
+
+    MplsL2vpnPwRgrProtectSwitchType ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+             "MPLS L2VPN PW redundancy group switch.
+             -clear  : Clear protect switch type and switch back to master
+             -lp     : Lockout of Protection. Fix the selector position 
+                       to the working connection
+             -fs     : Forced Switch for working connection if protection 
+                       connection is ready.
+             -ms     : Manual Switch for working connection if working and 
+                       protection connection are ready.
+             -unconfigured : Not configured"
+        SYNTAX  INTEGER 
+        {
+            clear(1),
+            lp(2),
+            fs(3),
+            ms(4),
+            unconfigured(5)
+        }
+
+    MplsL2vpnPwLocalStatusCap ::=  TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+             "Indicates the local node capability to advertise the
+              PW status notification.
+              localCapable and localNotCapable SHOULD be reported
+              based on local node config."
+         SYNTAX  INTEGER
+         {
+            localCapable    (1),
+            localNotCapable (2)
+         }
+              
+    MplsL2vpnPwRemoteStatusCap ::=  TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "Indicates the remote node capability to advertise the
+            PW status notification.
+            notYetKnown SHOULD be reported if the signaling protocol
+            has not yet finished the process of capability
+            determination.
+            remoteCapable and remoteNotcapable SHOULD be reported
+            based on the initial signaling exchange that has
+            determined the remote node capability."
+        SYNTAX  INTEGER 
+        {
+            notYetKnown      (1),
+            remoteCapable    (2),
+            remoteNotCapable (3)
+        }
+
+    MplsL2vpnPwNegStatusCap ::=  TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "result of PW status after negotiate"
+         SYNTAX  INTEGER
+         {
+            disable (1),
+            enable  (2)
+         }
+         
+    MplsL2vpnAlgorithmFlag ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "MPLS L2VPN flowlabel algorithm type.
+            -source: calculate local flow label by source mac,ip address
+              or port number
+            -destination: calculate local flow label by destination mac,ip
+              or port number
+            -sourceAndDest: calculate local flow label by source and 
+              destination mac,ip address or port number
+            -unconfigured: default value
+            "
+        SYNTAX  INTEGER
+        {
+            source         (1),
+            destination    (2),
+            sourceAndDest  (3),
+            unconfigured        (4)
+        }
+        
+    MplsL2vpnPwAdminStatus ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "The desired operational status of this PW"
+        SYNTAX  INTEGER
+        {
+            adminUp(1),
+            adminDown(2)
+        }
+        
+    MplsL2vpnPWEPType ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "The type of the ER-Hop contents. There are four types:
+            -ipv4 :the type of ER-HOP is IPV4
+            -ipv6 :the type of ER-HOP is IPV6
+            -asid :the type of ER-HOP is global-id
+            -unconfigured: Autonomous system number."
+        SYNTAX  INTEGER
+        {
+            ipv4      (1),
+            ipv6      (2),
+            asId      (3),
+            unconfigured   (4)
+        }  
+        
+    MplsL2vpnPWEPAttr ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "The value of the ER-Hop attribute.There are three vlaues:
+            -loose :loose ER-Hop
+            -strict:strict ER-Hop
+            -unconfigured: Autonomous system number."
+        SYNTAX  INTEGER
+        {
+            loose      (1),
+            strict     (2),
+            unconfigured    (3)
+        }
+ 
+     MplsL2vpnPwPeerAddressType ::= TEXTUAL-CONVENTION
+        STATUS       current
+        DESCRIPTION
+            "MPLS L2VPN PW Peer Next Address Type"
+        SYNTAX  INTEGER
+        {
+            ipv4      (1),
+            ipv6      (2),
+            unconfigured   (3)
+        }  
+
+--------------------------------------------------------------------------------
+-- 2.zxAnL2vpnPwConfTable
+--------------------------------------------------------------------------------
+    zxAnL2vpnPwConfTable  OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnL2vpnPwConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "MPLS L2VPN PW manage table"
+        ::= { zxAnL2vpnPwConf 2 }
+
+    zxAnL2vpnPwConfEntry  OBJECT-TYPE
+        SYNTAX  ZxAnL2vpnPwConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "Manage information of PW configured on a PE.It is indexed by
+            zxAnL2vpnPwConfPwName, which uniquely identifies a single PW.
+            It can be created a PW object just when the zxAnL2vpnPwRowStatus 
+            status is createAndGo(4). 
+            All the nodes which have read-only character can only 
+            be checked the field value.
+            All the nodes which have not-accessible character can't 
+            carry out any operation.
+            zxAnL2vpnPwRowStatus represents the updating of list item value 
+            for a PW object except for the createAndGo(4) and destroy(6).
+            
+            There are two cases of configuration of zxAnL2vpnPwConfPeerAddr.
+            case 1 : when the zxAnL2vpnPwConfPwMode is static(1);
+            - mandatoty:
+            zxAnL2vpnPwConfPeerAddrType,
+            zxAnL2vpnPwConfPeerAddr,
+            zxAnL2vpnPwRouterId,
+            zxAnL2vpnPwConfVcId,
+            zxAnL2vpnPwConfLocalLabel,
+            zxAnL2vpnPwConfRmLabel
+            
+            case 2 : when the zxAnL2vpnPwConfPwMode is dynamicPwe3(2) or 
+            dynamicMartini(3); 
+            - mandatoty:
+            zxAnL2vpnPwConfPeerAddrType,
+            zxAnL2vpnPwConfPeerAddr,
+            zxAnL2vpnPwRouterId,
+            zxAnL2vpnPwConfVcId
+            
+            reset:
+            All the variables are set as default at the same time.
+            zxAnL2vpnPwConfPeerAddrType is unconfigured(3);
+            zxAnL2vpnPwConfPeerAddr is zeroth length;
+            zxAnL2vpnPwRouterId is 0.0.0.0;
+            zxAnL2vpnPwConfVcId is zero;
+            zxAnL2vpnPwConfLocalLabel is zero;
+            zxAnL2vpnPwConfRmLabel is zero.
+            
+            The Generalized ID (GID) FEC (type 129) element includes 
+            attachment individual identifiers (AIIs) and attachment group 
+            identifier (AGI).
+            
+            There are two cases of configuration of fec129. They can not be 
+            configured at the same time.
+            case 1: AIIs are configured;
+            AII type 2 uses a combination of a provider's globally unique
+            identifier (Global ID), a 32-bit prefix field, and one
+            attachment circuit identifier (AC ID) field 
+            to create globally unique
+            AII values. It includes zxAnL2vpnPwFec129SaiiGid,
+            zxAnL2vpnPwFec129SaiiPrefix, zxAnL2vpnPwFec129SaiiACId, 
+            zxAnL2vpnPwFec129TaiiGid, zxAnL2vpnPwFec129TaiiPrefix and
+            zxAnL2vpnPwFec129TaiiACId.
+            - mandatoty:
+            zxAnL2vpnPwFec129SaiiGid,
+            zxAnL2vpnPwFec129SaiiPrefix,
+            zxAnL2vpnPwFec129SaiiACId,
+            zxAnL2vpnPwFec129TaiiGid,
+            zxAnL2vpnPwFec129TaiiPrefix,
+            zxAnL2vpnPwFec129TaiiACId.
+            
+            case 2:AIIs are NULL;
+            - mandatoty:
+            zxAnL2vpnPwFec129AgiHigh,
+            zxAnL2vpnPwFec129AgiLow.
+            
+            reset:
+            All the variables are set as default at the same time.
+            zxAnL2vpnPwFec129AgiHigh is zero;
+            zxAnL2vpnPwFec129AgiLow is zero;
+            zxAnL2vpnPwFec129SaiiGid is zero;
+            zxAnL2vpnPwFec129SaiiPrefix is 0.0.0.0;
+            zxAnL2vpnPwFec129SaiiACId is zero;
+            zxAnL2vpnPwFec129TaiiGid is zero;
+            zxAnL2vpnPwFec129TaiiPrefix is 0.0.0.0;
+            zxAnL2vpnPwFec129TaiiACId is zero.
+            
+            There are two cases of configuration of PW flow label.
+            case 1: when zxAnL2vpnPwConfPwMode 
+            is dynamicPwe3(2) or dynamicMartini(3)
+            - mandatoty:
+            zxAnL2vpnPwFlowLabelSndEnable,
+            zxAnL2vpnPwFlowLabelRcvEnable
+            
+            case 2: when zxAnL2vpnPwConfPwMode is static(1);
+            - mandatoty:
+            zxAnL2vpnPwFlowLabelSndEnable,
+            zxAnL2vpnPwFlowLabelRcvEnable,
+            zxAnL2vpnPwFlowLabelModeStatis.
+            
+            reset:
+            All the variables are set as default at the same time.
+            zxAnL2vpnPwFlowLabelSndEnable is unconfigured(3);
+            zxAnL2vpnPwFlowLabelRcvEnable is unconfigured(3);
+            zxAnL2vpnPwFlowLabelModeStatis is unconfigured(2);         
+                  
+            The bfd configuration of PW comply 
+            with the multi-variables usage rule.
+            -mandatoty:
+            zxAnL2vpnPwConfMinRxInterval,
+            zxAnL2vpnPwConfMult,
+            zxAnL2vpnPwConfMinTxInterval
+            -optional:
+            zxAnL2vpnPwConfBfdTtl
+            
+            reset:
+            All the variables are set as default at the same time.
+            zxAnL2vpnPwConfMinRxInterval is 0;
+            zxAnL2vpnPwConfMult is 0;
+            zxAnL2vpnPwConfBfdTtl is 0;
+            zxAnL2vpnPwConfMinTxInterval is 0.
+            "
+        INDEX  {zxAnL2vpnPwConfPwName}
+        ::= { zxAnL2vpnPwConfTable 1 }
+
+    ZxAnL2vpnPwConfEntry ::= SEQUENCE {
+        zxAnL2vpnPwConfPwName               DisplayString,
+        zxAnL2vpnPwConfServName             DisplayString,
+        zxAnL2vpnPwConfServType             MplsL2vpnType,  
+        zxAnL2vpnPwConfPwType               MplsL2vpnPwType,
+        zxAnL2vpnPwConfPwMode               MplsL2vpnPwMode,
+        zxAnL2vpnPwFecType                  INTEGER,
+        zxAnL2vpnPwConfPeerAddrType         MplsL2vpnPwPeerAddressType,
+        zxAnL2vpnPwConfPeerAddr             InetAddress,
+        zxAnL2vpnPwRouterId                 IpAddress,
+        zxAnL2vpnPwConfVcId                 Unsigned32,
+        zxAnL2vpnPwConfLocalLabel           Unsigned32,
+        zxAnL2vpnPwConfRmLabel              Unsigned32,   
+        zxAnL2vpnPwConfPwClassName          DisplayString,
+        zxAnL2vpnPwFec129AgiHigh            Unsigned32,
+        zxAnL2vpnPwFec129AgiLow             Unsigned32,
+        zxAnL2vpnPwFec129SaiiGid            Unsigned32,
+        zxAnL2vpnPwFec129SaiiPrefix         IpAddress,
+        zxAnL2vpnPwFec129SaiiACId           Unsigned32,
+        zxAnL2vpnPwFec129TaiiGid            Unsigned32,
+        zxAnL2vpnPwFec129TaiiPrefix         IpAddress,
+        zxAnL2vpnPwFec129TaiiACId           Unsigned32,  
+        zxAnL2vpnPwSd                       MplsL2vpnGenFlag,
+        zxAnL2vpnPwFlowLabelSndEnable       MplsL2vpnGenFlag,
+        zxAnL2vpnPwFlowLabelRcvEnable       MplsL2vpnGenFlag,
+        zxAnL2vpnPwFlowLabelModeStatis      MplsL2vpnFlowModeFlag,
+        zxAnL2vpnPwStatusNotify             MplsL2vpnPwStatusNotify,
+        zxAnL2vpnPwMspwBackOffInitTime      Unsigned32,
+        zxAnL2vpnPwMspwBackOffMaxTime       Unsigned32,
+        zxAnL2vpnPwConfTunnelId             Unsigned32,        
+        zxAnL2vpnPwMacLimit                 Unsigned32,
+        zxAnL2vpnPwMacLearnEnable              MplsL2vpnMacLearnEnableType,
+        zxAnL2vpnPwMacLearnStatus              L2vpnPwMacLearnStatus,
+        zxAnL2vpnPwLearnMacCount               Unsigned32,
+        zxAnL2vpnPwStaticMacCount              Unsigned32,
+        zxAnL2vpnPwConfSequence                MplsL2vpnSequenceFlag, 
+        zxAnL2vpnPwConfForwardType             MplsL2vpnPwForwardType,
+        zxAnL2vpnPwBindToRgr                   MplsL2vpnGenYesNo,
+        zxAnL2vpnPwTtl                         Unsigned32,
+        zxAnL2vpnPwETreeRole                   INTEGER,
+        zxAnL2vpnPwAclIn                       Unsigned32,
+        zxAnL2vpnPwAclOut                      Unsigned32,
+        zxAnL2vpnPwQosTcToCos                  DisplayString,
+        zxAnL2vpnPwQosCosToTc                  DisplayString,
+        zxAnL2vpnPwFlowLabelMacAlgorithm       MplsL2vpnAlgorithmFlag,
+        zxAnL2vpnPwFlowLabelIpAlgorithm        MplsL2vpnAlgorithmFlag,
+        zxAnL2vpnPwFlowLabelPortAlg      MplsL2vpnAlgorithmFlag,
+        zxAnL2vpnPwOperStatus                  PwOperStatusTC,
+        zxAnL2vpnPwAdminStatus                 MplsL2vpnPwAdminStatus,    
+        zxAnL2vpnPwConfBfdBind                 MplsL2vpnPwBFD ,
+        zxAnL2vpnPwFlowStatsEnable             MplsL2vpnFlowStatsEnableType,
+        zxAnL2vpnPwStaticLoopback              MplsL2vpnStaticLoopbackType, 
+        zxAnL2vpnPwConfMinRxInterval           Unsigned32 ,
+        zxAnL2vpnPwConfMult                    Unsigned32, 
+        zxAnL2vpnPwConfBfdTtl                  Unsigned32, 
+        zxAnL2vpnPwConfMinTxInterval           Unsigned32,
+        zxAnL2vpnPwConfAlmProfileName          DisplayString,
+        zxAnL2vpnPwConfPayloadSize             Integer32,
+        zxAnL2vpnPwConfEncapDelay      Integer32,
+        zxAnL2vpnPwRowStatus                   RowStatus
+        }
+
+    zxAnL2vpnPwConfPwName  OBJECT-TYPE
+        SYNTAX   DisplayString(SIZE(1..64))
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "The canonical name assigned to the PW."
+        DEFVAL { "" }
+         ::= { zxAnL2vpnPwConfEntry 1 }
+
+    zxAnL2vpnPwConfServName  OBJECT-TYPE
+        SYNTAX   DisplayString(SIZE(0..64))
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The value of this object specifies the name of L2VPN service
+            which this PW bind to."
+        DEFVAL { "" }
+         ::= { zxAnL2vpnPwConfEntry 2 }
+
+    zxAnL2vpnPwConfServType  OBJECT-TYPE
+        SYNTAX  MplsL2vpnType
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The value of this object specifies the type of L2VPN service
+            which this PW bind to.
+            There are six types:
+            -l2vpnVpls :the type of VPLS
+            -l2vpnVll :the type of VLL
+            -l2vpnMspw :the type of MSPW
+            -l2vpnVls: the type of VLS
+            -l2vpnVlanvll: the type of VLAN VLL
+            -l2vpnUnconfigured: PW is not bound to a L2VPN service."
+        DEFVAL { l2vpnUnconfigured }
+        ::= { zxAnL2vpnPwConfEntry 3 }
+
+    zxAnL2vpnPwConfPwType OBJECT-TYPE
+        SYNTAX   MplsL2vpnPwType
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "This value indicates the emulated service to be carried over 
+             this PW."
+        DEFVAL { pwTypeUnconfigured }
+        ::= { zxAnL2vpnPwConfEntry 4 }
+        
+    zxAnL2vpnPwConfPwMode OBJECT-TYPE
+        SYNTAX   MplsL2vpnPwMode
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The mode in this PW,including dynamic and static.
+            Dynamic PWE3 signaling includes PWE3 and Martini
+            The main difference between 2 signalings is the process method of 
+            AC change into DOWN or PW change into down.
+            Martini advertise the label withdraw message towards remote peer,
+            but PWE3 advertise notification message towards peer.
+            
+            zxAnL2vpnPwConfPwMode and zxAnL2vpnPwFecType must be set at the same time.
+            "
+       DEFVAL { unconfigured }
+       ::= { zxAnL2vpnPwConfEntry 5 }
+       
+    zxAnL2vpnPwFecType   OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            fec128(1),
+            fec129(2),
+            unconfigured(3)
+        }
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The FEC TLV would be used to identify the particular pseudowire 
+            that a particular label is bound to.
+            we define two new FEC TLVs to be used for identifying 
+            the pseudowires. When setting up a particular pseudowire, 
+            only one of these FEC TLVs is used.
+            
+            zxAnL2vpnPwFecType and zxAnL2vpnPwConfPwMode must be set at the same time.
+            "
+        DEFVAL { unconfigured }
+        ::={zxAnL2vpnPwConfEntry 6}  
+        
+    zxAnL2vpnPwConfPeerAddrType OBJECT-TYPE
+        SYNTAX   MplsL2vpnPwPeerAddressType                               
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "Denotes the address type of the peer node.  It should be
+           set to 'unconfigured' if PE/PW maintenance protocol is not used
+           and the address is unconfigured."
+           DEFVAL { unconfigured }
+        ::= { zxAnL2vpnPwConfEntry 7 }  
+                
+    zxAnL2vpnPwConfPeerAddr OBJECT-TYPE
+        SYNTAX   InetAddress
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "This object contains the value of the peer node address
+           of the PW/PE maintenance protocol entity.  This object
+           SHOULD contain an empty octet string if not applicable
+           (pwPeerAddrType is 'unconfigured')." 
+        DEFVAL { "" }
+        ::= { zxAnL2vpnPwConfEntry 8 }  
+        
+    zxAnL2vpnPwRouterId OBJECT-TYPE
+        SYNTAX   IpAddress
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "This object contains the value of the peer Router identification of
+             the PW."
+        DEFVAL { "0.0.0.0" }
+         ::= { zxAnL2vpnPwConfEntry 9 }
+
+    zxAnL2vpnPwConfVcId  OBJECT-TYPE
+        SYNTAX   Unsigned32 (0..4294967294)
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "Pseudowire identifier. A non-zero 32-bit connection ID that, 
+            together with the PW type, identifies a particular PW. 
+            If the VCID of this PW is not set, 
+            this object is always zero.
+            "
+        DEFVAL { 0 }
+        ::= { zxAnL2vpnPwConfEntry 10 }
+
+    zxAnL2vpnPwConfLocalLabel OBJECT-TYPE
+        SYNTAX  Unsigned32 (0|1038431..1044575)
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The PW label used in the outbound direction, It might be set 
+            manually if zxAnL2vpnPwConfPwMode is 'static(1)'. 
+            otherwise, it is set automatically.
+            If the local label of this PW is not set, 
+            this object is always zero. 
+            "
+        DEFVAL { 0 }
+        ::= { zxAnL2vpnPwConfEntry 11 }
+
+    zxAnL2vpnPwConfRmLabel OBJECT-TYPE
+        SYNTAX  Unsigned32 (0|16..1048575)
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The PW label used in the inbound direction, It might be set 
+            manually if zxAnL2vpnPwConfPwMode is 'static(1)'. 
+            otherwise, it is set automatically.
+            If the remote label of this PW is not set, 
+            this object is always zero.
+            "
+        DEFVAL { 0 }
+        ::= { zxAnL2vpnPwConfEntry 12 }
+
+    zxAnL2vpnPwConfPwClassName  OBJECT-TYPE
+        SYNTAX   DisplayString(SIZE(0..64))
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "Configure PW instance and apply PWCLASS template,PW should have the 
+            character value in the PWCLASS template,
+             such as CCTYPE, VCTYPE, ControlWord."
+        DEFVAL { "" }   
+         ::= { zxAnL2vpnPwConfEntry 13 }
+         
+    zxAnL2vpnPwFec129AgiHigh   OBJECT-TYPE
+        SYNTAX Unsigned32 (0..4294967295)
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The attachment group identifier (AGI) uses a combination of 
+            high bytes and low bytes.
+            This value indicates the high bytes of AGI. 
+            If not set, this object is always zero.
+            "
+        DEFVAL { 0 }
+        ::={zxAnL2vpnPwConfEntry 14}
+         
+    zxAnL2vpnPwFec129AgiLow   OBJECT-TYPE
+        SYNTAX Unsigned32 (0..4294967295)
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "This value indicates the low bytes of AGI. If not set, 
+            this object is always zero."
+        DEFVAL { 0 }
+        ::={zxAnL2vpnPwConfEntry 15}
+        
+    zxAnL2vpnPwFec129SaiiGid   OBJECT-TYPE
+        SYNTAX Unsigned32 (0..65535)
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "This is the Global ID that is one part of the source attachment
+            individual identifier type 2.
+            If the Global ID of the SAII is not set,
+            this object is always zero.
+            "
+        DEFVAL { 0 }
+        ::={zxAnL2vpnPwConfEntry 16}
+        
+    zxAnL2vpnPwFec129SaiiPrefix   OBJECT-TYPE
+        SYNTAX IpAddress
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "This is the prefix that is one part of the Source attachment 
+            individual identifier type 2.
+            "
+        DEFVAL { "0.0.0.0" }
+        ::={zxAnL2vpnPwConfEntry 17}
+        
+    zxAnL2vpnPwFec129SaiiACId   OBJECT-TYPE
+        SYNTAX Unsigned32 (0..4294967295)
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "This is the AC ID that is one part of the source attachment 
+            individual identifier type 2. If the AC ID of the SAII is not set,
+            this object is always zero.
+            "
+        DEFVAL { 0 }
+        ::={zxAnL2vpnPwConfEntry 18}
+        
+    zxAnL2vpnPwFec129TaiiGid   OBJECT-TYPE
+        SYNTAX Unsigned32 (0..65535)
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "This is the Global ID that is one part of the target attachment
+            individual identifier (TAII) type 2. If the Global ID of the TAII 
+            is not set, this object is always zero.
+            "
+        DEFVAL { 0 }
+        ::={zxAnL2vpnPwConfEntry 19}
+        
+    zxAnL2vpnPwFec129TaiiPrefix   OBJECT-TYPE
+        SYNTAX IpAddress
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "This is the prefix that is one part of the target attachment 
+            individual identifier (TAII) type 2.
+            "
+        DEFVAL { "0.0.0.0" }
+        ::={zxAnL2vpnPwConfEntry 20}
+        
+    zxAnL2vpnPwFec129TaiiACId   OBJECT-TYPE
+        SYNTAX Unsigned32 (0..4294967295)
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "This is the AC ID that is one part of the target attachment 
+            individual identifier(TAII) type 2. 
+            If the AC ID the TAII is not set, 
+            this object is always zero.
+            "
+        DEFVAL { 0 }
+        ::={zxAnL2vpnPwConfEntry 21} 
+        
+    zxAnL2vpnPwSd   OBJECT-TYPE
+        SYNTAX MplsL2vpnGenFlag
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "PW SD signaling enble attenuation, dynamic updating is supported 
+             after the service binds to PW"
+        ::={zxAnL2vpnPwConfEntry 22}
+        
+    zxAnL2vpnPwFlowLabelSndEnable   OBJECT-TYPE
+        SYNTAX MplsL2vpnGenFlag
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "Where the payload carried over a pseudowire carries a number of 
+            identifiable flows it can in some circumstances be desirable 
+             to carry those flows over the equal cost multiple 
+            paths (ECMPs) that exist in the packet switched network.  
+            Most forwarding engines are able to hash based on label stacks and 
+            use this to balance flows over ECMPs. 
+            The flow label is used to identifying the flows and stimulates 
+            the correct ECMP load balancing behaviour in the PSN. 
+            If a PE that wishes to use a flow label sends an FL TLV, 
+            this value must be enable."
+        DEFVAL {unconfigured}
+        ::={zxAnL2vpnPwConfEntry 23}
+        
+    zxAnL2vpnPwFlowLabelRcvEnable   OBJECT-TYPE
+        SYNTAX MplsL2vpnGenFlag
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+        "If a PE wishes to identify an FL TLV ,this value must be enable."
+        DEFVAL {unconfigured}
+        ::={zxAnL2vpnPwConfEntry 24} 
+ 
+    zxAnL2vpnPwFlowLabelModeStatis   OBJECT-TYPE
+        SYNTAX MplsL2vpnFlowModeFlag
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "If PWE3 signalling is not in use for a pseudowire, 
+            then when the flow label is used,
+            this value is enable."
+        DEFVAL {unconfigured}
+        ::={zxAnL2vpnPwConfEntry 25}  
+        
+    zxAnL2vpnPwStatusNotify  OBJECT-TYPE
+        SYNTAX   MplsL2vpnPwStatusNotify
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "PW enable configure status notification in the PW3 signaling 
+            scenario.
+            
+            when zxAnL2vpnPwConfPwMode is not dynamicPwe3(2), 
+            zxAnL2vpnPwStatusNotify is disabled by default.
+            
+            when zxAnL2vpnPwConfPwMode is dynamicPwe3(2), 
+            zxAnL2vpnPwStatusNotify is enabled by default.
+            
+            The value should be set to disable 
+            when modifying the value of zxAnL2vpnPwConfPwMode.
+            "
+        DEFVAL {disable}
+        ::={zxAnL2vpnPwConfEntry 26}   
+        
+     zxAnL2vpnPwMspwBackOffInitTime  OBJECT-TYPE
+        SYNTAX  Unsigned32 (0|15..120)
+        UNITS   "seconds"
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "Configure MSPW backoff initial time, 
+            it's only used by dynamic MSPW TPE nodes, 
+            so the value is available when PW mode is dynamic fec129 
+            and PW has bound to VLL,VPLS,VLAN-VLL.
+            If the MSPW backoff initial time is not set,
+            this object is always zero.
+            
+            The variables are set at the same time:
+            zxAnL2vpnPwMspwBackOffInitTime,
+            zxAnL2vpnPwMspwBackOffMaxTime.
+            
+            reset:
+            zxAnL2vpnPwMspwBackOffInitTime is zero;
+            zxAnL2vpnPwMspwBackOffMaxTime is zero.
+            "
+        DEFVAL { 0 }  
+        ::= { zxAnL2vpnPwConfEntry 27 }
+
+    zxAnL2vpnPwMspwBackOffMaxTime  OBJECT-TYPE
+        SYNTAX  Unsigned32 (0|15..120)
+        UNITS   "seconds"
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "Configure the maximum backoff time,
+             it's only used by dynamic MSPW TPE nodes, 
+            the value is available when PW mode is dynamic fec129 
+            and PW has bound to VLL,VPLS,VLAN-VLL.
+            If the maximum backoff time is not set,
+            this object is always zero.
+            "
+        DEFVAL { 0 }
+        ::= { zxAnL2vpnPwConfEntry 28 } 
+        
+    zxAnL2vpnPwConfTunnelId OBJECT-TYPE
+        SYNTAX   Unsigned32
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "Configure PW instance tunnel,the bounding shoud be released  
+            if PW has bound to a service."
+            ::= { zxAnL2vpnPwConfEntry 29 }
+        
+    zxAnL2vpnPwMacLimit  OBJECT-TYPE
+       SYNTAX   Unsigned32
+       MAX-ACCESS  read-only
+       STATUS  current
+       DESCRIPTION
+           "The value of this object specifies the maximum number
+           of learned and static MAC allowed for this PW when 
+           the PW is bound to a VPLS service. The value 0
+           means there is no limit for this PW or the PW is not 
+           bound to a VPLS service. This object can not be write
+           when this PW is not bound to a VPLS service.
+           "
+       DEFVAL { 0 }
+        ::= { zxAnL2vpnPwConfEntry 30 }
+
+    zxAnL2vpnPwMacLearnEnable  OBJECT-TYPE
+       SYNTAX   MplsL2vpnMacLearnEnableType
+       MAX-ACCESS  read-create
+       STATUS  current
+       DESCRIPTION
+           "The value of this object specifies if MAC Learning is 
+            enabled in this PW when this PW is bound to a 
+            VPLS service. 
+            There are three types:
+            -disable :MAC Learning is disabled
+            -enable :MAC Learning is enabled
+            -unconfigured :PW is not bound to a VPLS service
+
+            The value 'unconfigured' means this PW is not 
+            bound to a VPLS service. 
+            This object can not be write when this PW is not bound
+            to a VPLS service."
+        DEFVAL { unconfigured }
+        ::= { zxAnL2vpnPwConfEntry 31 }
+        
+    zxAnL2vpnPwMacLearnStatus  OBJECT-TYPE
+        SYNTAX   L2vpnPwMacLearnStatus
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The value of this object specifies if this PW can learn MAC
+             or not when this PW is bound to a VPLS service. 
+             There are three types:
+            -pwMacNotLearn :PW not learn MAC
+            -pwMacLearn :PW learn MAC
+            -pwMacLearnUnconfigured :PW is not bound to a VPLS service."
+        DEFVAL { pwMacLearnUnconfigured }
+         ::= { zxAnL2vpnPwConfEntry 35 }
+         
+    zxAnL2vpnPwLearnMacCount  OBJECT-TYPE
+        SYNTAX   Unsigned32
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The value of this object specifies the learning MAC count
+              when this PW is bound to a VPLS service. If this PW is not 
+              bound to a VPLS service, always return 0."
+         DEFVAL { 0 }
+         ::= { zxAnL2vpnPwConfEntry 40 }
+
+    zxAnL2vpnPwStaticMacCount  OBJECT-TYPE
+        SYNTAX   Unsigned32
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The value of this object specifies the static MAC count
+            when this PW is bound to a VPLS service. If this PW is not 
+            bound to a VPLS service, always return 0."
+        DEFVAL { 0 }
+         ::= { zxAnL2vpnPwConfEntry 41 }
+         
+    zxAnL2vpnPwConfSequence OBJECT-TYPE
+        SYNTAX   MplsL2vpnSequenceFlag
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The value of this object specifies if sequence is 
+            enabled in this PW. 
+            There are two types:
+            -disable :sequence is disabled
+            -enable :sequence is enabled
+
+            The Sequence is used to provide 
+            the common PW sequencing function."
+        DEFVAL { disable }
+        ::= { zxAnL2vpnPwConfEntry 47 }
+
+    zxAnL2vpnPwConfForwardType  OBJECT-TYPE
+        SYNTAX  MplsL2vpnPwForwardType
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The value of this object indicates whether the PW
+             is of type mesh or spoke when this PW is bound to a 
+             VPLS service. 
+             There are three types:
+             -pwSPOKE :spoke PW
+             -pwHUB :mesh PW
+             -pwUnconfigured :PW is not bound to a VPLS service.
+
+             If this PW is not bound to a VPLS service, 
+             always return 'pwUnconfigured'."
+        DEFVAL { pwUnconfigured }
+        ::= { zxAnL2vpnPwConfEntry 49 }
+        
+    zxAnL2vpnPwBindToRgr   OBJECT-TYPE
+        SYNTAX MplsL2vpnGenYesNo
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "Whether this PW has been bound to PW group."
+        DEFVAL { no }
+        ::={zxAnL2vpnPwConfEntry 50}
+        
+    zxAnL2vpnPwTtl   OBJECT-TYPE
+        SYNTAX Unsigned32 (1..255)
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The value of this object indicates this PW TTL."
+        DEFVAL { 64 }
+        ::={zxAnL2vpnPwConfEntry 51}
+    
+    zxAnL2vpnPwETreeRole   OBJECT-TYPE
+        SYNTAX      INTEGER
+        {
+            root(1),
+            leaf(2),
+            unconfigured(3)
+        }
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The value of this object specifies if this PW is root or
+             leaf when this PW is bound to a VPLS service. 
+             There are three types:
+             -root :root PW
+             -leaf :leaf PW
+             -unconfigured :PW is not bound to a VPLS service.
+
+             The value 'unconfigured' means this PW is not bound to a 
+             VPLS service. 
+             This object can not be write when this PW is not
+             bound to a VPLS service."
+        DEFVAL {root}
+        ::={zxAnL2vpnPwConfEntry 52}
+        
+    zxAnL2vpnPwAclIn   OBJECT-TYPE
+        SYNTAX Unsigned32 (0..699)
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "Bind ACL number for PW in-direction.
+             If ACL is not bound, this object returns zero."
+        DEFVAL {0}        
+        ::={zxAnL2vpnPwConfEntry 53}
+        
+    zxAnL2vpnPwAclOut   OBJECT-TYPE
+        SYNTAX Unsigned32 (0..699)
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "Bind ACL number for PW out-direction.
+             If ACL is not bound, this object returns zero."
+        DEFVAL {0}        
+        ::={zxAnL2vpnPwConfEntry 54}
+        
+    zxAnL2vpnPwQosTcToCos   OBJECT-TYPE
+        SYNTAX DisplayString
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "Bind tc to cos template"
+        DEFVAL {""}        
+        ::={zxAnL2vpnPwConfEntry 55}
+        
+    zxAnL2vpnPwQosCosToTc   OBJECT-TYPE
+        SYNTAX DisplayString
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "Bind cos to tc template"
+        DEFVAL {""}         
+        ::={zxAnL2vpnPwConfEntry 56}
+    
+    zxAnL2vpnPwFlowLabelMacAlgorithm   OBJECT-TYPE
+        SYNTAX MplsL2vpnAlgorithmFlag
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "When a manager wants to configure a local flow label algorithm,
+            it must comply with the multi-variables usage rule 
+            that all the mib variables related to same fuction must 
+            be in one snmp set operation, 
+            the variables have two type: mandatory and optional.
+       
+            Mandatory variables must be in the one snmp set operation.
+            Optional variables may be in the one snmp set operation with the 
+            mandatory variables, but must not be used alone.
+                    
+            if the PW flow label algorithm is not configured, the default 
+            value of zxAnL2vpnPwFlowLabelMacAlgorithm, zxAnL2vpnPwFlowLabelIpAlgorithm 
+            and zxAnL2vpnPwFlowLabelPortAlg is unconfigured(4).
+            
+            there are several cases about the configuration of the PW flow 
+            label algorithm.
+       
+            Case 1: PW entry is created,configure the flow label algorithm 
+            as src-mac and dst-ip.
+            -mandatoty: 
+            zxAnL2vpnPwFlowLabelMacAlgorithm,    -source(1)
+            zxAnL2vpnPwFlowLabelIpAlgorithm,     -destination(2)
+            zxAnL2vpnPwFlowLabelPortAlg    -unconfigured(4)
+            
+            Case 2: PW entry is created,delete the flow label algorithm
+            - mandatoty: 
+            zxAnL2vpnPwFlowLabelMacAlgorithm,   -unconfigured(4)
+            zxAnL2vpnPwFlowLabelIpAlgorithm,    -unconfigured(4)
+            zxAnL2vpnPwFlowLabelPortAlg   -unconfigured(4)
+            "
+        DEFVAL { sourceAndDest }
+        ::={zxAnL2vpnPwConfEntry 57}
+        
+    zxAnL2vpnPwFlowLabelIpAlgorithm   OBJECT-TYPE
+        SYNTAX MplsL2vpnAlgorithmFlag
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "Local flow label algorithm of IP address"
+        DEFVAL { unconfigured }
+        ::={zxAnL2vpnPwConfEntry 58}
+        
+    zxAnL2vpnPwFlowLabelPortAlg   OBJECT-TYPE
+        SYNTAX MplsL2vpnAlgorithmFlag
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "Local flow label algorithm of tcp or udp port"
+        DEFVAL { unconfigured }
+        ::={zxAnL2vpnPwConfEntry 59}
+        
+    zxAnL2vpnPwOperStatus   OBJECT-TYPE
+        SYNTAX      PwOperStatusTC
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+             "MPLS L2VPN PW operation status" 
+        ::={zxAnL2vpnPwConfEntry 60}
+        
+    zxAnL2vpnPwAdminStatus   OBJECT-TYPE
+        SYNTAX      MplsL2vpnPwAdminStatus
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+             "The desired administrative status of this PW."
+        DEFVAL { adminUp }
+        ::={zxAnL2vpnPwConfEntry 61} 
+        
+    zxAnL2vpnPwConfBfdBind  OBJECT-TYPE
+        SYNTAX  MplsL2vpnPwBFD
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "MPLS L2VPN PW whether bind bfd,including: disable, enable."
+        DEFVAL { no }
+        ::= { zxAnL2vpnPwConfEntry 62 }
+
+    zxAnL2vpnPwFlowStatsEnable   OBJECT-TYPE
+        SYNTAX      MplsL2vpnFlowStatsEnableType
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+             "This object specifies if flow statistic is enabled in
+              in this service. If this object is 'enable' then the 
+              flow statistic is enabled. If this object is 'pbitEnable' 
+              then the flow statistic is enabled and contains pbit
+              flow information. This object can not be write when this 
+              PW is not bound to a L2VPN service." 
+        DEFVAL {disable}
+        ::={zxAnL2vpnPwConfEntry 63}   
+        
+    zxAnL2vpnPwStaticLoopback   OBJECT-TYPE
+        SYNTAX      MplsL2vpnStaticLoopbackType
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+             "The packets received on the PW are sent back to peer 
+             when enabled." 
+        DEFVAL {disable}
+        ::={zxAnL2vpnPwConfEntry 64}  
+       
+    zxAnL2vpnPwConfMinRxInterval  OBJECT-TYPE
+        SYNTAX  Unsigned32 (0|3..999)
+        UNITS   "milliseconds"
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "Control packet min receive time interval. If the object of this PW 
+            is not set, this object is always zero."
+        DEFVAL { 0 }
+        ::= { zxAnL2vpnPwConfEntry 65 }
+
+    zxAnL2vpnPwConfMult     OBJECT-TYPE
+        SYNTAX  Unsigned32 (0|3..50)
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "Set multiplier for timeout detection. If the object of this PW
+             is not set, this object is always zero."
+        DEFVAL { 0 }
+        ::= { zxAnL2vpnPwConfEntry 66 }   
+ 
+    zxAnL2vpnPwConfBfdTtl  OBJECT-TYPE
+        SYNTAX  Unsigned32 (0|2..255)
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The number of hops for MS-PW BFD. If the object of this PW is 
+            not set, this object is always zero."
+        DEFVAL { 0 }
+        ::= { zxAnL2vpnPwConfEntry 67 }     
+                                     
+    zxAnL2vpnPwConfMinTxInterval  OBJECT-TYPE
+        SYNTAX  Unsigned32 (0|3..999)
+        UNITS   "milliseconds"
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "Control packet min send time interval. If the object of this PW is 
+            not set, this object is always zero."
+        DEFVAL { 0 }
+        ::= { zxAnL2vpnPwConfEntry 68 }
+
+    zxAnL2vpnPwConfAlmProfileName  OBJECT-TYPE
+        SYNTAX   DisplayString(SIZE(0..63))
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "Apply performance alarm profile for PW."
+        DEFVAL {""}            
+         ::= { zxAnL2vpnPwConfEntry 69 }
+         
+    zxAnL2vpnPwConfPayloadSize OBJECT-TYPE
+        SYNTAX      Integer32 (8..1024)
+        UNITS       "bytes"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This object is the payload size of TDM data.
+            The value needs to be negotiated with the peer.
+            The default value is :
+            E1 :the zxAnL2vpnPwConfPayloadSize is 256 bytes
+            T1 :the zxAnL2vpnPwConfPayloadSize is 192 bytes
+            CESoPSN: the zxAnL2vpnPwConfPayloadSize is 32 bytes."
+        ::= { zxAnL2vpnPwConfEntry  70 }
+    
+    zxAnL2vpnPwConfEncapDelay OBJECT-TYPE
+        SYNTAX      Integer32 (0..40)
+        UNITS       "frames"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This object is the frames that are delayed in TDM simulation."
+        DEFVAL { 8 }
+        ::= { zxAnL2vpnPwConfEntry  71 }
+
+    zxAnL2vpnPwRowStatus   OBJECT-TYPE
+        SYNTAX RowStatus
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+             
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAnL2vpnPwConfEntry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns 1."
+        ::={zxAnL2vpnPwConfEntry 99}
+
+------------------------------------------------------------------------------
+-- 3.zxAnL2vpnPwClassMgrTable
+------------------------------------------------------------------------------
+    zxAnL2vpnPwClassMgrTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF ZxAnL2vpnPwClassMgrEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "MPLS L2VPN PW class manage table"
+        ::={zxAnL2vpnPwClass 2}
+
+    zxAnL2vpnPwClassMgrEntry  OBJECT-TYPE
+        SYNTAX  ZxAnL2vpnPwClassMgrEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "Manage information of MPLS L2VPN PW Class configured on a PE"
+        INDEX  { zxAnL2vpnPwClassMgrName}
+        ::= { zxAnL2vpnPwClassMgrTable 1 }
+
+    ZxAnL2vpnPwClassMgrEntry ::= SEQUENCE {
+        zxAnL2vpnPwClassMgrName    DisplayString,
+        zxAnL2vpnPwClassMgrCBit    MplsL2vpnPwCbit,
+        zxAnL2vpnPwClassMgrCCType  MplsL2vpnPwCCType,
+        zxAnL2vpnPwClassMgrCVType  MplsL2vpnPwCVType,
+        zxAnL2vpnPwBindToPwClass   MplsL2vpnGenYesNo,
+        zxAnL2vpnPwClassMgrRowStatus RowStatus
+        }
+
+     zxAnL2vpnPwClassMgrName OBJECT-TYPE
+         SYNTAX DisplayString(SIZE(1..64))
+         MAX-ACCESS not-accessible
+         STATUS current
+         DESCRIPTION
+             "Name specified for each configured MPLS L2VPN PW class"
+         ::={zxAnL2vpnPwClassMgrEntry 1}
+
+     zxAnL2vpnPwClassMgrCBit OBJECT-TYPE
+         SYNTAX   MplsL2vpnPwCbit
+         MAX-ACCESS read-create
+         STATUS current
+         DESCRIPTION
+             "The bit (C) is used to flag the presence of 
+             a control word as follows: 
+              C = 1  Control word present on this PW. 
+              C = 0  No control word present on this PW."
+         ::={zxAnL2vpnPwClassMgrEntry 2}
+
+      zxAnL2vpnPwClassMgrCCType  OBJECT-TYPE
+         SYNTAX   MplsL2vpnPwCCType
+         MAX-ACCESS read-create
+         STATUS current
+         DESCRIPTION
+              "Control Channel (used as CC Type)"
+         ::={zxAnL2vpnPwClassMgrEntry 3}
+
+      zxAnL2vpnPwClassMgrCVType  OBJECT-TYPE
+         SYNTAX   MplsL2vpnPwCVType
+         MAX-ACCESS read-create
+         STATUS current
+         DESCRIPTION
+             "Connectivity Verification (used as CV Type)"
+         ::={zxAnL2vpnPwClassMgrEntry 4}
+
+      zxAnL2vpnPwBindToPwClass  OBJECT-TYPE
+         SYNTAX   MplsL2vpnGenYesNo
+         MAX-ACCESS read-only
+         STATUS current
+         DESCRIPTION
+             "Whether PW bound to PW class"
+         ::={zxAnL2vpnPwClassMgrEntry 5}
+
+      zxAnL2vpnPwClassMgrRowStatus   OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAnL2vpnPwClassMgrEntry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns 1."
+        ::= { zxAnL2vpnPwClassMgrEntry 50 }
+        
+------------------------------------------------------------------------------
+-- 4.zxAn PW redundancy group management table
+------------------------------------------------------------------------------
+    zxAnL2vpnPwRgrMgrTable OBJECT-TYPE
+       SYNTAX SEQUENCE OF ZxAnL2vpnPwRgrMgrEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+             "MPLS L2VPN PW redundancy group manage table"
+         ::={zxAnL2vpnPwRgr 2}
+
+    zxAnL2vpnPwRgrMgrEntry  OBJECT-TYPE
+        SYNTAX  ZxAnL2vpnPwRgrMgrEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "Manage information of MPLS L2VPN PW redundancy group 
+            configured on a PE"
+        INDEX  {zxAnL2vpnPwRgrMgrPwRgrName}
+        ::= { zxAnL2vpnPwRgrMgrTable 1 }
+
+    ZxAnL2vpnPwRgrMgrEntry ::= SEQUENCE {
+        zxAnL2vpnPwRgrMgrPwRgrName            DisplayString,
+        zxAnL2vpnPwRgrNegType                 MplsL2vpnPwRgrNegType,
+        zxAnL2vpnPwRgrMasterPwName            DisplayString,
+        zxAnL2vpnPwRgrSlavePwName             DisplayString,
+        zxAnL2vpnPwRgrCurrFwdPwName           DisplayString,
+        zxAnL2vpnPwRgrProtectType             MplsL2vpnPwRgrProtectType,
+        zxAnL2vpnPwRgrProtectHoldOffTime      Unsigned32,
+        zxAnL2vpnPwRgrRevertiveCap            MplsL2vpnPwRgrProtectMode,
+        zxAnL2vpnPwRgrWaitRestoreTime         Unsigned32,
+        zxAnL2vpnPwRgrProtectStatus           MplsL2vpnPwRgrProtectStateType,
+        zxAnL2vpnPwRgrProtectSwitch           MplsL2vpnPwRgrProtectSwitchType,
+        zxAnL2vpnPwRgrRowStatus               RowStatus
+    }
+
+     zxAnL2vpnPwRgrMgrPwRgrName OBJECT-TYPE
+         SYNTAX DisplayString(SIZE(1..64))
+         MAX-ACCESS not-accessible
+         STATUS current
+         DESCRIPTION
+             "Name specified for each configured MPLS L2VPN PW redundancy group"
+         ::={zxAnL2vpnPwRgrMgrEntry 1}
+
+       zxAnL2vpnPwRgrNegType  OBJECT-TYPE
+         SYNTAX MplsL2vpnPwRgrNegType
+         MAX-ACCESS read-create
+         STATUS current
+         DESCRIPTION
+             "PW redundancy negotiation type,it includes Independent Mode 
+             and Master/Slave Mode
+             PW endpoint nodes independently select which PW they intend to make 
+             active and which PWs they intend to make standby.
+             The Master indicates the forwarding state in the Active/Standby 
+             status bit. The other endpoint node, the Slave, MUST follow the 
+             decision of the Master node based on the received status bits."
+         ::={zxAnL2vpnPwRgrMgrEntry 2}
+
+       zxAnL2vpnPwRgrMasterPwName  OBJECT-TYPE
+         SYNTAX DisplayString(SIZE(0..64))
+         MAX-ACCESS read-create
+         STATUS current
+         DESCRIPTION
+             "the PW which a PW endpoint activates (i.e. uses for 
+              forwarding) in preference to any other PW when more than one PW 
+               qualifies for active state. When the Master PW comes back up 
+             after a failure and qualifies for the active state, the PW 
+              endpoint always reverts to it. The designation of Master is 
+              performed by local configuration for the PW at the PE."
+         ::={zxAnL2vpnPwRgrMgrEntry 3}
+
+       zxAnL2vpnPwRgrSlavePwName  OBJECT-TYPE
+         SYNTAX DisplayString(SIZE(0..64))
+         MAX-ACCESS read-create
+         STATUS current
+         DESCRIPTION
+              "when it qualifies for the active state, a Secondary 
+               PW is only selected if no Primary PW is configured or if the 
+               configured primary PW does not qualify for active state (e.g., is 
+               DOWN). By default, a PW in a redundancy PW set is considered 
+               secondary. There is no Revertive mechanism among secondary PWs"
+         ::={zxAnL2vpnPwRgrMgrEntry 4}
+
+      zxAnL2vpnPwRgrCurrFwdPwName  OBJECT-TYPE
+         SYNTAX DisplayString(SIZE(0..64))
+         MAX-ACCESS read-only
+         STATUS current
+         DESCRIPTION
+             "Current forwarding PW Name for each configured MPLS L2VPN PW 
+             redundancy group"
+         ::={zxAnL2vpnPwRgrMgrEntry 5}
+
+       zxAnL2vpnPwRgrProtectType  OBJECT-TYPE
+         SYNTAX MplsL2vpnPwRgrProtectType
+         MAX-ACCESS read-create
+         STATUS current
+         DESCRIPTION
+             "The type of PW protection."
+         ::={zxAnL2vpnPwRgrMgrEntry 6}
+
+      zxAnL2vpnPwRgrProtectHoldOffTime  OBJECT-TYPE
+         SYNTAX Unsigned32 (0..100)
+         MAX-ACCESS read-create
+         STATUS current
+         DESCRIPTION
+              "The waiting time when the PW redundancy switch primary status 
+              to secondary PW."
+         ::={zxAnL2vpnPwRgrMgrEntry 7}
+
+      zxAnL2vpnPwRgrRevertiveCap  OBJECT-TYPE
+         SYNTAX MplsL2vpnPwRgrProtectMode
+         MAX-ACCESS read-create
+         STATUS current
+         DESCRIPTION
+             "If PW Redundancy support revert from secondary PW 
+              if the primary PW recovers."
+         ::={zxAnL2vpnPwRgrMgrEntry 8}
+
+      zxAnL2vpnPwRgrWaitRestoreTime  OBJECT-TYPE
+         SYNTAX Unsigned32 (0..12)
+         UNITS  "minutes"
+         MAX-ACCESS read-create
+         STATUS current
+         DESCRIPTION
+              "The waiting time that the secondary PW switch to primary PW.
+              If this object is zero, the secondary PW switch to primary PW 
+              immediately."
+         DEFVAL { 0 }
+         ::={zxAnL2vpnPwRgrMgrEntry 9}
+
+      zxAnL2vpnPwRgrProtectStatus  OBJECT-TYPE
+         SYNTAX MplsL2vpnPwRgrProtectStateType
+         MAX-ACCESS read-only
+         STATUS current
+         DESCRIPTION
+             "The value of this object specifies the State transition
+             of Protection Switching."
+         ::={zxAnL2vpnPwRgrMgrEntry 10}
+
+      zxAnL2vpnPwRgrProtectSwitch  OBJECT-TYPE
+         SYNTAX MplsL2vpnPwRgrProtectSwitchType
+         MAX-ACCESS read-create
+         STATUS current
+         DESCRIPTION
+             "The commands CLEAR, LP, FS, MS that apply to
+             the protection group as a whole.
+             
+             If a new command is accepted, any previous,lower priority
+             command that is overridden is forgotten."
+         ::={zxAnL2vpnPwRgrMgrEntry 11}
+
+      zxAnL2vpnPwRgrRowStatus   OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+             To create a row in this table, a manager must
+             set this object to createAndGo(4).
+
+             To delete a row in this table, a manager must
+             set this object to destroy(6).
+             
+             To get this object, the agent always returns 1. "
+        ::= { zxAnL2vpnPwRgrMgrEntry 50 }
+        
+------------------------------------------------------------------------------
+-- 5.zxAn PW signaling table
+------------------------------------------------------------------------------
+   zxAnL2vpnPwSigTable OBJECT-TYPE
+       SYNTAX SEQUENCE OF ZxAnL2vpnPwSigEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+             "MPLS L2VPN PW signaling table"
+         ::={zxAnL2vpnPwSig 2}
+
+    zxAnL2vpnPwSigEntry  OBJECT-TYPE
+        SYNTAX  ZxAnL2vpnPwSigEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "Signaling information of MPLS L2VPN PW  configured on a PE"
+        INDEX  {zxAnL2vpnPwSigSignalingType, zxAnL2vpnPwSigVcId, zxAnL2vpnPwSigRmRouterId,
+                zxAnL2vpnPwSigGroupAttachmentID, zxAnL2vpnPwSigLocalAttachmentID, 
+                zxAnL2vpnPwSigRmAttachmentID}
+        ::= { zxAnL2vpnPwSigTable 1 }
+        
+    ZxAnL2vpnPwSigEntry ::= SEQUENCE{
+        zxAnL2vpnPwSigSignalingType          MplsL2vpnPwSignalingType,
+        zxAnL2vpnPwSigVcId                   Unsigned32,
+        zxAnL2vpnPwSigRmRouterId             IpAddress,
+        zxAnL2vpnPwSigGroupAttachmentID      OCTET STRING,
+        zxAnL2vpnPwSigLocalAttachmentID      OCTET STRING,
+        zxAnL2vpnPwSigRmAttachmentID         OCTET STRING,
+        zxAnL2vpnPwSigPwName                 DisplayString,
+        zxAnL2vpnPwLocalEncapType            MplsL2vpnPwType,
+        zxAnL2vpnPwSigNegotiateStatus        MplsL2vpnPwNegotiateStatus,
+        zxAnL2vpnPwSigCwStatus               MplsL2vpnPwCwStatus,
+        zxAnL2vpnPwSigLocalLabel             Unsigned32,
+        zxAnL2vpnPwSigRmLabel                Unsigned32,
+        zxAnL2vpnPwSigLocalGroupId           Unsigned32,
+        zxAnL2vpnPwSigLocalCbit              MplsL2vpnPwCbit,
+        zxAnL2vpnPwSigLocalIfMtu             Unsigned32,
+        zxAnL2vpnPwSigLocalIfName            DisplayString,
+        zxAnL2vpnPwRmEncapType               MplsL2vpnPwType,
+        zxAnL2vpnPwSigRmGroupId              Unsigned32,
+        zxAnL2vpnPwSigRmIfMtu                Unsigned32,
+        zxAnL2vpnPwSigRmIfName               DisplayString,
+        zxAnL2vpnPwSigRmPwStatusCap          MplsL2vpnPwRemoteStatusCap,
+        zxAnL2vpnPwSigLocalPwStatusCap       MplsL2vpnPwLocalStatusCap,
+        zxAnL2vpnPwSigNegPwStatusCap         MplsL2vpnPwNegStatusCap ,
+        zxAnL2vpnPwSigGenAGIType             Unsigned32,
+        zxAnL2vpnPwSigGenLocalAIIType        Unsigned32 ,
+        zxAnL2vpnPwSigGenRmAIIType           Unsigned32,
+        zxAnL2vpnPwSigRmRouterIdChoose       INTEGER,
+        zxAnL2vpnPwSigDynamicRmRouterId      IpAddress
+    }
+    
+    zxAnL2vpnPwSigSignalingType OBJECT-TYPE
+        SYNTAX MplsL2vpnPwSignalingType
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "This object indicates the protocol responsible
+            for establishing this PW.
+            'pwIdFecSignaling' is used in case of signaling with the   
+            Pwid FEC element with LDP signaling.
+            'genFecSignaling' is used of the generalized FEC with LDP  
+            is used for signaling purposes."
+        ::={zxAnL2vpnPwSigEntry 1}
+        
+    zxAnL2vpnPwSigVcId OBJECT-TYPE
+        SYNTAX Unsigned32 (1..4294967294)
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "Used in the outgoing PW ID field within the 'Virtual
+             Circuit FEC Element'
+             Applicable if pwOwner equal 'pwIdFecSignaling'
+             should be set to zero otherwise."
+        ::={zxAnL2vpnPwSigEntry 2}
+        
+    zxAnL2vpnPwSigRmRouterId OBJECT-TYPE
+         SYNTAX IpAddress
+         MAX-ACCESS not-accessible
+         STATUS current
+         DESCRIPTION
+             "This object contains the value of the peer node router ID
+             of the PW/PE maintenance protocol entity. 
+             Applicable if zxAnL2vpnPwSigRmRouterIdChoose equals 'fixed'."
+         ::={zxAnL2vpnPwSigEntry 3}
+         
+    zxAnL2vpnPwSigGroupAttachmentID OBJECT-TYPE
+        SYNTAX OCTET STRING (SIZE (0..255))
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "This object is an octet string representing the attachment
+             group identifier (AGI) that this PW belongs to, which
+             typically identifies the VPN ID.
+             Applicable if zxAnL2vpnPwSigSignalingType equals 'genFecSignaling'."    
+        ::={zxAnL2vpnPwSigEntry 4}   
+        
+    zxAnL2vpnPwSigLocalAttachmentID OBJECT-TYPE
+        SYNTAX OCTET STRING (SIZE (0..255))
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "This object is an octet string representing the attachment
+             group identifier (AGI) that this PW belongs to, which
+             typically identifies the VPN ID.
+             Applicable if zxAnL2vpnPwSigSignalingType equals 'genFecSignaling'."    
+        ::={zxAnL2vpnPwSigEntry 5}    
+        
+    zxAnL2vpnPwSigRmAttachmentID OBJECT-TYPE
+        SYNTAX OCTET STRING (SIZE (0..255))
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "This object is an octet string representing the attachment
+             group identifier (AGI) that this PW belongs to, which
+             typically identifies the VPN ID.
+             Applicable if zxAnL2vpnPwSigSignalingType equals 'genFecSignaling'."    
+        ::={zxAnL2vpnPwSigEntry 6}
+        
+    zxAnL2vpnPwSigPwName OBJECT-TYPE
+        SYNTAX DisplayString(SIZE(0..63))
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+             "The canonical name assigned to the PW."
+        ::={zxAnL2vpnPwSigEntry 7}
+        
+    zxAnL2vpnPwLocalEncapType OBJECT-TYPE
+        SYNTAX MplsL2vpnPwType
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "This value indicate the local service to be carried  over
+            this PW."
+        ::={zxAnL2vpnPwSigEntry 8}
+
+    zxAnL2vpnPwSigNegotiateStatus OBJECT-TYPE
+        SYNTAX MplsL2vpnPwNegotiateStatus
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "This object indicates the status of the PW negotiation.  
+            notFinishedSignaling(1) indicates that the node is waiting for 
+            sending local label mapping ,or another label mapping from the peer.
+            notEstablished(2) indicates that the PW negotiation failed.
+            established(3) indicates that the PW negotiation succeeded." 
+        ::={zxAnL2vpnPwSigEntry 9}
+        
+    zxAnL2vpnPwSigCwStatus OBJECT-TYPE
+        SYNTAX MplsL2vpnPwCwStatus
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+             "Indicates the status of the control word (CW) negotiation
+       based on the local configuration and the indications received
+       from the peer node. 
+       
+       waitingForNextMsg(1) indicates that the node is waiting for
+       another label mapping from the peer. 
+       
+       sentWrongBitErrorCode(2) indicates that the local node has
+       notified the peer about a mismatch in the C-bit.  
+       
+       rxWithdrawWithWrongBitErrorCode(3) indicates that a withdraw
+       message has been received with the wrong C-bit error code.   
+       
+       illegalReceivedBit(4) indicates a C-bit configuration with
+       the peer which is not compatible with the PW type. 
+       
+       cwPresent(5) indicates that the CW is present for this Pw:
+       If signaling is used - the C-bit is set and agreed between the
+       nodes, and for manually-configured PW the local configuration
+       requires the use of the CW.    
+       
+       cwNotPresent(6) indicates that the CW is not present for
+       this Pw: If signaling is used - the C-bit is reset and agreed
+       between the nodes, and for manually-configured PW the local
+       configuration requires that the CW not be used.     
+       
+       notYetKnown(7) indicates that a label mapping has not yet
+       been received from the peer."
+       ::={zxAnL2vpnPwSigEntry 10}
+       
+    zxAnL2vpnPwSigLocalLabel OBJECT-TYPE
+        SYNTAX Unsigned32 (16..1048575)
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+             "The PW label locally allocated.If the label is not yet known,
+        the object should return a value of 0xFFFFFFFF."                 
+        ::={zxAnL2vpnPwSigEntry 11}
+        
+    zxAnL2vpnPwSigRmLabel OBJECT-TYPE
+         SYNTAX Unsigned32 (16..1048575)
+         MAX-ACCESS read-only
+         STATUS current
+         DESCRIPTION
+             "The PW label allocated by remote peer. 
+             If the label is not yet known,
+             the object should return a value of 0xFFFFFFFF."
+         ::={zxAnL2vpnPwSigEntry 12}
+         
+    zxAnL2vpnPwSigLocalGroupId OBJECT-TYPE
+        SYNTAX Unsigned32
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Used in the Group ID field sent to peer within 
+             the maintenance protocol used for PW setup."
+        ::={zxAnL2vpnPwSigEntry 13}
+        
+    zxAnL2vpnPwSigLocalCbit OBJECT-TYPE
+        SYNTAX MplsL2vpnPwCbit
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+             "The object indicates the local C-bit configuration"
+        ::={zxAnL2vpnPwSigEntry 14}
+        
+    zxAnL2vpnPwSigLocalIfMtu OBJECT-TYPE
+        SYNTAX Unsigned32
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Locally supported MTU size over the interface 
+             associated with the Pw"
+        ::={zxAnL2vpnPwSigEntry 15}
+        
+    zxAnL2vpnPwSigLocalIfName OBJECT-TYPE
+        SYNTAX DisplayString(SIZE(0..80))
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "A PW MAY be associated to an interface (or a virtual
+             interface)as part of the service configuration, 
+             this object indicates the interface's name."   
+        ::={zxAnL2vpnPwSigEntry 16}
+        
+    zxAnL2vpnPwRmEncapType OBJECT-TYPE
+        SYNTAX MplsL2vpnPwType
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Indicates the PW service type as received by
+             the maintenance protocol."
+        ::={zxAnL2vpnPwSigEntry 17}
+        
+    zxAnL2vpnPwSigRmGroupId OBJECT-TYPE
+        SYNTAX Unsigned32
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Obtained from the Group ID field as received via the
+             maintenance protocol used for PW setup, zero if not used.
+             Value of 0xFFFF shall be used if the object is yet to be
+             defined by the PW maintenance protocol.."
+        ::={zxAnL2vpnPwSigEntry 18}
+        
+    zxAnL2vpnPwSigRmIfMtu OBJECT-TYPE
+        SYNTAX Unsigned32
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "The remote interface MTU as (optionally) received from the
+             remote node via the maintenance protocol. Should be zero
+             if this parameter is not available or not used."
+        ::={zxAnL2vpnPwSigEntry 19}
+        
+    zxAnL2vpnPwSigRmIfName OBJECT-TYPE
+        SYNTAX DisplayString(SIZE(0..80))
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Indicates the interface description string as received by
+             the maintenance protocol, MUST be NULL string if not
+             applicable or not known yet."
+        ::={zxAnL2vpnPwSigEntry 20}
+        
+    zxAnL2vpnPwSigRmPwStatusCap  OBJECT-TYPE
+        SYNTAX MplsL2vpnPwRemoteStatusCap
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "Indicates the remote node capability to advertise the
+            PW status notification.
+            notAppicable SHOULD be reported if the local node is not
+            capable of accepting the status notification object.
+            notYetKnown SHOULD be reported if the signaling protocol
+            has not yet finished the process of capability
+            determination.
+            remoteCapable and remoteNotcapable SHOULD be reported
+            based on the initial signaling exchange that has
+            determined the remote node capability"
+        ::={zxAnL2vpnPwSigEntry 21}
+        
+     zxAnL2vpnPwSigLocalPwStatusCap  OBJECT-TYPE
+         SYNTAX MplsL2vpnPwLocalStatusCap
+         MAX-ACCESS read-only
+         STATUS current
+         DESCRIPTION
+             "Indicates the remote node capability to advertise the
+             PW status notification.
+             notAppicable SHOULD be reported if the local node is not
+             capable of accepting the status notification object.
+             notYetKnown SHOULD be reported if the signaling protocol
+             has not yet finished the process of capability
+             determination.
+             remoteCapable and remoteNotcapable SHOULD be reported
+             based on the initial signaling exchange that has
+             determined the remote node capability"
+         ::={zxAnL2vpnPwSigEntry 22}
+        
+    zxAnL2vpnPwSigNegPwStatusCap  OBJECT-TYPE
+        SYNTAX MplsL2vpnPwNegStatusCap
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "The object indicates the negotiated result of PW status capability"
+        ::={zxAnL2vpnPwSigEntry 23}
+           
+    zxAnL2vpnPwSigGenAGIType OBJECT-TYPE
+        SYNTAX Unsigned32 (0..254)
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "This object indicates the AGI type if generalized FEC
+             (129) is used for PW signaling or configuration. It should
+             return the value of zero otherwise."
+        DEFVAL { 0 }        
+        ::={zxAnL2vpnPwSigEntry 24}
+        
+    zxAnL2vpnPwSigGenLocalAIIType OBJECT-TYPE
+        SYNTAX Unsigned32 (0..254)
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "This object is the type of the local forwarder
+             attachment individual identifier(AII) to be used
+             by this PW if generalized FEC(129) is used for PW
+             signaling or configuration."
+        DEFVAL { 0 }        
+        ::={zxAnL2vpnPwSigEntry 25}  
+        
+    zxAnL2vpnPwSigGenRmAIIType OBJECT-TYPE
+        SYNTAX Unsigned32 (0..254)
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "This object is the type of the remote forwarder
+             attachment individual identifier(AII) to be used
+             by this PW if generalized FEC(129) is used for PW
+             signaling or configuration."
+        DEFVAL { 0 }        
+        ::={zxAnL2vpnPwSigEntry 26}   
+        
+    zxAnL2vpnPwSigRmRouterIdChoose OBJECT-TYPE
+        SYNTAX   INTEGER {
+                fixed    (1), 
+                dynamic  (2)
+                         }
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+             "This object indicates whether the remote router ID is fixed or not 
+             after the PW was created.
+             'fixed' is used if zxAnL2vpnPwSigSignalingType equals 'pwIdFecSignaling'
+             , zxAnL2vpnPwSigSignalingType equals 'genFecSignaling' without AII.             
+             'dynamic' is used 
+             if zxAnL2vpnPwSigSignalingType equals 'genFecSignaling' with AII, 
+             remote router ID be chosen dynamically."        
+         ::={zxAnL2vpnPwSigEntry 27} 
+                   
+    zxAnL2vpnPwSigDynamicRmRouterId OBJECT-TYPE
+         SYNTAX IpAddress
+         MAX-ACCESS read-only
+         STATUS current
+         DESCRIPTION
+             "This object contains the value of the peer node router ID
+             of the PW/PE maintenance protocol entity, and it's variable 
+             after PW created.
+             Applicable if zxAnL2vpnPwSigRmRouterIdChoose equals 'dynamic'."
+         ::={zxAnL2vpnPwSigEntry 28}
+------------------------------------------------------------------------------
+-- 6.zxAn PW Explicit Path Management table
+------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------
+-- 7.zxAn PW performance profile table
+------------------------------------------------------------------------------
+    zxAnL2vpnPwAlmProfileTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnL2vpnPwAlmProfileEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+             "The performance alarm threshold profile table of PW flow."             
+        ::= { zxAnL2vpnPwAlmProfile 2 }
+
+    zxAnL2vpnPwAlmProfileEntry   OBJECT-TYPE
+        SYNTAX      ZxAnL2vpnPwAlmProfileEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The performance alarm profile entry of PW flow."
+        INDEX   { zxAnL2vpnPwAlmPrfName }
+        ::= { zxAnL2vpnPwAlmProfileTable 1 }
+
+    ZxAnL2vpnPwAlmProfileEntry ::= SEQUENCE {
+        zxAnL2vpnPwAlmPrfRowStatus   RowStatus
+        }
+
+    zxAnL2vpnPwAlmPrfRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+
+             To create a row in this table, a manager must
+             set this object to createAndGo(4).
+             
+             To delete a row in this table, a manager must
+             set this object to destroy(6). "
+        ::= { zxAnL2vpnPwAlmProfileEntry 50 } 
+        
+------------------------------------------------------------------------------
+-- 8.zxAn PW performance profile item table
+------------------------------------------------------------------------------
+    zxAnL2vpnPwAlmProfileConfTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnL2vpnPwAlmProfileConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+             "The performance alarm threshold profile table 
+              configuration of PW flow."             
+        ::= { zxAnL2vpnPwAlmProfile 3 }
+
+    zxAnL2vpnPwAlmProfileConfEntry   OBJECT-TYPE
+        SYNTAX      ZxAnL2vpnPwAlmProfileConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "The performance alarm threshold profile entry 
+             configuration of PW flow."
+        INDEX   { zxAnL2vpnPwAlmPrfName, zxAnL2vpnPwPerfVariable }
+        ::= { zxAnL2vpnPwAlmProfileConfTable 1 }
+
+    ZxAnL2vpnPwAlmProfileConfEntry ::= SEQUENCE {
+        zxAnL2vpnPwAlmPrfName                DisplayString,  
+        zxAnL2vpnPwPerfVariable              OBJECT IDENTIFIER,
+        zxAnL2vpnPwRiseAlmThresh             HCPerfCurrentCount,
+        zxAnL2vpnPwClrRiseAlmThresh          HCPerfCurrentCount,        
+        zxAnL2vpnPwRiseWarnThresh            HCPerfCurrentCount,  
+        zxAnL2vpnPwClrRiseWarnThresh         HCPerfCurrentCount,        
+        zxAnL2vpnPwFallWarnThresh            HCPerfCurrentCount, 
+        zxAnL2vpnPwClrFallWarnThresh         HCPerfCurrentCount, 
+        zxAnL2vpnPwFallAlmThresh             HCPerfCurrentCount,
+        zxAnL2vpnPwClrFallAlmThresh          HCPerfCurrentCount,
+        zxAnL2vpnPwAlmPrfConfRowStatus       RowStatus
+        }
+
+    zxAnL2vpnPwAlmPrfName OBJECT-TYPE 
+        SYNTAX      DisplayString
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+            "The profile name."
+        ::= { zxAnL2vpnPwAlmProfileConfEntry 1 }
+        
+    zxAnL2vpnPwPerfVariable  OBJECT-TYPE 
+        SYNTAX      OBJECT IDENTIFIER
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+            "The object identifier of performance variables."
+        ::= { zxAnL2vpnPwAlmProfileConfEntry 2 }
+        
+    zxAnL2vpnPwRiseAlmThresh  OBJECT-TYPE 
+        SYNTAX      HCPerfCurrentCount
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The threshold for rising alarm."
+        ::= { zxAnL2vpnPwAlmProfileConfEntry 3 }
+
+    zxAnL2vpnPwClrRiseAlmThresh  OBJECT-TYPE 
+        SYNTAX      HCPerfCurrentCount
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The threshold for rising alarm restore."
+        ::= { zxAnL2vpnPwAlmProfileConfEntry 4 }
+
+    zxAnL2vpnPwRiseWarnThresh  OBJECT-TYPE 
+        SYNTAX      HCPerfCurrentCount
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The threshold for rising warning."
+        ::= { zxAnL2vpnPwAlmProfileConfEntry 5 }
+
+    zxAnL2vpnPwClrRiseWarnThresh  OBJECT-TYPE 
+        SYNTAX      HCPerfCurrentCount
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The threshold for rising warning restore."
+        ::= { zxAnL2vpnPwAlmProfileConfEntry 6 }
+        
+    zxAnL2vpnPwFallWarnThresh  OBJECT-TYPE 
+        SYNTAX      HCPerfCurrentCount
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The threshold for falling warning."
+        ::= { zxAnL2vpnPwAlmProfileConfEntry 7 }
+
+    zxAnL2vpnPwClrFallWarnThresh  OBJECT-TYPE 
+        SYNTAX      HCPerfCurrentCount
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The threshold for falling warning restore."
+        ::= { zxAnL2vpnPwAlmProfileConfEntry 8 }        
+        
+    zxAnL2vpnPwFallAlmThresh  OBJECT-TYPE 
+        SYNTAX      HCPerfCurrentCount
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The threshold for falling alarm."
+        ::= { zxAnL2vpnPwAlmProfileConfEntry 9 }
+
+    zxAnL2vpnPwClrFallAlmThresh  OBJECT-TYPE 
+        SYNTAX      HCPerfCurrentCount
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The threshold for falling alarm restore."
+        ::= { zxAnL2vpnPwAlmProfileConfEntry 10 }               
+
+    zxAnL2vpnPwAlmPrfConfRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION     
+            "The status of this conceptual row.
+
+             To create a row in this table, a manager must
+             set this object to createAndGo(4).
+             
+             To delete a row in this table, a manager must
+             set this object to destroy(6). "
+        ::= { zxAnL2vpnPwAlmProfileConfEntry 50 } 
+
+--------------------------------------------------------------------------------
+-- 9. zxAnL2vpnPwConformance            mody by zhuwei
+--------------------------------------------------------------------------------
+zxAnL2vpnPwConformance      OBJECT IDENTIFIER ::= {zxAnL2vpnPwMib 2}
+zxAnL2vpnPwCompliances      OBJECT IDENTIFIER ::= {zxAnL2vpnPwConformance 1}
+zxAnL2vpnPwGroups           OBJECT IDENTIFIER ::= {zxAnL2vpnPwConformance 2}
+
+    zxAnL2vpnPwCompliance MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION
+            "The compliance statement for entities which implement the
+             ZTE-AN-L2VPN-PW-MIB."
+        MODULE
+
+            MANDATORY-GROUPS {
+                zxAnL2vpnPwConfGroup,
+                zxAnL2vpnPwSigMgrGroup,
+                zxAnL2vpnPwClassMgrGroup,
+                zxAnL2vpnPwRgrMgrGroup,
+                zxAnL2vpnPwAlmProfileGroup
+            }
+        ::= { zxAnL2vpnPwCompliances 1 }
+
+    zxAnL2vpnPwConfGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnL2vpnPwConfServName,
+            zxAnL2vpnPwConfServType,
+            zxAnL2vpnPwConfPwType,
+            zxAnL2vpnPwConfPwMode,
+            zxAnL2vpnPwFecType ,
+            zxAnL2vpnPwConfPeerAddrType ,
+            zxAnL2vpnPwConfPeerAddr ,
+            zxAnL2vpnPwRouterId ,
+            zxAnL2vpnPwConfVcId ,
+            zxAnL2vpnPwConfLocalLabel,
+            zxAnL2vpnPwConfRmLabel, 
+            zxAnL2vpnPwConfPwClassName,   
+            zxAnL2vpnPwFec129AgiHigh,
+            zxAnL2vpnPwFec129AgiLow,
+            zxAnL2vpnPwFec129SaiiGid ,
+            zxAnL2vpnPwFec129SaiiPrefix,
+            zxAnL2vpnPwFec129SaiiACId,
+            zxAnL2vpnPwFec129TaiiGid ,
+            zxAnL2vpnPwFec129TaiiPrefix,
+            zxAnL2vpnPwFec129TaiiACId,
+            zxAnL2vpnPwSd,
+            zxAnL2vpnPwFlowLabelSndEnable,
+            zxAnL2vpnPwFlowLabelRcvEnable,
+            zxAnL2vpnPwFlowLabelModeStatis,
+            zxAnL2vpnPwStatusNotify ,
+            zxAnL2vpnPwMspwBackOffInitTime,
+            zxAnL2vpnPwMspwBackOffMaxTime ,
+            zxAnL2vpnPwConfTunnelId ,   
+            zxAnL2vpnPwMacLimit ,
+            zxAnL2vpnPwMacLearnEnable,
+            zxAnL2vpnPwMacLearnStatus,
+            zxAnL2vpnPwLearnMacCount ,
+            zxAnL2vpnPwStaticMacCount ,
+            zxAnL2vpnPwConfSequence ,
+            zxAnL2vpnPwConfForwardType,
+            zxAnL2vpnPwBindToRgr,
+            zxAnL2vpnPwTtl,
+            zxAnL2vpnPwETreeRole,
+            zxAnL2vpnPwAclIn,
+            zxAnL2vpnPwAclOut,
+            zxAnL2vpnPwQosTcToCos,
+            zxAnL2vpnPwQosCosToTc,
+            zxAnL2vpnPwFlowLabelMacAlgorithm,
+            zxAnL2vpnPwFlowLabelIpAlgorithm ,
+            zxAnL2vpnPwFlowLabelPortAlg,
+            zxAnL2vpnPwOperStatus ,
+            zxAnL2vpnPwAdminStatus,  
+            zxAnL2vpnPwConfBfdBind ,    
+            zxAnL2vpnPwFlowStatsEnable,
+            zxAnL2vpnPwStaticLoopback, 
+            zxAnL2vpnPwConfMinRxInterval,
+            zxAnL2vpnPwConfMult ,
+            zxAnL2vpnPwConfBfdTtl,
+            zxAnL2vpnPwConfMinTxInterval,
+            zxAnL2vpnPwConfAlmProfileName
+                 }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing manage information of 
+            MPLS L2VPN PW configured on a PE."
+        ::= { zxAnL2vpnPwGroups 1 }
+        
+    zxAnL2vpnPwClassMgrGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnL2vpnPwClassMgrCBit,
+            zxAnL2vpnPwClassMgrCCType,
+            zxAnL2vpnPwClassMgrCVType,
+            zxAnL2vpnPwBindToPwClass
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing manage informations of 
+            MPLS L2VPN PW class configured
+            on a PE, such as control word,CC and CV type."
+        ::= { zxAnL2vpnPwGroups 2 }
+        
+    zxAnL2vpnPwRgrMgrGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnL2vpnPwRgrNegType,
+            zxAnL2vpnPwRgrMasterPwName,
+            zxAnL2vpnPwRgrSlavePwName,
+            zxAnL2vpnPwRgrCurrFwdPwName,
+            zxAnL2vpnPwRgrProtectType,
+            zxAnL2vpnPwRgrProtectHoldOffTime,
+            zxAnL2vpnPwRgrRevertiveCap,
+            zxAnL2vpnPwRgrWaitRestoreTime,
+            zxAnL2vpnPwRgrProtectStatus,
+            zxAnL2vpnPwRgrProtectSwitch
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing manage information of 
+            PW redundancy groups."
+        ::= { zxAnL2vpnPwGroups 3 }
+        
+    zxAnL2vpnPwSigMgrGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnL2vpnPwSigPwName,
+            zxAnL2vpnPwLocalEncapType,
+            zxAnL2vpnPwSigNegotiateStatus,
+            zxAnL2vpnPwSigCwStatus,
+            zxAnL2vpnPwSigLocalLabel,
+            zxAnL2vpnPwSigRmLabel ,
+            zxAnL2vpnPwSigLocalGroupId ,
+            zxAnL2vpnPwSigLocalCbit ,
+            zxAnL2vpnPwSigLocalIfMtu,
+            zxAnL2vpnPwSigLocalIfName,
+            zxAnL2vpnPwRmEncapType,
+            zxAnL2vpnPwSigRmGroupId,
+            zxAnL2vpnPwSigRmIfMtu,
+            zxAnL2vpnPwSigRmIfName,
+            zxAnL2vpnPwSigRmPwStatusCap,
+            zxAnL2vpnPwSigLocalPwStatusCap,
+            zxAnL2vpnPwSigNegPwStatusCap,
+            zxAnL2vpnPwSigGenAGIType,
+            zxAnL2vpnPwSigGenLocalAIIType,
+            zxAnL2vpnPwSigGenRmAIIType,
+            zxAnL2vpnPwSigRmRouterIdChoose,
+            zxAnL2vpnPwSigDynamicRmRouterId
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing signaling information of 
+            MPLS L2VPN PW  configured on a PE."
+        ::= { zxAnL2vpnPwGroups 4 }
+        
+    zxAnL2vpnPwAlmProfileGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnL2vpnPwRiseAlmThresh,
+            zxAnL2vpnPwClrRiseAlmThresh,        
+            zxAnL2vpnPwRiseWarnThresh,  
+            zxAnL2vpnPwClrRiseWarnThresh,        
+            zxAnL2vpnPwFallWarnThresh, 
+            zxAnL2vpnPwClrFallWarnThresh, 
+            zxAnL2vpnPwFallAlmThresh,
+            zxAnL2vpnPwClrFallAlmThresh
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing manage informations of 
+            MPLS L2VPN PW performance alarm 
+            threshold profile configured on a PE, such as threshold for 
+            rising or falling alarm."
+        ::= { zxAnL2vpnPwGroups 6 }
+
+END      

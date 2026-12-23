@@ -22,6 +22,7 @@ import auditRoutes from './routes/audit.js';
 import usersRoutes from './routes/users.js';
 import demoRoutes from './routes/demo.js';
 import oltRoutes from './routes/olt.js';
+import oltMonitorRoutes from './routes/oltMonitor.js';
 import systemRoutes from './routes/system.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -111,6 +112,7 @@ export function createApp(): Express {
   app.use('/api/audit-logs', requireAuth, requireMenu('audit'), auditRoutes);
   app.use('/api/users', requireAuth, requireSuperadmin, usersRoutes);
   app.use('/api/demo', requireAuth, requireSuperadmin, demoRoutes);
+  app.use('/api/olt-monitor', requireAuth, requireMenu('olt_monitor', 'olt_settings'), oltMonitorRoutes);
   app.use('/api/olt', requireAuth, requireMenu('olt', 'olt_settings'), oltRoutes);
   app.use('/api/system', requireAuth, requireSuperadmin, systemRoutes);
 

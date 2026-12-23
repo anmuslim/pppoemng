@@ -1,0 +1,366 @@
+ZTE-AN-ISIS-MIB DEFINITIONS ::= BEGIN
+
+     IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE,  Integer32              FROM SNMPv2-SMI
+        DisplayString, RowStatus, TruthValue                  FROM SNMPv2-TC
+        ifIndex                                               FROM IF-MIB
+        IsisLevel                                             FROM ISIS-MIB
+        zxAnLayer3                                            FROM ZTE-AN-SMI;
+
+    zxAnIsisMib  MODULE-IDENTITY
+        LAST-UPDATED  "201312040000Z"
+        ORGANIZATION  "ZTE Corporation"
+        CONTACT-INFO  "Cheng Mingtao
+                       Mail: cheng.mingtao@zte.com.cn
+                       Tel : +86-021-68897223"
+        DESCRIPTION   "This MIB defines managed objects of ZTE IS-IS 
+                       management."
+        REVISION      "201312040000Z"
+        DESCRIPTION   "Initial version of this MIB module."
+        ::= { zxAnLayer3 42 }
+
+--------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 1.  IS-IS Global Configuration 
+-- 2.  IS-IS Objects
+-- 2.1 IS-IS Circuit Objects
+-- 2.1.1 IS-IS Circuit Configuration Table
+-- 2.2 IS-IS Graceful-restart Objects
+-- 2.2.1 IS-IS Graceful-restart Global Objects
+-- 2.3 IS-IS Authentication Objects
+-- 2.3.1 IS-IS Authentication Table
+-- 2.3 IS-IS Redistribution Objects
+-- 2.3.1  IS-IS Redistribution Configuration Table
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 1.  IS-IS Global Configuration 
+--------------------------------------------------------------------------------
+    
+--------------------------------------------------------------------------------
+-- 2.  IS-IS Objects
+--------------------------------------------------------------------------------
+
+    zxAnIsisObjects                      OBJECT IDENTIFIER ::= { zxAnIsisMib 2 }
+
+--------------------------------------------------------------------------------
+-- 2.1 IS-IS Circuit Objects
+--------------------------------------------------------------------------------
+
+    zxAnIsisCircuitObjects           OBJECT IDENTIFIER ::= { zxAnIsisObjects 1 }
+
+--------------------------------------------------------------------------------
+-- 2.1.1 IS-IS Circuit Configuration Table
+--------------------------------------------------------------------------------
+
+    zxAnIsisCircuitConfTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnIsisCircuitConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "IS-IS circuit configuration table."
+        ::= { zxAnIsisCircuitObjects 2 }
+
+    zxAnIsisCircuitConfEntry OBJECT-TYPE
+        SYNTAX      ZxAnIsisCircuitConfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "IS-IS circuit configuration entry."
+        INDEX  { ifIndex }
+        ::= { zxAnIsisCircuitConfTable 1 }
+
+    ZxAnIsisCircuitConfEntry ::= SEQUENCE {
+        zxAnIsisCircuitConfAdminStatus       INTEGER,
+        zxAnIsisCircuitConfLevel             IsisLevel,
+        zxAnIsisCircuitConfBfdSupport        TruthValue,
+        zxAnIsisCircuitConfRowStatus         RowStatus
+        }
+
+    zxAnIsisCircuitConfAdminStatus  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      deprecated
+        DESCRIPTION
+            "The administrative status of the circuit."
+        ::= { zxAnIsisCircuitConfEntry 1 }
+        
+    zxAnIsisCircuitConfLevel  OBJECT-TYPE
+        SYNTAX      IsisLevel
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Circuit Level.
+             This objects indicates which type of packets will be sent and 
+             accepted on this circuit."
+        DEFVAL { level1and2 }
+        ::= { zxAnIsisCircuitConfEntry 2 }
+
+    zxAnIsisCircuitConfBfdSupport  OBJECT-TYPE
+        SYNTAX      TruthValue
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable the BFD detection."
+        DEFVAL  { false }
+        ::= { zxAnIsisCircuitConfEntry 3 }
+
+    zxAnIsisCircuitConfRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to
+            createAndGo(4), and must comply with the multi-variables binding
+            rule described in zxAnIsisCircuitConfEntry.
+
+            To delete a row in this table, a manager must set this object to
+            destroy(6).
+
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnIsisCircuitConfEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 2.2 IS-IS Graceful-restart Objects
+--------------------------------------------------------------------------------
+
+    zxAnIsisGracefulRestartObjects   OBJECT IDENTIFIER ::= { zxAnIsisObjects 2 }
+
+--------------------------------------------------------------------------------
+-- 2.2.1 IS-IS Graceful-restart Global Objects
+--------------------------------------------------------------------------------
+
+    zxAnIsisGrGlobalObjects  
+                      OBJECT IDENTIFIER ::= { zxAnIsisGracefulRestartObjects 1 }
+
+    zxAnIsisGrEnable  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        } 
+        MAX-ACCESS  read-write
+        STATUS  current
+        DESCRIPTION
+            "Enable/disable GR(Graceful-restart)."
+        DEFVAL  { disabled }
+        ::= { zxAnIsisGrGlobalObjects 1 }
+
+    zxAnIsisGrGlobalLevel1T2Timer    OBJECT-TYPE
+        SYNTAX      Integer32(5..65535)
+        UNITS       "milliseconds"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Level 1 T2 timer."
+        DEFVAL  { 60000 }
+        ::= { zxAnIsisGrGlobalObjects 2 }
+
+    zxAnIsisGrGlobalLevel2T2Timer    OBJECT-TYPE
+        SYNTAX      Integer32(5..65535)
+        UNITS       "milliseconds"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Level 2 T2 timer."
+        DEFVAL  { 60000 }
+        ::= { zxAnIsisGrGlobalObjects 3 }
+
+    zxAnIsisGrGlobalT3Timer    OBJECT-TYPE
+        SYNTAX      Integer32(5..65535)
+        UNITS       "milliseconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "T3 timer."
+        ::= { zxAnIsisGrGlobalObjects 4 }
+
+--------------------------------------------------------------------------------
+-- 2.3 IS-IS Authentication Objects
+--------------------------------------------------------------------------------
+
+    zxAnIsisAuthenticationObjects    OBJECT IDENTIFIER ::= { zxAnIsisObjects 3 }
+
+--------------------------------------------------------------------------------
+-- 2.3.1 IS-IS Authentication Table
+--------------------------------------------------------------------------------
+
+    zxAnIsisAuthenticationTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnIsisAuthenticationEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "IS-IS authentication table."
+        ::= { zxAnIsisAuthenticationObjects 2 }
+    
+    zxAnIsisAuthenticationEntry OBJECT-TYPE
+        SYNTAX      ZxAnIsisAuthenticationEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "IS-IS authentication entry."
+        INDEX  { zxAnIsisAuthLevel }
+        ::= { zxAnIsisAuthenticationTable 1 }
+
+    ZxAnIsisAuthenticationEntry ::= SEQUENCE {
+        zxAnIsisAuthLevel               INTEGER,
+        zxAnIsisAuthType                INTEGER,
+        zxAnIsisAuthPlainPassword       DisplayString,  
+        zxAnIsisAuthMd5Password         DisplayString
+        }
+        
+    zxAnIsisAuthLevel  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            level1(1),
+            level2(2)
+        }
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "IS-IS level."
+        ::= { zxAnIsisAuthenticationEntry 1 }
+        
+    zxAnIsisAuthType  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            simple(1),
+            md5(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The authentication type of LSP and SNP packets."
+        DEFVAL  { simple }
+        ::= { zxAnIsisAuthenticationEntry 2 }    
+        
+    zxAnIsisAuthPlainPassword  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..180))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Clear text password.
+             When zxAnIsisAuthType is 'simple(1)', 
+             zxAnIsisAuthPlainPassword is used to authenticate LSP and SNP 
+             packets.
+             
+             Empty string means not configured."
+        ::= { zxAnIsisAuthenticationEntry 3 }    
+    
+    zxAnIsisAuthMd5Password  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..80))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "MD5 password.
+             When zxAnIsisAuthType is 'md5(2)', zxAnIsisAuthMd5Password is 
+             used to authenticate LSP and SNP packets.
+            
+             Empty string means not configured."
+        ::= { zxAnIsisAuthenticationEntry 4 }    
+
+--------------------------------------------------------------------------------
+-- 2.4 IS-IS Redistribution Objects
+--------------------------------------------------------------------------------
+
+    zxAnIsisRedistributionObjects    OBJECT IDENTIFIER ::= { zxAnIsisObjects 4 }
+
+--------------------------------------------------------------------------------
+-- 2.4.1  IS-IS Redistribution Configuration Table
+--------------------------------------------------------------------------------
+
+    zxAnIsisRedistributeTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnIsisRedistributeEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "IS-IS redistribution configuration table."
+        ::= { zxAnIsisRedistributionObjects 2 }
+
+    zxAnIsisRedistributeEntry  OBJECT-TYPE
+        SYNTAX      ZxAnIsisRedistributeEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "IS-IS redistribution configuration entry."
+        INDEX  { zxAnIsisRedistributeProtoType }
+        ::= { zxAnIsisRedistributeTable 1 }
+
+    ZxAnIsisRedistributeEntry  ::= SEQUENCE {
+        zxAnIsisRedistributeProtoType    INTEGER,
+        zxAnIsisRedistributeLevel        IsisLevel,
+        zxAnIsisRedistributeMetricType   INTEGER,
+        zxAnIsisRedistributeMetric       Integer32,
+        zxAnIsisRedistributeRowStatus    RowStatus
+        }  
+    
+    zxAnIsisRedistributeProtoType  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            connected(1),
+            static(2),
+            rip(3),
+            bgp(4),
+            ospf(5)
+        }
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Redistribution route protocol type."
+        ::= { zxAnIsisRedistributeEntry 1 }
+    
+    zxAnIsisRedistributeLevel  OBJECT-TYPE
+        SYNTAX      IsisLevel
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Redistribution route level."
+         DEFVAL  { level2 }
+        ::= { zxAnIsisRedistributeEntry 2 }
+    
+    zxAnIsisRedistributeMetricType  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            isisProtocol(1),
+            externalProtocol(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Metric type."
+        DEFVAL  { isisProtocol }
+        ::= { zxAnIsisRedistributeEntry 3 }
+
+    zxAnIsisRedistributeMetric  OBJECT-TYPE
+        SYNTAX      Integer32(0..63)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The metric value redistributed into the IS-IS Autonomous System.
+             By default, this object equals the system metric."
+        ::= { zxAnIsisRedistributeEntry 5 }
+
+    zxAnIsisRedistributeRowStatus  OBJECT-TYPE
+        SYNTAX   RowStatus 
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnIsisRedistributeEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+            
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnIsisRedistributeEntry 50 }
+END
+

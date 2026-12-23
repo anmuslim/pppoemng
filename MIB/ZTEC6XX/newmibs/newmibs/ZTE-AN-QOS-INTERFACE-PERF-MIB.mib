@@ -1,0 +1,456 @@
+ZTE-AN-QOS-INTERFACE-PERF-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        TruthValue, DateAndTime                   FROM SNMPv2-TC
+        MODULE-IDENTITY, OBJECT-TYPE,
+        Integer32, Counter64                      FROM SNMPv2-SMI
+        zxAnQos                                   FROM ZTE-AN-SMI
+        ifIndex                                   FROM IF-MIB
+        zxAnSubIfIndex                            FROM ZTE-AN-IF-MIB
+        HCPerfTimeElapsed                         FROM HC-PerfHist-TC-MIB;
+
+    zxAnQosInterfacePerfMib MODULE-IDENTITY
+        LAST-UPDATED    "202012301400Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Wu LianYao
+                         Mail: wu.lianyao@zte.com.cn"
+        DESCRIPTION
+            "The MIB module for the Performance Management of ZTE Access Node
+             QoS interface."
+        REVISION        "202012301400Z"
+        DESCRIPTION
+            "Initial version of this MIB module."
+        ::= { zxAnQos 7 }
+
+--------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 2. QoS Interface Performance Objects
+-- 2.1 Current Minutes Performance Table
+-- 2.2 Current 1 Day Performance Table
+-- 2.3 Historical Minutes Performance Table
+-- 2.4 Historical 1 Day Performance Table
+
+--------------------------------------------------------------------------------
+-- 2. QoS Interface Module Performance Objects
+--------------------------------------------------------------------------------
+
+    zxAnQosIfPerfObjects   OBJECT IDENTIFIER ::= { zxAnQosInterfacePerfMib 2 }
+
+--------------------------------------------------------------------------------
+-- 2.1 Current Minutes Performance Table
+--------------------------------------------------------------------------------
+
+    zxAnQosIfQueueCurrMinPerfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosIfQueueCurrMinPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The current minutes interval performance data table of the
+             QoS interface queue."
+        ::= { zxAnQosIfPerfObjects 2 }
+
+    zxAnQosIfQueueCurrMinPerfEntry OBJECT-TYPE
+        SYNTAX      ZxAnQosIfQueueCurrMinPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The current minutes interval performance data entry of the
+             QoS interface queue."
+        INDEX   { 
+            ifIndex,
+            zxAnSubIfIndex,
+            zxAnQosIfQCMinQueueId
+        }
+        ::= { zxAnQosIfQueueCurrMinPerfTable 1 }
+
+        ZxAnQosIfQueueCurrMinPerfEntry ::= SEQUENCE {
+            zxAnQosIfQCMinQueueId                 Integer32,
+            zxAnQosIfQCMinTimeElapsed             HCPerfTimeElapsed,
+            zxAnQosIfQCMinForwardPkts             Counter64,
+            zxAnQosIfQCMinDiscardPkts             Counter64,
+            zxAnQosIfQCMinDiscardGreenPkts        Counter64,
+            zxAnQosIfQCMinDiscardYellowPkts       Counter64,
+            zxAnQosIfQCMinReset                   INTEGER
+        }
+
+        zxAnQosIfQCMinQueueId OBJECT-TYPE
+            SYNTAX      Integer32 (0..7)
+            MAX-ACCESS  not-accessible
+            STATUS      current
+            DESCRIPTION
+                "Queue ID."
+            ::= { zxAnQosIfQueueCurrMinPerfEntry 1 }
+
+        zxAnQosIfQCMinTimeElapsed  OBJECT-TYPE
+            SYNTAX      HCPerfTimeElapsed
+            UNITS       "Seconds"
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "The number of elapsed seconds in current minutes interval."
+            ::= { zxAnQosIfQueueCurrMinPerfEntry 2 }
+        
+        zxAnQosIfQCMinForwardPkts OBJECT-TYPE
+            SYNTAX      Counter64
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "The number of forwarded packets in current minutes
+                 interval."
+            ::= { zxAnQosIfQueueCurrMinPerfEntry 3 }
+
+        zxAnQosIfQCMinDiscardPkts OBJECT-TYPE
+            SYNTAX      Counter64
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "The number of discarded packets in current minutes
+                 interval."
+            ::= { zxAnQosIfQueueCurrMinPerfEntry 4 }
+
+        zxAnQosIfQCMinDiscardGreenPkts OBJECT-TYPE
+            SYNTAX      Counter64
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "The number of discarded green packets in current minutes
+                 interval."
+            ::= { zxAnQosIfQueueCurrMinPerfEntry 5 }
+
+        zxAnQosIfQCMinDiscardYellowPkts OBJECT-TYPE
+            SYNTAX      Counter64
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "The number of discarded yellow packets in current minutes
+                 interval."
+            ::= { zxAnQosIfQueueCurrMinPerfEntry 6 }
+
+        zxAnQosIfQCMinReset OBJECT-TYPE
+            SYNTAX     INTEGER {
+                perfReset(1)
+            }
+            MAX-ACCESS  read-write
+            STATUS      current
+            DESCRIPTION
+                "Clear all the current minutes performace variables.
+                 When get this variable, always return 1."
+            ::= { zxAnQosIfQueueCurrMinPerfEntry 100 }
+
+--------------------------------------------------------------------------------
+-- 2.2 Current 1 Day Performance Table
+--------------------------------------------------------------------------------
+
+    zxAnQosIfQueueCurr1DayPerfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosIfQueueCurr1DayPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The current 1 day interval performance data table of the
+             QoS interface queue."
+        ::= { zxAnQosIfPerfObjects 3 }
+
+    zxAnQosIfQueueCurr1DayPerfEntry OBJECT-TYPE
+        SYNTAX      ZxAnQosIfQueueCurr1DayPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The current 1 day interval performance data entry of the
+             QoS interface queue."
+        INDEX   {
+            ifIndex,
+            zxAnSubIfIndex,
+            zxAnQosIfQC1DQueueId
+        }
+        ::= { zxAnQosIfQueueCurr1DayPerfTable 1 }
+
+        ZxAnQosIfQueueCurr1DayPerfEntry ::= SEQUENCE {
+            zxAnQosIfQC1DQueueId            Integer32,
+            zxAnQosIfQC1DTimeElapsed        HCPerfTimeElapsed,
+            zxAnQosIfQC1DForwardPkts        Counter64,
+            zxAnQosIfQC1DDiscardPkts        Counter64,
+            zxAnQosIfQC1DDiscardGreenPkts   Counter64,
+            zxAnQosIfQC1DDiscardYellowPkts  Counter64,
+            zxAnQosIfQC1DReset              INTEGER
+        }
+
+        zxAnQosIfQC1DQueueId OBJECT-TYPE
+            SYNTAX      Integer32 (0..7)
+            MAX-ACCESS  not-accessible
+            STATUS      current
+            DESCRIPTION
+                "Queue ID."
+            ::= { zxAnQosIfQueueCurr1DayPerfEntry 1 }
+
+        zxAnQosIfQC1DTimeElapsed  OBJECT-TYPE
+            SYNTAX      HCPerfTimeElapsed
+            UNITS       "Seconds"
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "The number of elapsed seconds in current 1 day interval."
+            ::= { zxAnQosIfQueueCurr1DayPerfEntry 2 }
+        
+        zxAnQosIfQC1DForwardPkts OBJECT-TYPE
+            SYNTAX      Counter64
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "The number of forwarded packets in current 1 day interval."
+            ::= { zxAnQosIfQueueCurr1DayPerfEntry 3 }
+
+        zxAnQosIfQC1DDiscardPkts OBJECT-TYPE
+            SYNTAX      Counter64
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "The number of discarded packets in current 1 day interval."
+            ::= { zxAnQosIfQueueCurr1DayPerfEntry 4 }
+
+        zxAnQosIfQC1DDiscardGreenPkts OBJECT-TYPE
+            SYNTAX      Counter64
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "The number of discarded green packets in current 1 day
+                 interval."
+            ::= { zxAnQosIfQueueCurr1DayPerfEntry 5 }
+
+        zxAnQosIfQC1DDiscardYellowPkts OBJECT-TYPE
+            SYNTAX      Counter64
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "The number of discarded yellow packets in current 1 day
+                 interval."
+            ::= { zxAnQosIfQueueCurr1DayPerfEntry 6 }
+
+        zxAnQosIfQC1DReset OBJECT-TYPE
+            SYNTAX     INTEGER {
+                perfReset(1)
+            }
+            MAX-ACCESS  read-write
+            STATUS      current
+            DESCRIPTION
+                "Clear all the current 1 day performace variables.
+                 When get this variable, always return 1."
+            ::= { zxAnQosIfQueueCurr1DayPerfEntry 100 }
+
+--------------------------------------------------------------------------------
+-- 2.3 Historical Minutes Performance Table
+--------------------------------------------------------------------------------
+
+    zxAnQosIfQueueHisMinPerfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosIfQueueHisMinPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The historical minutes interval performance data table of the
+             QoS interface queue."
+        ::= { zxAnQosIfPerfObjects 4 }
+
+    zxAnQosIfQueueHisMinPerfEntry OBJECT-TYPE
+        SYNTAX      ZxAnQosIfQueueHisMinPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The historical minutes interval performance data entry of the
+             QoS interface queue."
+        INDEX   { 
+            ifIndex,
+            zxAnSubIfIndex,
+            zxAnQosIfQHMinQueueId,
+            zxAnQosIfQHMinIntervalNo
+        }
+        ::= { zxAnQosIfQueueHisMinPerfTable 1 }
+
+        ZxAnQosIfQueueHisMinPerfEntry ::= SEQUENCE {
+            zxAnQosIfQHMinQueueId              Integer32,
+            zxAnQosIfQHMinIntervalNo           Integer32,
+            zxAnQosIfQHMinIntervalValidData    TruthValue,
+            zxAnQosIfQHMinDateTime             DateAndTime,
+            zxAnQosIfQHMinForwardPkts          Counter64,
+            zxAnQosIfQHMinDiscardPkts          Counter64,
+            zxAnQosIfQHMinDiscardGreenPkts     Counter64,
+            zxAnQosIfQHMinDiscardYellowPkts    Counter64
+        }
+
+        zxAnQosIfQHMinQueueId OBJECT-TYPE
+            SYNTAX      Integer32 (0..7)
+            MAX-ACCESS  not-accessible
+            STATUS      current
+            DESCRIPTION
+                "Queue ID."
+            ::= { zxAnQosIfQueueHisMinPerfEntry 1 }
+
+        zxAnQosIfQHMinIntervalNo  OBJECT-TYPE
+            SYNTAX      Integer32
+            MAX-ACCESS  not-accessible
+            STATUS      current
+            DESCRIPTION
+                "The performance data interval number."
+            ::= { zxAnQosIfQueueHisMinPerfEntry 2 }
+
+        zxAnQosIfQHMinIntervalValidData  OBJECT-TYPE
+            SYNTAX      TruthValue
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "Performance data valid flag.
+                 true(1) means valid.
+                 false(2) means invalid and the performace data is useless."
+            ::= { zxAnQosIfQueueHisMinPerfEntry 3 }
+    
+        zxAnQosIfQHMinDateTime OBJECT-TYPE
+            SYNTAX      DateAndTime
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "The minutes interval performance data generation time."
+            ::= { zxAnQosIfQueueHisMinPerfEntry 4 }
+        
+        zxAnQosIfQHMinForwardPkts OBJECT-TYPE
+            SYNTAX      Counter64
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "The number of forwarded packets in historical minutes
+                 interval."
+            ::= { zxAnQosIfQueueHisMinPerfEntry 5 }
+
+        zxAnQosIfQHMinDiscardPkts OBJECT-TYPE
+            SYNTAX      Counter64
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "The number of discarded packets in historical minutes
+                 interval."
+            ::= { zxAnQosIfQueueHisMinPerfEntry 6 }
+
+        zxAnQosIfQHMinDiscardGreenPkts OBJECT-TYPE
+            SYNTAX      Counter64
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "The number of discarded green packets in historical
+                  minutes interval."
+            ::= { zxAnQosIfQueueHisMinPerfEntry 7 }
+
+        zxAnQosIfQHMinDiscardYellowPkts OBJECT-TYPE
+            SYNTAX      Counter64
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "The number of discarded yellow packets in historical
+                 minutes interval."
+            ::= { zxAnQosIfQueueHisMinPerfEntry 8 }
+
+--------------------------------------------------------------------------------
+-- 2.4 Historical 1 Day Performance Table
+--------------------------------------------------------------------------------
+
+    zxAnQosIfQueueHis1DayPerfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnQosIfQueueHis1DayPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The historical 1 day interval performance data table of the
+             QoS interface queue."
+        ::= { zxAnQosIfPerfObjects 5 }
+
+    zxAnQosIfQueueHis1DayPerfEntry OBJECT-TYPE
+        SYNTAX      ZxAnQosIfQueueHis1DayPerfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The historical 1 day interval performance data entry of the
+             QoS interface queue."
+        INDEX   { 
+            ifIndex,
+            zxAnSubIfIndex,
+            zxAnQosIfQH1DQueueId,
+            zxAnQosIfQH1DIntervalNo
+        }
+        ::= { zxAnQosIfQueueHis1DayPerfTable 1 }
+
+        ZxAnQosIfQueueHis1DayPerfEntry ::= SEQUENCE {
+            zxAnQosIfQH1DQueueId              Integer32,
+            zxAnQosIfQH1DIntervalNo           Integer32,
+            zxAnQosIfQH1DIntervalValidData    TruthValue,
+            zxAnQosIfQH1DDateTime             DateAndTime,
+            zxAnQosIfQH1DForwardPkts          Counter64,
+            zxAnQosIfQH1DDiscardPkts          Counter64,
+            zxAnQosIfQH1DDiscardGreenPkts     Counter64,
+            zxAnQosIfQH1DDiscardYellowPkts    Counter64
+        }
+
+        zxAnQosIfQH1DQueueId OBJECT-TYPE
+            SYNTAX      Integer32 (0..7)
+            MAX-ACCESS  not-accessible
+            STATUS      current
+            DESCRIPTION
+                "Queue ID."
+            ::= { zxAnQosIfQueueHis1DayPerfEntry 1 }
+
+        zxAnQosIfQH1DIntervalNo  OBJECT-TYPE
+            SYNTAX      Integer32
+            MAX-ACCESS  not-accessible
+            STATUS      current
+            DESCRIPTION
+                "The performance data interval number."
+            ::= { zxAnQosIfQueueHis1DayPerfEntry 2 }
+
+        zxAnQosIfQH1DIntervalValidData  OBJECT-TYPE
+            SYNTAX      TruthValue
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "Performance data valid flag.
+                 true(1) means valid.
+                 false(2) means invalid and the performace data is useless."
+            ::= { zxAnQosIfQueueHis1DayPerfEntry 3 }
+    
+        zxAnQosIfQH1DDateTime OBJECT-TYPE
+            SYNTAX      DateAndTime
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "The 1 day interval performance data generation time."
+            ::= { zxAnQosIfQueueHis1DayPerfEntry 4 }
+        
+        zxAnQosIfQH1DForwardPkts OBJECT-TYPE
+            SYNTAX      Counter64
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "The number of forwarded packets in historical 1 day
+                 interval."
+            ::= { zxAnQosIfQueueHis1DayPerfEntry 5 }
+
+        zxAnQosIfQH1DDiscardPkts OBJECT-TYPE
+            SYNTAX      Counter64
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "The number of discarded packets in historical 1 day
+                 interval."
+            ::= { zxAnQosIfQueueHis1DayPerfEntry 6 }
+
+        zxAnQosIfQH1DDiscardGreenPkts OBJECT-TYPE
+            SYNTAX      Counter64
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "The number of discarded green packets in historical 1 day
+                 interval."
+            ::= { zxAnQosIfQueueHis1DayPerfEntry 7 }
+
+        zxAnQosIfQH1DDiscardYellowPkts OBJECT-TYPE
+            SYNTAX      Counter64
+            MAX-ACCESS  read-only
+            STATUS      current
+            DESCRIPTION
+                "The number of discarded yellow packets in historical 1 day
+                 interval."
+            ::= { zxAnQosIfQueueHis1DayPerfEntry 8 }
+END

@@ -1,0 +1,494 @@
+ZTE-AN-PPPOE-STATS-MIB DEFINITIONS ::= BEGIN
+IMPORTS
+    Counter32, MODULE-IDENTITY, OBJECT-TYPE, Integer32 FROM SNMPv2-SMI
+    zxAnServiceSecurity                                FROM ZTE-AN-SMI
+    zxAnSubIfIndex                                     FROM ZTE-AN-IF-MIB
+    ifIndex                                            FROM IF-MIB;
+
+    zxAnPppoeStatsMib MODULE-IDENTITY
+        LAST-UPDATED    "202101071000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Chang Chengpeng ZTE Corporation
+                         Mail: chang.chengpeng@zte.com.cn
+                         Tel : +86-21-68897487"
+
+        DESCRIPTION     
+          "The MIB module for the management of PPPoE statistics."
+
+        REVISION        "202101071000Z"
+        DESCRIPTION
+          "Initial version of this MIB module."
+        ::= { zxAnServiceSecurity 82}
+
+    zxAnPppoeStatObjects         OBJECT IDENTIFIER ::= {zxAnPppoeStatsMib 2}
+
+--------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 2.1 zxAnPppoeStatIfTable
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 2.1 zxAnPppoeStatIfTable
+--------------------------------------------------------------------------------
+    zxAnPppoeStatIfTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnPppoeStatIfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "PPPoE statistics information of interfaces table."
+        ::= { zxAnPppoeStatObjects 2 }
+        
+    zxAnPppoeStatIfEntry OBJECT-TYPE
+        SYNTAX      ZxAnPppoeStatIfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "PPPoE statistics information of interfaces entry."
+        INDEX    { ifIndex, zxAnSubIfIndex}
+        ::= { zxAnPppoeStatIfTable 1 }
+        
+    ZxAnPppoeStatIfEntry ::= SEQUENCE {
+        zxAnPppoeIfRxClntPkts           Counter32,
+        zxAnPppoeIfPadiRxClntPkts       Counter32,
+        zxAnPppoeIfPadrRxClntPkts       Counter32,
+        zxAnPppoeIfPadtRxClntPkts       Counter32,
+        zxAnPppoeIfOtherRxClntPkts      Counter32,
+                                        
+        zxAnPppoeIfRxSvrPkts            Counter32,
+        zxAnPppoeIfPadoRxSvrPkts        Counter32,
+        zxAnPppoeIfPadsRxSvrPkts        Counter32,
+        zxAnPppoeIfPadtRxSvrPkts        Counter32,
+        zxAnPppoeIfOtherRxSvrPkts       Counter32,
+                                        
+        zxAnPppoeIfTxClntPkts           Counter32,
+        zxAnPppoeIfPadoTxClntPkts       Counter32,
+        zxAnPppoeIfPadsTxClntPkts       Counter32,
+        zxAnPppoeIfPadtTxClntPkts       Counter32,
+                                        
+        zxAnPppoeIfTxSvrPkts            Counter32,
+        zxAnPppoeIfPadiTxSvrPkts        Counter32,
+        zxAnPppoeIfPadrTxSvrPkts        Counter32,
+        zxAnPppoeIfPadtTxSvrPkts        Counter32,
+                                        
+        zxAnPppoeIfDiscardRxClntPkts    Counter32,
+        zxAnPppoeIfReverseRxClntPkts    Counter32,
+        zxAnPppoeIfUnknownRxClntPkts    Counter32,
+        zxAnPppoeIfSizeExRxClntPkts     Counter32,
+        zxAnPppoeIfPktLenErrRxClntPkts  Counter32,
+        zxAnPppoeIfPayLenErrRxClntPkts  Counter32,
+        zxAnPppoeIfTagLenErrRxClntPkts  Counter32,
+        zxAnPppoeIfIfInvalidRxClntPkts  Counter32,
+        zxAnPppoeIfAllocErrRxClntPkts   Counter32,
+
+        zxAnPppoeIfDiscardRxSvrPkts     Counter32,
+        zxAnPppoeIfReverseRxSvrPkts     Counter32,
+        zxAnPppoeIfUnknownRxSvrPkts     Counter32,
+        zxAnPppoeIfSizeExRxSvrPkts      Counter32,
+        zxAnPppoeIfPktLenErrRxSvrPkts   Counter32,
+        zxAnPppoeIfPayLenErrRxSvrPkts   Counter32,
+        zxAnPppoeIfTagLenErrRxSvrPkts   Counter32,
+        zxAnPppoeIfIfInvalidRxSvrPkts   Counter32,
+        zxAnPppoeIfAllocErrRxSvrPkts    Counter32,
+
+        zxAnPppoeIfPiaRxClntPkts        Counter32,
+        zxAnPppoeIfInsertTagRxClntPkts  Counter32,
+        zxAnPppoeIfUntrustRxClntPkts    Counter32,
+        zxAnPppoeIfExMaxTagRxClntPkts   Counter32,
+        zxAnPppoeIfFailCoTagRxClntPkts  Counter32,
+                                            
+        zxAnPppoeIfPiaRxSvrPkts         Counter32,
+        zxAnPppoeIfRemovedTagRxSvrPkts  Counter32,
+        zxAnPppoeIfReset                Integer32
+    } 
+
+    zxAnPppoeIfRxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The total number of packets received from client which are allowed 
+             through."
+    ::= { zxAnPppoeStatIfEntry 1 }
+
+    zxAnPppoeIfPadiRxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of PADI packets received from client which are allowed 
+             through."
+        ::= { zxAnPppoeStatIfEntry 2 }
+
+    zxAnPppoeIfPadrRxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of PADR packets received from client which are allowed 
+             through."
+        ::= { zxAnPppoeStatIfEntry 3 }
+
+    zxAnPppoeIfPadtRxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of PADT packets received from client which are allowed 
+             through."
+        ::= { zxAnPppoeStatIfEntry 4 }
+
+    zxAnPppoeIfOtherRxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of other packets received from client which are allowed 
+             through."
+        ::= { zxAnPppoeStatIfEntry 5 }
+
+    zxAnPppoeIfRxSvrPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The total number of packets received from server which are allowed 
+             through."
+        ::= { zxAnPppoeStatIfEntry 11 }
+
+    zxAnPppoeIfPadoRxSvrPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of PADO packets received from server which are allowed 
+             through."
+        ::= { zxAnPppoeStatIfEntry 12 }
+
+    zxAnPppoeIfPadsRxSvrPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of PADS packets received from server which are allowed 
+             through."
+        ::= { zxAnPppoeStatIfEntry 13 }
+
+    zxAnPppoeIfPadtRxSvrPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of PADT packets received from server which are allowed 
+             through."
+        ::= { zxAnPppoeStatIfEntry 14 }
+
+    zxAnPppoeIfOtherRxSvrPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of other packets received from server which are allowed 
+             through."
+        ::= { zxAnPppoeStatIfEntry 15 }
+
+    zxAnPppoeIfTxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The total number of packets sent to client which are allowed 
+             through."
+        ::= { zxAnPppoeStatIfEntry 21 }
+
+    zxAnPppoeIfPadoTxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of PADO packets sent to client which are allowed 
+             through."
+        ::= { zxAnPppoeStatIfEntry 22 }
+
+    zxAnPppoeIfPadsTxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of PADS packets sent to client which are allowed 
+             through."
+        ::= { zxAnPppoeStatIfEntry 23 }
+
+    zxAnPppoeIfPadtTxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of PADT packets sent to client which are allowed 
+             through."
+        ::= { zxAnPppoeStatIfEntry 24 }
+
+    zxAnPppoeIfTxSvrPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The total number of packets sent to server which are allowed 
+             through."
+        ::= { zxAnPppoeStatIfEntry 31 }
+
+    zxAnPppoeIfPadiTxSvrPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of PADI packets sent to server which are allowed 
+             through."
+        ::= { zxAnPppoeStatIfEntry 32 }
+
+    zxAnPppoeIfPadrTxSvrPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of PADR packets sent to server which are allowed 
+             through."
+        ::= { zxAnPppoeStatIfEntry 33 }
+
+    zxAnPppoeIfPadtTxSvrPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of PADT packets sent to server which are allowed 
+             through."
+        ::= { zxAnPppoeStatIfEntry 34 }
+
+    zxAnPppoeIfDiscardRxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The total number of discarded packets received from client."
+        ::= { zxAnPppoeStatIfEntry 41 }
+
+    zxAnPppoeIfReverseRxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of reversed packets received from client."
+        ::= { zxAnPppoeStatIfEntry 42 }
+
+    zxAnPppoeIfUnknownRxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of unknown type packets received from client."
+        ::= { zxAnPppoeStatIfEntry 43 }
+
+    zxAnPppoeIfSizeExRxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of packets, which exceeds maximum size, received from 
+             client."
+        ::= { zxAnPppoeStatIfEntry 44 }
+
+    zxAnPppoeIfPktLenErrRxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of packets, whose length is error, received from 
+             client."
+        ::= { zxAnPppoeStatIfEntry 45 }
+
+    zxAnPppoeIfPayLenErrRxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of packets, whose payload length is error, received 
+             from client."
+        ::= { zxAnPppoeStatIfEntry 46 }
+
+    zxAnPppoeIfTagLenErrRxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of packets, whose tag length is error, received from 
+             client."
+        ::= { zxAnPppoeStatIfEntry 47 }
+
+    zxAnPppoeIfIfInvalidRxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of packets, which interface is not supported, received
+             from client."
+        ::= { zxAnPppoeStatIfEntry 48 }
+
+    zxAnPppoeIfAllocErrRxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of packets, which memory is allocated in error, received 
+             from client."
+        ::= { zxAnPppoeStatIfEntry 49 }
+
+    zxAnPppoeIfDiscardRxSvrPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The total number of discarded packets received from server."
+        ::= { zxAnPppoeStatIfEntry 61 }
+
+    zxAnPppoeIfReverseRxSvrPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of reversed packets received from server."
+        ::= { zxAnPppoeStatIfEntry 62 }
+
+    zxAnPppoeIfUnknownRxSvrPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of unknown type packets received from server."
+        ::= { zxAnPppoeStatIfEntry 63 }
+
+    zxAnPppoeIfSizeExRxSvrPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of packets, which exceeds maximum size, received from 
+             server."
+        ::= { zxAnPppoeStatIfEntry 64 }
+
+    zxAnPppoeIfPktLenErrRxSvrPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of packets, whose length is error, received from 
+             server."
+        ::= { zxAnPppoeStatIfEntry 65 }
+
+    zxAnPppoeIfPayLenErrRxSvrPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of packets, whose payload length is error, received 
+             from server."    
+        ::= { zxAnPppoeStatIfEntry 66 }
+
+    zxAnPppoeIfTagLenErrRxSvrPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of packets, whose tag length is error, received from 
+             server."
+        ::= { zxAnPppoeStatIfEntry 67 }
+
+    zxAnPppoeIfIfInvalidRxSvrPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of packets, which interface is not supported, received
+             from server."
+        ::= { zxAnPppoeStatIfEntry 68 }
+
+    zxAnPppoeIfAllocErrRxSvrPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of packets, which memory is allocated in error, received
+             from server."
+        ::= { zxAnPppoeStatIfEntry 69 }
+
+    zxAnPppoeIfPiaRxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The total number of PPPoE intermediate agent packets received from 
+             client and sent to server."
+        ::= { zxAnPppoeStatIfEntry 81 }
+
+    zxAnPppoeIfInsertTagRxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of packets, which vendor specific tag is inserted, 
+             received from client and sent to server."
+        ::= { zxAnPppoeStatIfEntry 82 }
+
+    zxAnPppoeIfUntrustRxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of untrusted tag packets received from client."
+        ::= { zxAnPppoeStatIfEntry 83 }
+
+    zxAnPppoeIfExMaxTagRxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of packets, whose tag exceeds maximum size, received 
+             from client."
+        ::= { zxAnPppoeStatIfEntry 84 }
+
+    zxAnPppoeIfFailCoTagRxClntPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of packets, which vendor tag is constructed in 
+             failure, received from client."
+        ::= { zxAnPppoeStatIfEntry 85 }
+
+    zxAnPppoeIfPiaRxSvrPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The total number of PPPoE intermediate agent packets received from 
+             server and sent to client."
+        ::= { zxAnPppoeStatIfEntry 91 }
+
+    zxAnPppoeIfRemovedTagRxSvrPkts  OBJECT-TYPE
+        SYNTAX      Counter32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The number of packets, which vendor specific tag is removed, 
+             received from server and sent to client."
+        ::= { zxAnPppoeStatIfEntry 92 }
+
+    zxAnPppoeIfReset OBJECT-TYPE
+        SYNTAX      Integer32 (0..1)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The action object to reset the statistics values.
+             When reset the statistics, it must be set to '1', associated
+             with corresponding index.
+             When be queried, it always returns '0'."
+        ::= { zxAnPppoeStatIfEntry 200 }
+END

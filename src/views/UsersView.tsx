@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
-import { User } from '../types/index.ts';
+import { User, OltAccess } from '../types/index.ts';
+import { OltAccessEditor, OltOption, describeOltAccess } from './users/OltAccessEditor.tsx';
 import { api } from '../api/client.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { DataTable } from '../components/common/DataTable.tsx';
@@ -29,6 +30,7 @@ import {
   Lock,
   SquareTerminal,
   Wrench,
+  Gauge,
 } from 'lucide-react';
 
 export const ALL_MENUS = [
@@ -40,7 +42,8 @@ export const ALL_MENUS = [
   { id: 'queues', label: 'Simple Queues', desc: 'Manajemen Queue & Limit', icon: <GitFork className="w-3.5 h-3.5" /> },
   { id: 'pools', label: 'IP Pool', desc: 'Alokasi IP Address Pool', icon: <Database className="w-3.5 h-3.5" /> },
   { id: 'olt', label: 'Aktivasi OLT', desc: 'Generator Script & Terminal OLT', icon: <SquareTerminal className="w-3.5 h-3.5" /> },
-  { id: 'olt_settings', label: 'Pengaturan OLT', desc: 'Kelola Node OLT, Area, Template, Shortcut', icon: <Wrench className="w-3.5 h-3.5" /> },
+  { id: 'olt_settings', label: 'Pengaturan OLT', desc: 'Kelola Node OLT, Area, Template, Shortcut, OLT Monitoring', icon: <Wrench className="w-3.5 h-3.5" /> },
+  { id: 'olt_monitor', label: 'Monitoring OLT', desc: 'Status ONU & Redaman (SNMP) ZTE / C-Data / VSOL', icon: <Gauge className="w-3.5 h-3.5" /> },
   { id: 'audit', label: 'Riwayat Aktivitas', desc: 'Audit Log & Jejak Aksi', icon: <History className="w-3.5 h-3.5" /> },
   { id: 'users', label: 'Manajemen User', desc: 'Kelola User & Hak Akses', icon: <UsersIcon className="w-3.5 h-3.5" /> },
 ];
@@ -65,6 +68,7 @@ export const UsersView: React.FC = () => {
     role: 'superadmin' | 'operator' | 'technician';
     allowedMenus: string[];
     status: 'active' | 'suspended';
+    oltAccess: OltAccess | null;
   }>({
     username: '',
     name: '',
@@ -72,7 +76,30 @@ export const UsersView: React.FC = () => {
     role: 'operator',
     allowedMenus: ['dashboard', 'secrets', 'active'],
     status: 'active',
+    oltAccess: null,
   });
+
+  // Daftar OLT Monitoring untuk pembatasan akses per OLT (dimuat saat form dibuka).
+  const [oltOptions, setOltOptions] = useState<OltOption[] | null>(null);
+  const [oltLoading, setOltLoading] = useState(false);
+  const [oltError, setOltError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isFormOpen) return;
+    let cancelled = false;
+    setOltLoading(true);
+    setOltError(null);
+    api.oltMonitor
+      .list()
+      .then((r) => {
+        if (cancelled) return;
+        setOltOptions(r.data.devices.map((d) => ({ id: d.id, name: d.name, vendorLabel: d.vendorLabel, host: d.host })));
+      })
+      .catch((err) => !cancelled && setOltError(err.message))
+      .finally(() => !cancelled && setOltLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [isFormOpen]);
 
   const fetchUsers = async () => {
     try {
@@ -101,6 +128,7 @@ export const UsersView: React.FC = () => {
       role: 'operator',
       allowedMenus: ['dashboard', 'secrets', 'active', 'queues'],
       status: 'active',
+      oltAccess: null,
     });
     setIsFormOpen(true);
   };
@@ -114,6 +142,7 @@ export const UsersView: React.FC = () => {
       role: (u.role as any) || 'operator',
       allowedMenus: u.allowedMenus || ['dashboard'],
       status: u.status || 'active',
+      oltAccess: u.oltAccess ?? null,
     });
     setIsFormOpen(true);
   };
@@ -173,12 +202,14 @@ export const UsersView: React.FC = () => {
       return;
     }
 
+    // Akses OLT hanya dikirim bila diubah di form (null = bawaan: semua OLT, hanya lihat).
+    const payload = { ...formData, oltAccess: formData.oltAccess ?? undefined };
     try {
       if (editingUser) {
-        await api.users.update(editingUser.id, formData);
+        await api.users.update(editingUser.id, payload);
         success('User Diperbarui', `Akun '${formData.username}' berhasil diperbarui.`);
       } else {
-        await api.users.create(formData);
+        await api.users.create(payload);
         success('User Dibuat', `Akun baru '${formData.username}' berhasil ditambahkan.`);
       }
       setIsFormOpen(false);
@@ -300,6 +331,14 @@ export const UsersView: React.FC = () => {
                 );
               })}
               {menus.length === 0 && <span className="text-slate-400 text-[10px]">Tanpa akses menu</span>}
+              {menus.includes('olt_monitor') && !menus.includes('olt_settings') && (
+                <span
+                  className="px-1.5 py-0.5 rounded-sm bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-[10px] font-medium border border-sky-200 dark:border-sky-900"
+                  title="Akses Monitoring OLT"
+                >
+                  OLT: {describeOltAccess(u.oltAccess)}
+                </span>
+              )}
             </div>
           );
         },
@@ -597,6 +636,23 @@ export const UsersView: React.FC = () => {
               })}
             </div>
           </div>
+
+          {formData.role !== 'superadmin' && formData.allowedMenus.includes('olt_monitor') && (
+            formData.allowedMenus.includes('olt_settings') ? (
+              <p className="text-[11px] text-slate-500 dark:text-zinc-400 px-1">
+                Pengguna dengan <b>Pengaturan OLT</b> selalu punya akses penuh (lihat & aksi) ke semua OLT di Monitoring OLT.
+                Hapus centang Pengaturan OLT untuk membatasi per OLT.
+              </p>
+            ) : (
+              <OltAccessEditor
+                value={formData.oltAccess}
+                onChange={(oltAccess) => setFormData((prev) => ({ ...prev, oltAccess }))}
+                devices={oltOptions}
+                loading={oltLoading}
+                loadError={oltError}
+              />
+            )
+          )}
 
           <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-zinc-800">
             <button

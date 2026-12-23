@@ -1,0 +1,185 @@
+ZTE-AN-HTTP-TEST-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS 
+        MODULE-IDENTITY, OBJECT-TYPE, Integer32         FROM SNMPv2-SMI
+        RowStatus, DisplayString                        FROM SNMPv2-TC
+        InetAddress, InetAddressType                    FROM INET-ADDRESS-MIB
+        zxAn                                            FROM ZTE-AN-TC-MIB;
+        
+    zxAnHttpTestMib MODULE-IDENTITY
+        LAST-UPDATED  "201311271014Z"
+        ORGANIZATION  "ZTE Corporation"
+        CONTACT-INFO  "zhangwenjun
+                       Mail: 169799@zte.com.cn
+                       Tel : +86-025-88014079"
+        DESCRIPTION   "The MIB module for the management of 
+                       HTTP(web server) test."
+        REVISION      "201311271014Z"
+        DESCRIPTION   "Initial version of this MIB module."
+        ::= {zxAn 350}
+
+    zxAnHttpTestObjects  OBJECT IDENTIFIER ::= { zxAnHttpTestMib 2 }
+
+--------------------------------------------------------------------------------
+-- zxAnHttpTestTable
+--------------------------------------------------------------------------------
+
+    zxAnHttpTestTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnHttpTestEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "HTTP(web server) test table."
+       ::= { zxAnHttpTestObjects  2 }
+
+    zxAnHttpTestEntry OBJECT-TYPE
+        SYNTAX      ZxAnHttpTestEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "A zxAnHttpTestTable entry."
+        INDEX { zxAnHttpTestIndex }
+        ::= { zxAnHttpTestTable 1 }
+    
+    ZxAnHttpTestEntry ::= SEQUENCE {
+        zxAnHttpTestIndex               Integer32,
+        zxAnHttpTestUrl                 DisplayString,
+        zxAnHttpTestDnsServerIpType     InetAddressType,
+        zxAnHttpTestDnsServerIp         InetAddress,
+        zxAnHttpTestStatus              INTEGER,
+        zxAnHttpTestAbortedReason       INTEGER,
+        zxAnHttpTestHttpTestDelay       Integer32,
+        zxAnHttpTestWebServerRsp        DisplayString,
+        zxAnHttpTestRowStatus           RowStatus
+        }
+    
+    zxAnHttpTestIndex OBJECT-TYPE
+        SYNTAX      Integer32(1..100)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "HTTP test index."
+        ::= { zxAnHttpTestEntry 1 }
+
+    zxAnHttpTestUrl OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..256))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "URL for HTTP test."
+        ::= { zxAnHttpTestEntry 2 }
+        
+    zxAnHttpTestDnsServerIpType  OBJECT-TYPE
+        SYNTAX      InetAddressType  
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "DNS server IP address type."
+        ::= { zxAnHttpTestEntry 3 }
+
+    zxAnHttpTestDnsServerIp  OBJECT-TYPE
+        SYNTAX      InetAddress  
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "DNS server IP address."
+        ::= { zxAnHttpTestEntry 4 }
+
+    zxAnHttpTestStatus OBJECT-TYPE
+        SYNTAX      INTEGER {
+            notStarted(1),
+            inProgress(2),
+            success(3),
+            aborted(4),
+            failed(5)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "HTTP test status.
+             Possible values are:
+             notStarted(1)   - HTTP test is not started.   
+             inProgress(2)   - HTTP test process is in progress.
+             success(3)      - HTTP test is completed successfully.
+             aborted(4)      - HTTP test process aborted. Reference 
+                               zxAnHttpTestAbortedReason for details.
+
+             failed(5)       - HTTP test is completed but failed."
+        ::= { zxAnHttpTestEntry 5 }
+        
+    zxAnHttpTestAbortedReason OBJECT-TYPE
+         SYNTAX      INTEGER {
+             none(1),
+             parsingUrlFailed(2),
+             dnsTimeout(3),
+             resolvingDnsFailed(4),
+             systemGeneralError(5),
+             connectTimeout(6),
+             getDataTimeout(7),
+             requestDenied(8),
+             netUnreachable(9),
+             redirectedTooManyTimes(10),
+             parsingRedirectedUrlFailed(11),
+             resolvingRedirectedDnsFailed(12),
+             others(20)
+        }
+        MAX-ACCESS   read-only
+        STATUS       current
+        DESCRIPTION
+            "The reason for HTTP test aborted.
+             Possible values are:
+             none(1)                            - None.
+             parsingUrlFailed(2)                - Parsing URL failed.
+             dnsTimeout(3)                      - Connecting with DNS server timeout.
+             resolvingDnsFailed(4)              - Resolving DNS failed.
+             systemGeneralError(5)              - System general error.
+             connectTimeout(6)                  - Connecting with web server timeout.
+             getDataTimeout(7)                  - Getting data from web server timeout.
+             requestDenied(8)                   - Request denied by web server.
+             netUnreachable(9)                  - Network unreachable.
+             redirectedTooManyTimes(10)         - Redirected too many times.
+             parsingRedirectedUrlFailed(11)     - Parsing redirected URL failed.
+             resolvingRedirectedDnsFailed(12)   - Resolving redirected DNS failed.
+             others(20)                         - Others."
+        ::= { zxAnHttpTestEntry 6 }
+
+    zxAnHttpTestHttpTestDelay  OBJECT-TYPE
+        SYNTAX      Integer32 
+        UNITS       "milliseconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Response delay of HTTP resquest from web server."
+        ::= { zxAnHttpTestEntry 7 }       
+   
+    zxAnHttpTestWebServerRsp  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..256))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Response information of HTTP request from web server.
+             Empty string means HTTP test aborted." 
+        ::= { zxAnHttpTestEntry 8 }
+
+    zxAnHttpTestRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAnHttpTestEntry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6)."
+
+        ::= { zxAnHttpTestEntry 50 }
+ 
+--------------------------------------------------------------------------------
+
+END

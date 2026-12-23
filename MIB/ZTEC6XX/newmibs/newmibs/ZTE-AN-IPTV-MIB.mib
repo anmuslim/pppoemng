@@ -1,0 +1,1183 @@
+ZTE-AN-IPTV-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+    MODULE-IDENTITY, OBJECT-TYPE, NOTIFICATION-TYPE, 
+    Integer32,IpAddress                                 FROM SNMPv2-SMI
+    OBJECT-GROUP,MODULE-COMPLIANCE                      FROM SNMPv2-CONF
+    InetAddress,InetAddressType                         FROM INET-ADDRESS-MIB
+    DisplayString,RowStatus,DateAndTime                 FROM SNMPv2-TC
+    ZxAnPortList,ZxAnIdList                             FROM ZTE-AN-TC-MIB
+    ifIndex                                             FROM IF-MIB
+    zxAnSubIfIndex                                      FROM ZTE-AN-IF-MIB
+    zxAnMulticast                                       FROM ZTE-AN-SMI;
+
+    zxAnIptvMib MODULE-IDENTITY
+        LAST-UPDATED    "201306081600Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Hu Qiong  ZTE Corporation
+                         Mail: hu.qiong2@zte.com.cn
+                         Tel : +86-21-68897487"
+        DESCRIPTION     
+            "This MIB defines managed objects of zte IPTV service."
+        REVISION        "201306081600Z"
+        DESCRIPTION     
+            "Initial version of this MIB module."
+        ::= {zxAnMulticast 20}   
+
+-------------------------------------------------------------------------------
+-- Following objects are defined.
+-- 1. IPTV Global Objects
+-- 1.20 zxAnIptvRenameObjects
+-- 1.100 zxAnIptvCapabilities
+-- 2. IPTV Objects
+-- 2.1 zxAnIptvPreviewObjects
+-- 2.1.1 zxAnIptvPrwGlobalObjects
+-- 2.1.2 zxAnIptvPrwProfileConfTable
+-- 2.2 zxAnIptvChannelObjects
+-- 2.2.2 zxAnIptvChannelTable
+-- 2.3 zxAnIptvPackageObjects
+-- 2.3.1 zxAnIptvPkgGlobalObjects
+-- 2.3.2 zxAnIptvPkgTable
+-- 2.3.3 zxAnIptvPkgChannelTable
+-- 2.4 zxAnIptvIfObjects
+-- 2.4.1 zxAnIptvIfGlobalObjects
+-- 2.4.2 zxAnIptvIfTable
+-- 2.4.3 zxAnIptvIfPkgTable
+-- 2.4.4 zxAnIptvPkgPortListTable
+-- 2.4.5 zxAnIptvPkgPortListIITable
+-- 2.5 zxAnIptvCdrObjects
+-- 2.5.1 zxAnIptvCdrGlobalObjects
+-- 2.5.2 zxAnIptvCdrServerTable
+-- 4. IPTV Conformance Information
+-------------------------------------------------------------------------------
+
+    zxAnIptvGlobalObjects         
+        OBJECT IDENTIFIER ::= {zxAnIptvMib 1}
+    zxAnIptvObjects           
+        OBJECT IDENTIFIER ::= {zxAnIptvMib 2}
+    zxAnIptvConformance           
+        OBJECT IDENTIFIER ::= {zxAnIptvMib 4}
+    
+    zxAnIptvPreviewObjects            
+        OBJECT IDENTIFIER ::= {zxAnIptvObjects 1}
+    zxAnIptvChannelObjects               
+        OBJECT IDENTIFIER ::= {zxAnIptvObjects 2}
+    zxAnIptvPackageObjects               
+        OBJECT IDENTIFIER ::= {zxAnIptvObjects 3}
+    zxAnIptvIfObjects                  
+        OBJECT IDENTIFIER ::= {zxAnIptvObjects 4}
+    zxAnIptvCdrObjects                  
+        OBJECT IDENTIFIER ::= {zxAnIptvObjects 5}
+
+-------------------------------------------------------------------------------
+-- 1. IPTV Global Objects
+-------------------------------------------------------------------------------       
+-------------------------------------------------------------------------------
+-- 1.20 zxAnIptvRenameObjects
+-------------------------------------------------------------------------------
+
+    zxAnIptvRenameObjects
+        OBJECT IDENTIFIER ::= { zxAnIptvGlobalObjects 20 }
+    
+    zxAnIptvRenameType  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            channel(1),
+            package(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+            "Rename type."
+        ::={zxAnIptvRenameObjects 1} 
+        
+    zxAnIptvRenameOldName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+            "Old name."
+        ::={zxAnIptvRenameObjects 2}
+        
+    zxAnIptvRenameNewName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+            "New name."
+        ::={zxAnIptvRenameObjects 3}
+
+-------------------------------------------------------------------------------
+-- 1.100 zxAnIptvCapabilities
+-------------------------------------------------------------------------------
+    zxAnIptvCapabilities OBJECT-TYPE
+        SYNTAX      BITS {
+            supportChannelGrpIpSrcIpFixedLen(0),
+            supportPkgPortListIITable(1)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The IPTV compatibility.
+             The bit value 1 means the function represented by this bit is 
+             supported by this equipment.
+             bit 0: value 1 means supporting zxAnIptvChannelGrpIpAddr and 
+                    zxAnIptvChannelSrcIpAddr are configured by 
+                    OCTET STRING(SIZE(4)) for IPv4.
+             bit 1: value 1 means supporting zxAnIptvPkgPortListIITable
+                    and no supporting zxAnIptvPkgPortListTable.
+             NOTE: No recommended to display it in NMS." 
+        ::= { zxAnIptvGlobalObjects  100 }
+
+-------------------------------------------------------------------------------
+-- 2. IPTV Objects
+-------------------------------------------------------------------------------        
+-------------------------------------------------------------------------------
+-- 2.1 zxAnIptvPreviewObjects
+-------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+-- 2.1.1 zxAnIptvPrwGlobalObjects
+-------------------------------------------------------------------------------
+
+    zxAnIptvPrwGlobalObjects
+        OBJECT IDENTIFIER ::= {zxAnIptvPreviewObjects 1}
+   
+    zxAnIptvPrwEnable OBJECT-TYPE
+        SYNTAX    INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS      read-write
+        STATUS          current
+        DESCRIPTION
+            "Enable/disable IPTV preview service."
+        DEFVAL { enabled }             
+        ::= { zxAnIptvPrwGlobalObjects 1 }
+         
+    zxAnIptvPrwTimesManualReset OBJECT-TYPE
+        SYNTAX    INTEGER {
+            reset(1)
+        }
+        MAX-ACCESS  read-write
+        STATUS current
+        DESCRIPTION
+            "Reset preview times manually.
+            When get this variable, always return 1."
+        ::= { zxAnIptvPrwGlobalObjects 2 }
+
+    zxAnIptvPrwTimesAutoResetTime OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Time to reset preview times automatically every day. 
+            For example:HH:MM:SS.(02:22:33)."
+        ::= { zxAnIptvPrwGlobalObjects 3 }
+
+-------------------------------------------------------------------------------
+-- 2.1.2 zxAnIptvPrwProfileConfTable
+-------------------------------------------------------------------------------
+
+    zxAnIptvPrwProfileConfTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF ZxAnIptvPrwProfileConfEntry
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "A table that contains IPTV preview profiles."
+        ::= { zxAnIptvPreviewObjects 2 }
+
+    zxAnIptvPrwProfileConfEntry OBJECT-TYPE
+        SYNTAX ZxAnIptvPrwProfileConfEntry
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "IPTV preview profiles entry."
+        INDEX {zxAnIptvPrwProfileName }
+        ::= { zxAnIptvPrwProfileConfTable 1 }
+
+    ZxAnIptvPrwProfileConfEntry  ::= SEQUENCE {
+        zxAnIptvPrwProfileName              DisplayString,
+        zxAnIptvPrwMaxPrwTimes              Integer32,
+        zxAnIptvPrwMaxPrwDuration           Integer32,
+        zxAnIptvPrwBlackoutInterval         Integer32,
+        zxAnIptvPrwRecognizeTime            Integer32,
+        zxAnIptvPrwProfileRowStatus         RowStatus
+    }
+            
+    zxAnIptvPrwProfileName OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Preview profile name."
+        ::= {zxAnIptvPrwProfileConfEntry 1 }      
+        
+    zxAnIptvPrwMaxPrwTimes OBJECT-TYPE
+        SYNTAX      Integer32(1..100)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Maximum preview times for channels."
+        DEFVAL { 3 }
+        ::= {zxAnIptvPrwProfileConfEntry 2 }      
+        
+    zxAnIptvPrwMaxPrwDuration OBJECT-TYPE
+        SYNTAX      Integer32(1..6000)
+        UNITS       "seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Maximum duration for channels per preview."
+        DEFVAL { 120 }
+        ::= {zxAnIptvPrwProfileConfEntry 3 }      
+
+    zxAnIptvPrwBlackoutInterval OBJECT-TYPE
+        SYNTAX      Integer32(1..7200)
+        UNITS       "seconds"
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Blackout interval of preview for channels."
+        DEFVAL { 60 }
+        ::= {zxAnIptvPrwProfileConfEntry 4 }
+         
+    zxAnIptvPrwRecognizeTime OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "seconds"
+        MAX-ACCESS  read-create
+        STATUS current
+        DESCRIPTION
+            "Time used to recognize valid previews or view requests."
+        DEFVAL { 20 }
+        ::= { zxAnIptvPrwProfileConfEntry 5 }
+        
+    zxAnIptvPrwProfileRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnIptvPrwProfileConfEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnIptvPrwProfileConfEntry 50 }
+        
+-------------------------------------------------------------------------------
+-- 2.2 zxAnIptvChannelObjects
+-------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+-- 2.2.2 zxAnIptvChannelTable
+-------------------------------------------------------------------------------
+
+    zxAnIptvChannelTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF ZxAnIptvChannelEntry
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "A table that contains IPTV channels."
+        ::= { zxAnIptvChannelObjects 2 }
+ 
+    zxAnIptvChannelEntry OBJECT-TYPE
+        SYNTAX          ZxAnIptvChannelEntry
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "IPTV channels entry."
+        INDEX  { zxAnIptvChannelName }
+        ::= { zxAnIptvChannelTable 1 }
+
+    ZxAnIptvChannelEntry  ::= SEQUENCE {
+        zxAnIptvChannelName               DisplayString,
+        zxAnIptvChannelMVid               Integer32,
+        zxAnIptvChannelGrpIpAddrType      InetAddressType,
+        zxAnIptvChannelGrpIpAddr          InetAddress,
+        zxAnIptvChannelSrcIpAddrType      InetAddressType,
+        zxAnIptvChannelSrcIpAddr          InetAddress,
+        zxAnIptvChannelPrwProfile         DisplayString,
+        zxAnIptvChannelCdrEnable          INTEGER,
+        zxAnIptvChannelRowStatus          RowStatus       
+    }
+         
+    zxAnIptvChannelName OBJECT-TYPE
+        SYNTAX          DisplayString(SIZE(1..32))
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "IPTV channel name."
+        ::= { zxAnIptvChannelEntry 1 }   
+             
+    zxAnIptvChannelMVid     OBJECT-TYPE
+        SYNTAX              Integer32(1..4094)
+        MAX-ACCESS          read-create
+        STATUS              current
+        DESCRIPTION
+            "IPTV channel MVLAN ID."
+        ::= { zxAnIptvChannelEntry 2 }
+         
+    zxAnIptvChannelGrpIpAddrType OBJECT-TYPE
+        SYNTAX          InetAddressType
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+            "IP address type of channel group."            
+        DEFVAL { ipv4 }            
+        ::= { zxAnIptvChannelEntry 3 }
+        
+    zxAnIptvChannelGrpIpAddr     OBJECT-TYPE
+        SYNTAX          InetAddress
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+            "IP address of channel group."
+        ::= { zxAnIptvChannelEntry 4 }
+         
+    zxAnIptvChannelSrcIpAddrType OBJECT-TYPE
+        SYNTAX          InetAddressType
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+            "IP address type of of channel source."
+        DEFVAL { ipv4 }            
+        ::= { zxAnIptvChannelEntry 5 }
+
+    zxAnIptvChannelSrcIpAddr     OBJECT-TYPE
+        SYNTAX          InetAddress
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+            "IP address of channel source.
+            The value 'FFFFFFFF'h means channel source IP address is not 
+            configured in case of IPv4.
+            The value 'FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF'h means channel 
+            source IP address is not configured in case of IPv6."
+        DEFVAL { 'FFFFFFFF'h } 
+        ::= { zxAnIptvChannelEntry 6 }
+         
+    zxAnIptvChannelPrwProfile    OBJECT-TYPE
+        SYNTAX          DisplayString(SIZE(1..32))
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+            "Preview profile associated with current channel."
+        ::= { zxAnIptvChannelEntry 7}
+        
+    zxAnIptvChannelCdrEnable OBJECT-TYPE
+        SYNTAX    INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION
+            "Enable/disable IPTV channel CDR service."
+        DEFVAL { enabled }             
+        ::= { zxAnIptvChannelEntry 8 }
+         
+    zxAnIptvChannelRowStatus OBJECT-TYPE
+        SYNTAX          RowStatus
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnIptvChannelEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnIptvChannelEntry 50 }
+        
+-------------------------------------------------------------------------------
+-- 2.3 zxAnIptvPackageObjects
+-------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+-- 2.3.1 zxAnIptvPkgGlobalObjects
+-------------------------------------------------------------------------------
+
+    zxAnIptvPkgGlobalObjects
+        OBJECT IDENTIFIER ::= {zxAnIptvPackageObjects 1}
+
+    zxAnIptvPkgChAccRgtOrderConflict OBJECT-TYPE
+        SYNTAX      OCTET STRING(SIZE(3))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The channel access right order.
+             The first octet indicates this channel access right will be the
+             first application to the user when there are several packages
+             containing the same channels with different channel access rights
+             applied to user.
+             Value '01' indicates the IPTV channel access right is 'deny', '02'
+             indicates the IPTV channel access right is 'view', and '03'
+             indicates the IPTV channel access right is 'preview'.
+             For example, the value '02 03 01' means 'view' will be the
+             first application to the user and 'preview' takes second place."
+        DEFVAL { '020301'H }
+        ::= { zxAnIptvPkgGlobalObjects 1 }
+
+-------------------------------------------------------------------------------
+-- 2.3.2 zxAnIptvPkgTable
+-------------------------------------------------------------------------------
+
+    zxAnIptvPkgTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF ZxAnIptvPkgEntry
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "A table that contains IPTV packages."
+        ::= { zxAnIptvPackageObjects 2 }
+
+    zxAnIptvPkgEntry OBJECT-TYPE
+        SYNTAX          ZxAnIptvPkgEntry
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "IPTV packages entry."
+        INDEX {zxAnIptvPkgName }
+        ::= { zxAnIptvPkgTable 1 }
+
+    ZxAnIptvPkgEntry  ::= SEQUENCE {
+        zxAnIptvPkgName           DisplayString,
+        zxAnIptvPkgStartTime      DateAndTime,
+        zxAnIptvPkgEndTime        DateAndTime,
+        zxAnIptvPkgRowStatus      RowStatus
+    }
+                 
+    zxAnIptvPkgName OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Package name."
+        ::= { zxAnIptvPkgEntry 1 }
+         
+    zxAnIptvPkgStartTime OBJECT-TYPE
+        SYNTAX          DateAndTime
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+            "Package starting time.
+            Note: It means no time limit if the value of this object is empty."
+        DEFVAL { "" }
+        ::= { zxAnIptvPkgEntry 2 }
+         
+    zxAnIptvPkgEndTime OBJECT-TYPE
+        SYNTAX          DateAndTime
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+            "Package ending time.
+            Note: It means no time limit if the value of this object is empty."
+        DEFVAL { "" }
+        ::= { zxAnIptvPkgEntry 3 }
+
+    zxAnIptvPkgRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnIptvPkgEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnIptvPkgEntry 50 }
+         
+-------------------------------------------------------------------------------
+-- 2.3.3 zxAnIptvPkgChannelTable
+-------------------------------------------------------------------------------
+       
+    zxAnIptvPkgChannelTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF ZxAnIptvPkgChannelEntry
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "A table that contains list of channels in a package."
+        ::= { zxAnIptvPackageObjects 3 }
+
+    zxAnIptvPkgChannelEntry OBJECT-TYPE
+        SYNTAX ZxAnIptvPkgChannelEntry
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "List of IPTV channels in a package entry."
+        INDEX {zxAnIptvPkgName,zxAnIptvChannelName }
+        ::= { zxAnIptvPkgChannelTable 1 }
+
+    ZxAnIptvPkgChannelEntry  ::= SEQUENCE {
+        zxAnIptvPkgChannelAccessRight    INTEGER,
+        zxAnIptvPkgChannelRowStatus      RowStatus
+    }
+    
+    zxAnIptvPkgChannelAccessRight OBJECT-TYPE
+        SYNTAX      INTEGER {
+            deny(1),
+            view(2),
+            preview(3)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "IPTV channel access right."
+        DEFVAL { preview }
+        ::= { zxAnIptvPkgChannelEntry 1 }
+
+    zxAnIptvPkgChannelRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnIptvPkgChannelEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnIptvPkgChannelEntry 50 }
+              
+-------------------------------------------------------------------------------
+-- 2.4 zxAnIptvIfObjects
+-------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+-- 2.4.1 zxAnIptvIfGlobalObjects
+-------------------------------------------------------------------------------
+    zxAnIptvIfGlobalObjects   OBJECT IDENTIFIER ::= {zxAnIptvIfObjects 1}
+
+    zxAnIptvIfGlobalAccessCtrlEnable OBJECT-TYPE
+        SYNTAX    INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS      read-write
+        STATUS          current
+        DESCRIPTION
+            "Enable/disable IPTV service of all ports."
+        DEFVAL { disabled }
+        ::= { zxAnIptvIfGlobalObjects 1 }
+
+-------------------------------------------------------------------------------
+-- 2.4.2 zxAnIptvIfTable
+-------------------------------------------------------------------------------
+      
+    zxAnIptvIfTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF ZxAnIptvIfEntry 
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION                    
+            "A table that contains IPTV information of a port."
+        ::= { zxAnIptvIfObjects 2 }
+
+    zxAnIptvIfEntry  OBJECT-TYPE
+        SYNTAX          ZxAnIptvIfEntry 
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "A list of entries of zxAnIptvIfTable."
+        INDEX  { ifIndex, zxAnSubIfIndex }
+        ::= { zxAnIptvIfTable 1 }
+
+    ZxAnIptvIfEntry  ::= SEQUENCE {
+        zxAnIptvIfAccessCtrlEnable     INTEGER,
+        zxAnIptvIfAccessCtrlMode       INTEGER,
+        zxAnIptvIfAuthenticationEnable INTEGER
+    } 
+
+    zxAnIptvIfAccessCtrlEnable OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable/disable IPTV service of a port."
+        DEFVAL { disabled }
+        ::= { zxAnIptvIfEntry 1 }
+         
+    zxAnIptvIfAccessCtrlMode OBJECT-TYPE
+        SYNTAX      INTEGER {
+            superuser(1),
+            package(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "IPTV access control mode of a port.
+            superuser(1): superuser-based access control mode.
+            package(2): package-based access control mode."
+        DEFVAL { package }             
+        ::= { zxAnIptvIfEntry 2 }
+
+    zxAnIptvIfAuthenticationEnable OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enable or disable the authentication."
+        DEFVAL { enabled }
+        ::= { zxAnIptvIfEntry 3 }
+        
+-------------------------------------------------------------------------------
+-- 2.4.3 zxAnIptvIfPkgTable
+-------------------------------------------------------------------------------
+         
+    zxAnIptvIfPkgTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF ZxAnIptvIfPkgEntry 
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "A table that contains list of IPTV packages of a port."
+        ::= { zxAnIptvIfObjects 3 }
+
+    zxAnIptvIfPkgEntry  OBJECT-TYPE
+        SYNTAX          ZxAnIptvIfPkgEntry 
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "List of IPTV packages of a port entry."
+        INDEX  { ifIndex, zxAnSubIfIndex, zxAnIptvPkgName  }
+        ::= { zxAnIptvIfPkgTable 1 }
+
+    ZxAnIptvIfPkgEntry  ::= SEQUENCE {
+        zxAnIptvIfPkgRowStatus      RowStatus
+    }
+    
+    zxAnIptvIfPkgRowStatus OBJECT-TYPE
+        SYNTAX          RowStatus
+        MAX-ACCESS      read-create
+        STATUS          current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnIptvIfPkgEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::= { zxAnIptvIfPkgEntry 50 }
+         
+-------------------------------------------------------------------------------
+-- 2.4.4 zxAnIptvPkgPortListTable
+-------------------------------------------------------------------------------
+         
+    zxAnIptvPkgPortListTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF ZxAnIptvPkgPortListEntry
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "A table that contains list of ports in a package."
+        ::= { zxAnIptvIfObjects 4 }
+
+    zxAnIptvPkgPortListEntry OBJECT-TYPE
+        SYNTAX          ZxAnIptvPkgPortListEntry
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "List of ports in a package entry."
+        INDEX 
+        { zxAnIptvPkgName, zxAnIptvPkgPortListRack, 
+        zxAnIptvPkgPortListShelf, zxAnIptvPkgPortListSlot, 
+        zxAnIptvPkgPortListPort }
+        ::= { zxAnIptvPkgPortListTable 1 }
+
+    ZxAnIptvPkgPortListEntry  ::= SEQUENCE {
+        zxAnIptvPkgPortListRack       Integer32,
+        zxAnIptvPkgPortListShelf      Integer32,
+        zxAnIptvPkgPortListSlot       Integer32,
+        zxAnIptvPkgPortListPort       Integer32,
+        zxAnIptvPkgPortList           ZxAnPortList
+    }
+  
+    zxAnIptvPkgPortListRack     OBJECT-TYPE
+        SYNTAX          Integer32
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "Rack that contains the logical port list."
+        ::= { zxAnIptvPkgPortListEntry 1 }
+           
+    zxAnIptvPkgPortListShelf     OBJECT-TYPE
+        SYNTAX          Integer32
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "Shelf that contains the logical port list."
+        ::= { zxAnIptvPkgPortListEntry 2 }
+
+    zxAnIptvPkgPortListSlot           OBJECT-TYPE
+        SYNTAX              Integer32
+        MAX-ACCESS          not-accessible
+        STATUS              current
+        DESCRIPTION
+            "Card that contains the logical port list."
+        ::= { zxAnIptvPkgPortListEntry 3 }
+        
+    zxAnIptvPkgPortListPort         OBJECT-TYPE
+        SYNTAX              Integer32
+        MAX-ACCESS          not-accessible
+        STATUS              current
+        DESCRIPTION
+            "EPON/GPON port, it's always 0 in case of non-PON port."
+        ::= { zxAnIptvPkgPortListEntry 4 }
+        
+    zxAnIptvPkgPortList OBJECT-TYPE
+        SYNTAX      ZxAnPortList
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "All ports associated with the package."
+        ::= { zxAnIptvPkgPortListEntry 5 }
+
+-------------------------------------------------------------------------------
+-- 2.4.5 zxAnIptvPkgPortListIITable
+-------------------------------------------------------------------------------
+
+    zxAnIptvPkgPortListIITable OBJECT-TYPE
+        SYNTAX SEQUENCE OF ZxAnIptvPkgPortListIIEntry
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "A table that contains list of ports in a package."
+        ::= { zxAnIptvIfObjects 5 }
+
+    zxAnIptvPkgPortListIIEntry OBJECT-TYPE
+        SYNTAX          ZxAnIptvPkgPortListIIEntry
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "List of ports in a package entry."
+        INDEX { zxAnIptvPkgName,
+                zxAnIptvPkgPortListIIRack,
+                zxAnIptvPkgPortListIIShelf,
+                zxAnIptvPkgPortListIISlot,
+                zxAnIptvPkgPortListIIPort,
+                zxAnIptvPkgPortListIISeg }
+        ::= { zxAnIptvPkgPortListIITable 1 }
+
+    ZxAnIptvPkgPortListIIEntry  ::= SEQUENCE {
+        zxAnIptvPkgPortListIIRack       Integer32,
+        zxAnIptvPkgPortListIIShelf      Integer32,
+        zxAnIptvPkgPortListIISlot       Integer32,
+        zxAnIptvPkgPortListIIPort       Integer32,
+        zxAnIptvPkgPortListIISeg        Integer32,
+        zxAnIptvPkgPortListIIPortList   ZxAnPortList
+    }
+
+    zxAnIptvPkgPortListIIRack     OBJECT-TYPE
+        SYNTAX          Integer32
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "The rack that contains the port list."
+        ::= { zxAnIptvPkgPortListIIEntry 1 }
+
+    zxAnIptvPkgPortListIIShelf     OBJECT-TYPE
+        SYNTAX          Integer32
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "The shelf that contains the port list."
+        ::= { zxAnIptvPkgPortListIIEntry 2 }
+
+    zxAnIptvPkgPortListIISlot           OBJECT-TYPE
+        SYNTAX              Integer32
+        MAX-ACCESS          not-accessible
+        STATUS              current
+        DESCRIPTION
+            "The slot that contains the port list."
+        ::= { zxAnIptvPkgPortListIIEntry 3 }
+
+    zxAnIptvPkgPortListIIPort         OBJECT-TYPE
+        SYNTAX              Integer32
+        MAX-ACCESS          not-accessible
+        STATUS              current
+        DESCRIPTION
+            "The port that contains the port list.
+             Value 0 means non-PON port, other values means EPON/GPON port."
+        ::= { zxAnIptvPkgPortListIIEntry 4 }
+
+    zxAnIptvPkgPortListIISeg      OBJECT-TYPE
+        SYNTAX              Integer32(1..16)
+        MAX-ACCESS          not-accessible
+        STATUS              current
+        DESCRIPTION
+            "The segment of ONU that contains the port list.
+             The segment will range from 1 to 16 when the port is EPON/GPON
+             port.
+             The segment will be always 1 when the port is non-PON port."
+        ::= { zxAnIptvPkgPortListIIEntry 5 }
+
+    zxAnIptvPkgPortListIIPortList OBJECT-TYPE
+        SYNTAX      ZxAnPortList
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "All ports associated with the package."
+        ::= { zxAnIptvPkgPortListIIEntry 6 }
+
+-------------------------------------------------------------------------------
+-- 2.5 zxAnIptvCdrObjects
+-------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+-- 2.5.1 zxAnIptvCdrGlobalObjects
+-------------------------------------------------------------------------------
+
+    zxAnIptvCdrGlobalObjects   OBJECT IDENTIFIER ::= {zxAnIptvCdrObjects 1}
+
+    zxAnIptvCdrEnable OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS current
+        DESCRIPTION
+            "Enable/disable IPTV CDR service."
+        DEFVAL { disabled }             
+        ::= { zxAnIptvCdrGlobalObjects 1 }
+ 
+    zxAnIptvCdrLoggingMode OBJECT-TYPE
+        SYNTAX      BITS
+                {
+                   loggingView(0),
+                   loggingPreview(1),
+                   loggingPreviewOverLimit(2),
+                   loggingDeny(3)
+                }
+        MAX-ACCESS  read-write
+        STATUS current
+        DESCRIPTION
+            "Logging mode of CDR. This is a bitmap of 
+            possible conditions. The various bit positions are:
+            
+            loggingView(0): logging when user views.
+            loggingPreview(1): logging when user previews.
+            loggingPreviewOverLimit(2): logging when user's preview times 
+                                        exceeded the limit but the user still 
+                                        try to preview.
+            loggingDeny(3): logging when user has no right of view and preview 
+                            but still does some access actions."
+        DEFVAL { { loggingView,loggingPreview } }
+        ::= { zxAnIptvCdrGlobalObjects 2 }   
+         
+    zxAnIptvCdrRecognizeTime OBJECT-TYPE
+        SYNTAX      Integer32(1..120)
+        UNITS       "seconds"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Time used to recognize valid previews or view requests."
+        DEFVAL { 20 }
+        ::= { zxAnIptvCdrGlobalObjects 3 }
+        
+    zxAnIptvCdrOnlineRecordPeriod OBJECT-TYPE
+        SYNTAX      Integer32(0..1440)
+        UNITS       "minutes"
+        MAX-ACCESS  read-write
+        STATUS current
+        DESCRIPTION
+            "Period to generate STILLONLINE CDR message.
+            The STILLONLINE CDR message will be generated automatically 
+            if time is reached in the case user is still online.
+            Note: The value of 0 means STILLONLINE CDR message is not 
+            generated."
+        DEFVAL { 60 }             
+        ::= { zxAnIptvCdrGlobalObjects 4 }
+        
+    zxAnIptvCdrMaxRecords OBJECT-TYPE
+        SYNTAX      Integer32(1..65535)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Maximum of CDR records."
+        DEFVAL { 65535 }             
+        ::= { zxAnIptvCdrGlobalObjects 5 }
+
+    zxAnIptvCdrCurrentRecords OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS current
+        DESCRIPTION
+            "Current CDR records."
+        ::= { zxAnIptvCdrGlobalObjects 6 }
+        
+    zxAnIptvCdrManualSend OBJECT-TYPE
+        SYNTAX      INTEGER {
+            send(1)
+        }
+        MAX-ACCESS  read-write
+        STATUS current
+        DESCRIPTION
+            "Sending CDR records to SMS at once. 
+            When get this variable, always return 1."
+        ::= { zxAnIptvCdrGlobalObjects 7 }
+        
+    zxAnIptvCdrAutoSendSizeThresh OBJECT-TYPE
+        SYNTAX      Integer32(1..65535)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Amount threshold of CDR records to be sent. Once the amount of 
+            CDR records exceeds this threshold, the CDR records will be 
+            sent to CDR server automatically."
+        DEFVAL { 2048 }
+        ::= { zxAnIptvCdrGlobalObjects 8 }
+    
+    zxAnIptvCdrAutoSendTimeThresh OBJECT-TYPE
+        SYNTAX      Integer32(1..300)
+        UNITS       "minutes"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Time threshold of CDR records to be sent. Once the time is 
+            reached, the CDR records will be sent to CDR server automatically."
+        DEFVAL { 240 }
+        ::= { zxAnIptvCdrGlobalObjects 9 }
+         
+-------------------------------------------------------------------------------
+-- 2.5.2 zxAnIptvCdrServerTable
+-------------------------------------------------------------------------------
+
+    zxAnIptvCdrServerTable OBJECT-TYPE
+        SYNTAX SEQUENCE OF ZxAnIptvCdrServerEntry
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+            "A table that contains CDR servers."
+        ::= { zxAnIptvCdrObjects 2 }
+
+    zxAnIptvCdrServerEntry OBJECT-TYPE
+        SYNTAX ZxAnIptvCdrServerEntry
+        MAX-ACCESS      not-accessible
+        STATUS          current
+        DESCRIPTION
+           "CDR servers entry."
+        INDEX { zxAnIptvCdrServerIpAddrType,zxAnIptvCdrServerIpAddr }
+        ::= { zxAnIptvCdrServerTable 1 }
+
+    ZxAnIptvCdrServerEntry  ::= SEQUENCE {
+        zxAnIptvCdrServerIpAddrType     InetAddressType,
+        zxAnIptvCdrServerIpAddr         InetAddress,
+        zxAnIptvCdrServerType           INTEGER,
+        zxAnIptvCdrServerUserName       DisplayString,
+        zxAnIptvCdrServerPassWord       DisplayString,
+        zxAnMcastCdrServerFtpType       INTEGER,
+        zxAnIptvCdrServerRowStatus      RowStatus
+    }
+    
+    zxAnIptvCdrServerIpAddrType OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "IP address type of CDR server."
+        DEFVAL { ipv4 }
+        ::= { zxAnIptvCdrServerEntry 1 }
+
+    zxAnIptvCdrServerIpAddr OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "IP address of CDR server."
+        ::= { zxAnIptvCdrServerEntry 2 }
+        
+    zxAnIptvCdrServerType  OBJECT-TYPE 
+        SYNTAX      INTEGER {
+            primary(1),
+            secondary(2)
+        }
+        MAX-ACCESS       read-create
+        STATUS           current
+        DESCRIPTION      "Type of CDR server."
+        DEFVAL { primary }
+        ::=  { zxAnIptvCdrServerEntry  3 } 
+        
+    zxAnIptvCdrServerUserName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+           "User name of CDR server."
+        ::={zxAnIptvCdrServerEntry 4}
+    
+    zxAnIptvCdrServerPassWord  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+           "Password of CDR server."
+        ::={zxAnIptvCdrServerEntry 5 }
+        
+    zxAnMcastCdrServerFtpType  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            ftp(1),
+            sftp(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION  
+           "Protocol type of CDR server."
+        DEFVAL { ftp }
+        ::={zxAnIptvCdrServerEntry 6 }    
+    
+    zxAnIptvCdrServerRowStatus  OBJECT-TYPE 
+        SYNTAX           RowStatus
+        MAX-ACCESS       read-create
+        STATUS           current
+        DESCRIPTION      
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnIptvCdrServerEntry.
+    
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+             
+            To get this object, the agent always returns active(1)."
+        ::=  { zxAnIptvCdrServerEntry  50 }           
+
+-------------------------------------------------------------------------------
+-- 4. IPTV Conformance Information
+-------------------------------------------------------------------------------
+    zxAnIptvCompliances      
+        OBJECT IDENTIFIER ::= {zxAnIptvConformance 1}
+    zxAnIptvGroups           
+        OBJECT IDENTIFIER ::= {zxAnIptvConformance 2}
+
+    zxAnIptvCompliance MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION
+            "The compliance statement for entities 
+            which implement the ZTE-AN-IPTV-MIB."
+        MODULE
+            MANDATORY-GROUPS {
+                zxAnIptvGlobalGroup,
+                zxAnIptvCacGroup,
+                zxAnIptvUserGroup,
+                zxAnIptvCdrGroup
+            }
+        ::= { zxAnIptvCompliances 1 }
+        
+    zxAnIptvGlobalGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnIptvRenameType,
+            zxAnIptvRenameOldName,
+            zxAnIptvRenameNewName
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing IPTV global information."
+        ::= { zxAnIptvGroups 1 }
+
+    zxAnIptvCacGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnIptvPrwEnable,
+            zxAnIptvPrwTimesManualReset,
+            zxAnIptvPrwTimesAutoResetTime,
+            zxAnIptvPrwMaxPrwTimes,
+            zxAnIptvPrwMaxPrwDuration,
+            zxAnIptvPrwBlackoutInterval,
+            zxAnIptvPrwRecognizeTime,
+            zxAnIptvPrwProfileRowStatus,
+            zxAnIptvChannelMVid,
+            zxAnIptvChannelGrpIpAddrType,
+            zxAnIptvChannelGrpIpAddr,
+            zxAnIptvChannelSrcIpAddrType,
+            zxAnIptvChannelSrcIpAddr,
+            zxAnIptvChannelPrwProfile,
+            zxAnIptvChannelCdrEnable,
+            zxAnIptvChannelRowStatus,
+            zxAnIptvPkgStartTime,
+            zxAnIptvPkgEndTime,
+            zxAnIptvPkgRowStatus,
+            zxAnIptvPkgChannelAccessRight,
+            zxAnIptvPkgChannelRowStatus
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing ctrl IPTV protocol cac 
+            information."
+        ::= { zxAnIptvGroups 2 }
+
+    zxAnIptvUserGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnIptvIfGlobalAccessCtrlEnable,
+            zxAnIptvIfAccessCtrlEnable,
+            zxAnIptvIfAccessCtrlMode,
+            zxAnIptvIfPkgRowStatus,
+            zxAnIptvPkgPortList,
+            zxAnIptvPkgPortListIIPortList
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing ctrl IPTV protocol user 
+            information."
+        ::= { zxAnIptvGroups 3 }
+
+    zxAnIptvCdrGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnIptvCdrEnable,
+            zxAnIptvCdrLoggingMode,
+            zxAnIptvCdrRecognizeTime,
+            zxAnIptvCdrOnlineRecordPeriod,
+            zxAnIptvCdrMaxRecords,
+            zxAnIptvCdrCurrentRecords,
+            zxAnIptvCdrManualSend,
+            zxAnIptvCdrAutoSendSizeThresh,
+            zxAnIptvCdrAutoSendTimeThresh,
+            zxAnIptvCdrServerType,
+            zxAnIptvCdrServerUserName,
+            zxAnIptvCdrServerPassWord,
+            zxAnMcastCdrServerFtpType,
+            zxAnIptvCdrServerRowStatus
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing ctrl IPTV protocol CDR 
+            information."
+        ::= { zxAnIptvGroups 4 }
+           
+END

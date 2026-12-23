@@ -1,0 +1,623 @@
+ZTE-AN-CES-MIB DEFINITIONS ::= BEGIN    
+    IMPORTS 
+        MODULE-IDENTITY, OBJECT-TYPE, NOTIFICATION-TYPE, Integer32, Unsigned32                                     
+                                                        FROM SNMPv2-SMI
+        DisplayString, MacAddress, RowStatus            FROM SNMPv2-TC       
+        NOTIFICATION-GROUP, MODULE-COMPLIANCE           FROM SNMPv2-CONF
+        ifIndex, InterfaceIndex                         FROM IF-MIB
+        InetAddressType, InetAddress                    FROM INET-ADDRESS-MIB
+        VlanId                                          FROM ZTE-AN-TC-MIB      
+        zxAnCes                                         FROM ZTE-AN-SMI;
+
+    zxAnCesMib MODULE-IDENTITY 
+        LAST-UPDATED    "201711140000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Mail: wang.xiaoxian@zte.com.cn
+                         Tel : 0086-021-68897481"
+        DESCRIPTION     "The MIB module for the management of CES."
+        
+        --  Revision history
+        REVISION        "201711140000Z"
+        DESCRIPTION
+            "Add tables: zxAnCesIfExtTable."
+
+        REVISION        "201710260000Z"
+        DESCRIPTION
+            "Add tables: zxAnCesMef8PwTable, 
+                         zxAnCesTdmServiceTable,
+                         zxAnCesTdmProtectTable."
+                         
+        REVISION        "201503280000Z"
+        DESCRIPTION
+            "Initial version of this MIB module."
+        ::= {zxAnCes 10}
+
+-------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 12. CES Interface Table 
+-- 13. CES Interface Extension Table
+-- 22. CES Pseudo-wire Table
+-- 23. CES MEF8 Pseudo-wire Table
+-- 32. CES TDM Service Table
+-- 42. CES TDM Protect Table
+
+-- Following notification objects are defined.
+-- 51. zxAnCesIfTraps
+-- 52. zxAnCesPwTraps
+
+-- Following conformance information is defined.
+-- 61. zxAnCesConformance
+
+-------------------------------------------------------------------------------    
+    zxAnCesObjects           OBJECT IDENTIFIER ::= {zxAnCesMib 2}
+    zxAnCesNotifications     OBJECT IDENTIFIER ::= {zxAnCesMib 3}
+    zxAnCesConformance       OBJECT IDENTIFIER ::= {zxAnCesMib 4}
+
+    zxAnCesIfObjects         OBJECT IDENTIFIER ::= { zxAnCesObjects 1 }
+    zxAnCesPwObjects         OBJECT IDENTIFIER ::= { zxAnCesObjects 2 }
+    zxAnCesTdmServiceObjects OBJECT IDENTIFIER ::= { zxAnCesObjects 3 }
+    zxAnCesProtectObjects    OBJECT IDENTIFIER ::= { zxAnCesObjects 4 }
+
+    zxAnCesIfTraps           OBJECT IDENTIFIER ::= {zxAnCesNotifications 1}
+    zxAnCesPwTraps           OBJECT IDENTIFIER ::= {zxAnCesNotifications 2}
+
+-------------------------------------------------------------------------------
+-- 12. CES Interface Table 
+-------------------------------------------------------------------------------
+    zxAnCesIfTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnCesIfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "CES port table."
+        ::= { zxAnCesIfObjects 2 }
+
+    zxAnCesIfEntry OBJECT-TYPE
+        SYNTAX      ZxAnCesIfEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "CES port entry."
+        INDEX   { ifIndex }
+        ::= { zxAnCesIfTable 1 }
+
+    ZxAnCesIfEntry ::=
+        SEQUENCE {
+            zxAnCesIfName           DisplayString            
+        }
+
+    zxAnCesIfName OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  accessible-for-notify
+        STATUS      current
+        DESCRIPTION
+            "The name of the CES port."
+        ::= { zxAnCesIfEntry 1 }
+
+-------------------------------------------------------------------------------
+-- 13. CES Interface Extension Table 
+-------------------------------------------------------------------------------
+    zxAnCesIfExtTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnCesIfExtEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "CES port extension table."
+        ::= { zxAnCesIfObjects 3 }
+
+    zxAnCesIfExtEntry OBJECT-TYPE
+        SYNTAX      ZxAnCesIfExtEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "CES port extension entry."
+        INDEX   { ifIndex }
+        ::= { zxAnCesIfExtTable 1 }
+
+    ZxAnCesIfExtEntry ::=
+        SEQUENCE {
+            zxAnCesIfExtMacAddress         MacAddress,
+            zxAnCesIfExtIpAddressType      InetAddressType,
+            zxAnCesIfExtIpAddress          InetAddress
+        }
+
+    zxAnCesIfExtMacAddress OBJECT-TYPE
+        SYNTAX      MacAddress
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The MAC address of the CES port."
+        ::= { zxAnCesIfExtEntry 1 }
+
+    zxAnCesIfExtIpAddressType OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The IP address type of the CES port."
+        DEFVAL  { ipv4 }
+        ::= { zxAnCesIfExtEntry 2 }
+
+    zxAnCesIfExtIpAddress OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The IP address of the CES port."
+        ::= { zxAnCesIfExtEntry 3 }
+
+-------------------------------------------------------------------------------
+-- 22. CES Pseudo-wire Table
+-------------------------------------------------------------------------------
+    zxAnCesPwTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnCesPwEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "CES pseudo-wire table."
+        ::= { zxAnCesPwObjects 2 }
+
+    zxAnCesPwEntry OBJECT-TYPE
+        SYNTAX      ZxAnCesPwEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "CES pseudo-wire entry."
+        INDEX   { ifIndex }
+        ::= { zxAnCesPwTable 1 }
+
+    ZxAnCesPwEntry ::=
+        SEQUENCE {
+            zxAnCesPwName           DisplayString            
+        }
+
+    zxAnCesPwName OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(0..32))
+        MAX-ACCESS  accessible-for-notify
+        STATUS      current
+        DESCRIPTION
+            "The name of the CES pseudo-wire."
+        ::= { zxAnCesPwEntry 1 }
+        
+-------------------------------------------------------------------------------
+-- 23. CES MEF8 Pseudo-wire Table
+-------------------------------------------------------------------------------
+    zxAnCesMef8PwTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnCesMef8PwEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "CES MEF8 pseudo-wire table."
+        ::=  { zxAnCesPwObjects 3 }
+    
+    zxAnCesMef8PwEntry   OBJECT-TYPE
+        SYNTAX      ZxAnCesMef8PwEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "CES MEF8 pseudo-wire entry."
+        INDEX   {zxAnCesMef8PwId}
+        ::=  { zxAnCesMef8PwTable 1 }
+    
+    ZxAnCesMef8PwEntry  ::=  SEQUENCE {
+        zxAnCesMef8PwId                  Integer32, 
+        zxAnCesMef8PwName                DisplayString,    
+        zxAnCesMef8PwVlanId              VlanId,    
+        zxAnCesMef8PwPriority            Integer32,
+        zxAnCesMef8PwDestMac             MacAddress,
+        zxAnCesMef8PwOutboundLabel       Integer32,
+        zxAnCesMef8PwInboundLabel        Integer32,
+        zxAnCesMef8PwPayloadSize         Integer32,
+        zxAnCesMef8PwJitterBufferSize    Integer32,
+        zxAnCesMef8PwRtpUsed             INTEGER,
+        zxPwCesMef8PwRtpSsrc             Unsigned32,
+        zxAnCesMef8PwRowStatus           RowStatus        
+        }                                            
+    
+    zxAnCesMef8PwId  OBJECT-TYPE
+        SYNTAX      Integer32(1..126)      
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "MEF8 pseudo-wire ID."
+        ::= { zxAnCesMef8PwEntry 1 } 
+            
+    zxAnCesMef8PwName  OBJECT-TYPE
+        SYNTAX      DisplayString(SIZE(1..32))      
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "MEF8 pseudo-wire name."
+        ::= { zxAnCesMef8PwEntry 2 } 
+    
+    zxAnCesMef8PwVlanId  OBJECT-TYPE
+        SYNTAX      VlanId     
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+           "MEF8 pseudo-wire VLAN ID."
+        ::= { zxAnCesMef8PwEntry 3 }     
+    
+    zxAnCesMef8PwPriority  OBJECT-TYPE
+        SYNTAX      Integer32(0..7)     
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "MEF8 pseudo-wire priority."
+        DEFVAL { 7 }
+        ::= { zxAnCesMef8PwEntry 4 }           
+             
+    zxAnCesMef8PwDestMac  OBJECT-TYPE
+        SYNTAX      MacAddress     
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "MEF8 pseudo-wire destination MAC address."
+        ::= { zxAnCesMef8PwEntry 5 }    
+    
+    zxAnCesMef8PwOutboundLabel  OBJECT-TYPE
+        SYNTAX      Integer32 (1..2147483647)      
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+           "The pseudo-wire label used in the outbound direction (i.e. packets
+            transmitted to the PSN)."
+        ::= { zxAnCesMef8PwEntry 6 }    
+    
+    zxAnCesMef8PwInboundLabel  OBJECT-TYPE
+        SYNTAX      Integer32 (1..2147483647) 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The pseudo-wire label used in the inbound direction (i.e. packets 
+             received from the PSN."
+        ::= { zxAnCesMef8PwEntry 7 }      
+           
+    zxAnCesMef8PwPayloadSize  OBJECT-TYPE
+        SYNTAX      Integer32 (8..1024)
+        UNITS       "bytes"     
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "MEF8 pseudo-wire payload size."
+        DEFVAL { 8 }
+        ::= { zxAnCesMef8PwEntry 8 }       
+    
+    zxAnCesMef8PwJitterBufferSize  OBJECT-TYPE
+        SYNTAX      Integer32 (1..2147483647)    
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "MEF8 pseudo-wire jitter buffer size."
+        ::= { zxAnCesMef8PwEntry 9 }          
+            
+    zxAnCesMef8PwRtpUsed  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            usingRtp(1),
+            unusingRtp(2)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Using RTP or not."
+        DEFVAL { usingRtp }
+        ::= { zxAnCesMef8PwEntry 10 }    
+            
+    zxPwCesMef8PwRtpSsrc  OBJECT-TYPE
+        SYNTAX      Unsigned32 (1..4294967295)    
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The RTP SSRC must be configured when 'zxAnCesMef8PwRtpUsed' is 'usingRtp'."
+        ::= { zxAnCesMef8PwEntry 11 } 
+                
+    zxAnCesMef8PwRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+             The supported actions of this conceptual row only include:
+             To create a row in this table, a manager must
+             set this object to createAndGo(4).
+          
+             To delete a row in this table, a manager must
+             set this object to destroy(6). 
+             
+             To query this object, always return 1. "
+        ::= { zxAnCesMef8PwEntry 50 } 
+        
+-------------------------------------------------------------------------------
+-- 32. CES TDM Service Table
+-------------------------------------------------------------------------------
+    zxAnCesTdmServiceTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnCesTdmServiceEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "CES TDM Service table."
+        ::=  { zxAnCesTdmServiceObjects 2 }
+    
+    zxAnCesTdmServiceEntry   OBJECT-TYPE
+        SYNTAX      ZxAnCesTdmServiceEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "CES TDM Service entry."
+        INDEX   {zxAnCesTdmServiceId}
+        ::=  { zxAnCesTdmServiceTable 1 }
+    
+    ZxAnCesTdmServiceEntry  ::=  SEQUENCE {
+        zxAnCesTdmServiceId              Integer32, 
+        zxAnCesTdmServicePwType          INTEGER,
+        zxAnCesTdmServicePwId            Integer32, 
+        zxAnCesTdmServiceRowStatus       RowStatus        
+        }                                            
+    
+    zxAnCesTdmServiceId  OBJECT-TYPE
+        SYNTAX      Integer32      
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "TDM service ID (32 bits):
+            
+             |      Byte 0   |    Byte 1    |    Byte 2    |    Byte 3  |
+             |-----------+---------------------------------+------------|
+             |  type | rack-shelf-slot-port-maptype-AU4-TUG3-TUG2-TU12  |                             
+             |       |                                                  |
+             |(2bits)|                  (30bits)                        |
+             +-----------+---------------------------------+------------+              
+
+             30-31  type (00: pdh; 01: sdh)
+             28-29  rack
+             24-27  shelf
+             18-23  slot
+             12-17  port
+             11     maptype (0: au4)
+             7-10   AU4 
+             5-6    TUG3
+             2-4    TUG2
+             0-1    TU12"             
+        ::= { zxAnCesTdmServiceEntry 1 }         
+    
+    zxAnCesTdmServicePwType  OBJECT-TYPE
+        SYNTAX        INTEGER{   
+            mef8(1)
+        }     
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Pseudo-wire type."
+        DEFVAL {mef8}
+        ::= { zxAnCesTdmServiceEntry 3 }     
+       
+    zxAnCesTdmServicePwId  OBJECT-TYPE
+        SYNTAX      Integer32     
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Pseudo-wire ID."
+        ::= { zxAnCesTdmServiceEntry 4 }                
+    
+    zxAnCesTdmServiceRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+             The supported actions of this conceptual row only include:
+             To create a row in this table, a manager must
+             set this object to createAndGo(4).
+          
+             To delete a row in this table, a manager must
+             set this object to destroy(6). 
+             
+             To query this object, always return 1. "
+        ::= { zxAnCesTdmServiceEntry 50 } 
+        
+-------------------------------------------------------------------------------
+-- 42. CES TDM Protect Table
+-------------------------------------------------------------------------------
+    zxAnCesTdmProtectTable   OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnCesTdmProtectEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "CES TDM protection table."
+        ::=  { zxAnCesProtectObjects 2 }
+    
+    zxAnCesTdmProtectEntry   OBJECT-TYPE
+        SYNTAX      ZxAnCesTdmProtectEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "CES TDM protection entry."
+        INDEX   {ifIndex}
+    
+        ::=  { zxAnCesTdmProtectTable 1 }    
+    
+    ZxAnCesTdmProtectEntry  ::=  
+        SEQUENCE {
+            zxAnCesTdmProtectSlavePort             InterfaceIndex,  
+            zxAnCesTdmProtectAction                INTEGER,
+            zxAnCesTdmProtectActiveStatus          INTEGER,
+            zxAnCesTdmProtectRowStatus             RowStatus   
+            }
+    
+    zxAnCesTdmProtectSlavePort  OBJECT-TYPE
+        SYNTAX      InterfaceIndex
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The slave TDM port."
+        ::= { zxAnCesTdmProtectEntry 2}
+      
+    zxAnCesTdmProtectAction OBJECT-TYPE
+        SYNTAX      INTEGER {
+            masterForced(1),
+            masterManual(2),
+            slaveManual(3),
+            slaveForced(4),
+            auto(5)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The protected action."
+        ::= { zxAnCesTdmProtectEntry 3}
+                        
+    zxAnCesTdmProtectActiveStatus  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            masterActivedByForce(1),
+            masterActivedByManual(2),
+            masterActivedByAuto(3),
+            slaveActivedByForce(4),
+            slaveActivedByManual(5),
+            slaveActivedByAuto(6)
+        }
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The protected active status."
+        ::= { zxAnCesTdmProtectEntry 4}   
+
+    
+    zxAnCesTdmProtectRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+
+             The supported actions of this conceptual row only include:
+             To create a row in this table, a manager must
+             set this object to createAndGo(4).
+          
+             To delete a row in this table, a manager must
+             set this object to destroy(6). 
+             
+             To query this object, always return 1. "
+        ::= { zxAnCesTdmProtectEntry 50 }                                
+    
+-------------------------------------------------------------------------------
+-- 3.  zxAnCesNotifications
+-------------------------------------------------------------------------------
+    zxAnCesIfLosAlm        NOTIFICATION-TYPE
+        OBJECTS {
+                zxAnCesIfName
+                }
+        STATUS  current
+        DESCRIPTION
+            "Loss of signal at the CES port."
+        ::={zxAnCesIfTraps 1}
+
+    zxAnCesIfLosClr        NOTIFICATION-TYPE
+        OBJECTS {
+                zxAnCesIfName
+                }
+        STATUS  current
+        DESCRIPTION
+            "Loss of signal cleared at the CES port."
+        ::={zxAnCesIfTraps 2}           
+
+    zxAnCesIfAisAlm    NOTIFICATION-TYPE
+        OBJECTS {
+                zxAnCesIfName
+                }
+        STATUS current
+        DESCRIPTION 
+            "AIS (alarm indication signal) alarm at the CES port."
+        ::={zxAnCesIfTraps 3 }
+        
+    zxAnCesIfAisClr    NOTIFICATION-TYPE
+        OBJECTS {
+                zxAnCesIfName
+                }
+        STATUS current
+        DESCRIPTION 
+            "AIS (alarm indication signal) alarm cleared at the CES port."
+        ::={zxAnCesIfTraps 4 } 
+
+    zxAnCesPwLocalSignalAlm    NOTIFICATION-TYPE
+        OBJECTS {
+                zxAnCesPwName
+                }
+        STATUS current
+        DESCRIPTION 
+            "Local signal alarm at the CES pseudo-wire."
+        ::={zxAnCesPwTraps 1 }
+        
+    zxAnCesPwLocalSignalClr    NOTIFICATION-TYPE
+        OBJECTS {
+                zxAnCesPwName
+                }
+        STATUS current
+        DESCRIPTION 
+            "Local signal alarm cleared at the CES pseudo-wire."
+        ::={zxAnCesPwTraps 2 } 
+
+    zxAnCesPwRemoteSignalAlm    NOTIFICATION-TYPE
+        OBJECTS {
+                zxAnCesPwName
+                }
+        STATUS current
+        DESCRIPTION 
+            "Remote signal alarm at the CES pseudo-wire."
+        ::={zxAnCesPwTraps 3 }
+        
+    zxAnCesPwRemoteSignalClr    NOTIFICATION-TYPE
+        OBJECTS {
+                zxAnCesPwName
+                }
+        STATUS current
+        DESCRIPTION 
+            "Remote signal alarm cleared at the CES pseudo-wire."
+        ::={zxAnCesPwTraps 4 } 
+
+-------------------------------------------------------------------------------
+-- 4.  zxAnCesConformance
+-------------------------------------------------------------------------------
+zxAnCesCompliances      OBJECT IDENTIFIER ::= {zxAnCesConformance 1}
+zxAnCesGroups           OBJECT IDENTIFIER ::= {zxAnCesConformance 2}
+
+    zxAnCesCompliance MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION
+            "The compliance statement for entities which implement the
+             ZTE-AN-CES-MIB."
+        MODULE
+            MANDATORY-GROUPS {
+                zxAnCesIfAlarmTrapGroup,
+                zxAnCesPwAlarmTrapGroup
+                
+            }
+        ::= { zxAnCesCompliances 1 }
+
+    zxAnCesIfAlarmTrapGroup NOTIFICATION-GROUP
+        NOTIFICATIONS {
+        zxAnCesIfLosAlm,
+        zxAnCesIfLosClr,
+        zxAnCesIfAisAlm,
+        zxAnCesIfAisClr
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing CES interface alarm functions."
+        ::= { zxAnCesGroups 1 }
+
+    zxAnCesPwAlarmTrapGroup NOTIFICATION-GROUP
+        NOTIFICATIONS {
+        zxAnCesPwLocalSignalAlm,
+        zxAnCesPwLocalSignalClr,
+        zxAnCesPwRemoteSignalAlm,
+        zxAnCesPwRemoteSignalClr
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing CES pseudo-wire alarm functions."
+        ::= { zxAnCesGroups 2 }
+    
+END
+

@@ -1,0 +1,234 @@
+ZTE-AN-NDP-LIO-MIB    DEFINITIONS ::= BEGIN
+
+IMPORTS 
+    MODULE-IDENTITY, OBJECT-TYPE, Integer32     FROM SNMPv2-SMI
+    OBJECT-GROUP, NOTIFICATION-GROUP,MODULE-COMPLIANCE
+                                                FROM SNMPv2-CONF
+    TruthValue, RowStatus                       FROM SNMPv2-TC
+    ifIndex                                     FROM IF-MIB
+    zxAnServiceSecurity                         FROM ZTE-AN-SMI
+    zxAnSubIfIndex                              FROM ZTE-AN-IF-MIB;
+
+zxAnNdpLioMib MODULE-IDENTITY
+    LAST-UPDATED    "201108010000Z"
+    ORGANIZATION    "ZTE Corporation"
+    CONTACT-INFO    "Chen Liang      ZTE Corporation
+                     Mail: chen.liang35@zte.com.cn
+                     Tel : +86-21-68897487"
+    DESCRIPTION     "The MIB module for the management of NDP Line Identification Option(NDP-LIO)."
+    REVISION        "201108010000Z"
+    DESCRIPTION
+        "Initial version of this MIB module."
+    ::= {zxAnServiceSecurity 65}
+
+
+    zxAnNdpLioGlobalObjects        OBJECT IDENTIFIER ::= {zxAnNdpLioMib 1}
+    zxAnNdpLioObjects              OBJECT IDENTIFIER ::= {zxAnNdpLioMib 2}
+
+--------------------------------------------------------------------------------
+-- 1. Global Objects
+--------------------------------------------------------------------------------
+   
+    zxAnNdpLioEnable OBJECT-TYPE
+        SYNTAX      INTEGER
+            {   
+                enable(1),
+                disable(2)
+            }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The global switch used to activate or deactivate NDP-LIO function.
+             There are two states:
+                    - enable: the agent is activated.
+                    - disable: the agent is deactivated.
+            "
+        DEFVAL { disable }
+        ::= { zxAnNdpLioGlobalObjects 1 }
+
+--------------------------------------------------------------------------------
+--2. Ndp Line Identification Option function Vlan Table 
+--------------------------------------------------------------------------------
+        
+     zxAnNdpLioVlanTable OBJECT-TYPE 
+        SYNTAX      SEQUENCE OF ZxAnNdpLioVlanEntry 
+        MAX-ACCESS  not-accessible 
+        STATUS      current 
+        DESCRIPTION 
+            "NDP-LIO function vlan switch table. 
+             When NDP-LIO function on the vlan is activated, 
+             the RS/RA packets with this vlan will be processed.
+            " 
+        ::= { zxAnNdpLioObjects 1 }
+    
+    zxAnNdpLioVlanEntry OBJECT-TYPE 
+        SYNTAX      ZxAnNdpLioVlanEntry
+        MAX-ACCESS  not-accessible 
+        STATUS      current 
+        DESCRIPTION 
+            "The entry of NDP-LIO function vlan switch table."
+        INDEX { zxAnNdpLioVid} 
+        ::= { zxAnNdpLioVlanTable 1 }
+    
+    ZxAnNdpLioVlanEntry ::= SEQUENCE {
+        zxAnNdpLioVid               Integer32,
+        zxAnNdpLioVlanRowStatus     RowStatus
+        }
+
+    zxAnNdpLioVid     OBJECT-TYPE
+        SYNTAX         Integer32
+        MAX-ACCESS     not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The vlan on which the NDP-LIO function is activated.
+             256 vlans at most can be created."
+        ::= { zxAnNdpLioVlanEntry 1 }
+           
+    zxAnNdpLioVlanRowStatus  OBJECT-TYPE 
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current        
+        DESCRIPTION 
+            "The status of this conceptual row.
+            The state of this conceptual row only supports 
+            'not exist' and  'active'.
+            The action of this conceptual row only supports
+            'createAndGo' and 'destroy'.
+            
+            To create a row in this table, a manager must
+            set this object to createAndGo(4).
+                
+            To delete a row in this table, a manager must
+            set this object to destroy(6). 
+             
+            To query this object, always return 1. "
+        ::= { zxAnNdpLioVlanEntry 50 }    
+
+--------------------------------------------------------------------------------
+-- 3. Ndp Line Identification Option function Interface configuration Table
+--------------------------------------------------------------------------------
+
+    zxAnNdpLioIfConfTable OBJECT-TYPE 
+        SYNTAX             SEQUENCE OF ZxAnNdpLioIfConfEntry 
+        MAX-ACCESS         not-accessible 
+        STATUS             current 
+        DESCRIPTION 
+            "NDP-LIO function interface configuration table." 
+        ::= { zxAnNdpLioObjects 2 }
+    
+    zxAnNdpLioIfConfEntry OBJECT-TYPE 
+        SYNTAX             ZxAnNdpLioIfConfEntry
+        MAX-ACCESS         not-accessible 
+        STATUS             current 
+        DESCRIPTION 
+            "An entry in zxAnNdpLioIfConfTable.
+            When a manager wants to set the trust policy of the interface,
+            it must comply with the multi-variables usage rule that all t-
+            he mib variables related to the fuction must be in one snmp s-
+            et operation, the variables are all mandatory.
+       
+            - mandatoty: 
+            zxAnNdpLioIfConfTrust, 
+            zxAnNdpLioIfConfPolicy.
+            "
+        INDEX   { ifIndex, zxAnSubIfIndex }
+        ::= { zxAnNdpLioIfConfTable 1 }
+    
+    ZxAnNdpLioIfConfEntry ::= SEQUENCE {
+        zxAnNdpLioIfConfEnable           INTEGER,
+        zxAnNdpLioIfConfTrust            TruthValue,
+        zxAnNdpLioIfConfPolicy           INTEGER 
+        }
+        
+    zxAnNdpLioIfConfEnable OBJECT-TYPE 
+        SYNTAX      INTEGER  {   
+                enable(1),
+                disable(2)
+            }        
+        MAX-ACCESS  read-write 
+        STATUS      current 
+        DESCRIPTION 
+            "The interface switch used to activate or deactivate interface NDP-LIO 
+             function.
+             There are two states:
+                    - enable: the interface NDP-LIO function is activated.
+                    - disable: the interface NDP-LIO function is deactivated.
+            "
+        DEFVAL { disable }
+        ::= { zxAnNdpLioIfConfEntry 1 }
+        
+    zxAnNdpLioIfConfTrust OBJECT-TYPE 
+        SYNTAX      TruthValue
+        MAX-ACCESS  read-write 
+        STATUS      current 
+        DESCRIPTION 
+            "NDP-LIO function interface trust flag.
+             To set this variable, a manager must comply with the multi-variables
+             usage rules in zxAnNdpLioIfConfEntry description.
+            "
+        DEFVAL { false }
+        ::= { zxAnNdpLioIfConfEntry 2 }
+
+    zxAnNdpLioIfConfPolicy OBJECT-TYPE 
+        SYNTAX      INTEGER {
+                keep(1), 
+                replace(2), 
+                discard(3), 
+                add(4)
+            }
+        MAX-ACCESS  read-write 
+        STATUS      current 
+        DESCRIPTION 
+            "NDP-LIO function interface trust policy.
+             To set this variable, a manager must comply with the following rules:
+                - when trust flag is true, policy can be set to keep or replace, 
+                - when trust flag is false, policy can be set to discard or add.
+             In addition, a manager must comply with the multi-variables usage 
+             rules in zxAnNdpLioIfConfEntry description.
+             "
+        DEFVAL { add }
+        ::= { zxAnNdpLioIfConfEntry 3 }
+
+
+
+--------------------------------------------------------------------------------
+-- 31. zxAnNdpLioConformance
+--------------------------------------------------------------------------------
+
+zxAnNdpLioConformance          OBJECT IDENTIFIER ::= {zxAnNdpLioMib 4}
+
+zxAnNdpLioCompliances      OBJECT IDENTIFIER ::= {zxAnNdpLioConformance 1}
+zxAnNdpLioGroups           OBJECT IDENTIFIER ::= {zxAnNdpLioConformance 2}
+
+    zxAnNdpLioCompliance MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION
+            "The compliance statement for entities which implement the
+             ZTE-AN-NDP-LIO-MIB."
+        MODULE
+        
+-- Note: MANDATORY-GROUPS
+
+            MANDATORY-GROUPS {
+                zxAnNdpLioGroup 
+            }
+        ::= { zxAnNdpLioCompliances 1 }
+
+-- Note: the global variables and table variables in group, which have to be implemented by access node.
+        
+    zxAnNdpLioGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnNdpLioEnable, 
+            zxAnNdpLioIfConfEnable,
+            zxAnNdpLioIfConfTrust,          
+            zxAnNdpLioIfConfPolicy
+        }
+        STATUS current
+        DESCRIPTION
+            "A collection of objects providing ndp line identification option functions."
+        ::= { zxAnNdpLioGroups 2 } 
+                
+-- Note: the following trap groups have to be implemented by access node.
+
+END
+

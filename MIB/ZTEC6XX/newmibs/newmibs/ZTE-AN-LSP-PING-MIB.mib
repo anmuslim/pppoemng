@@ -1,0 +1,501 @@
+ZTE-AN-LSP-PING-MIB DEFINITIONS ::= BEGIN
+ 
+    IMPORTS
+        InetAddress, InetAddressPrefixLength, InetAddressType     
+            FROM INET-ADDRESS-MIB     
+        mgmt      
+            FROM SNMPv2-SMI       
+        OBJECT-GROUP, MODULE-COMPLIANCE     
+            FROM SNMPv2-CONF      
+        experimental, Integer32, OBJECT-TYPE, MODULE-IDENTITY, NOTIFICATION-TYPE      
+            FROM SNMPv2-SMI     
+        TruthValue,RowStatus   
+            FROM SNMPv2-TC   
+        TEXTUAL-CONVENTION,DisplayString
+            FROM SNMPv2-TC   
+        zxAnOam
+            FROM ZTE-AN-SMI;
+  
+    zxAnLspPingMib MODULE-IDENTITY 
+        LAST-UPDATED    "201308291500Z" 
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "liangkun: ZTE Corporation
+                        Mail    : liang.kun@zte.com.cn
+                        Tel     : +86-21-68895679"
+        DESCRIPTION     "The MIB module for the management of LSP ping test."        
+        REVISION        "201308291500Z"
+        DESCRIPTION     "Initial version of this MIB module."
+        ::= { zxAnOam 2 }
+  --------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. zxAnLspPingGlobalObjects Objects
+-- 2. zxAnLspPingObjects Objects
+-- 3.     zxAnLspPingFunc
+-- 4.     zxAnLspPingResultFunc
+
+-- Following notification objects are defined.
+-- 20. zxAnLspPingNoticifations
+
+-- Following conformance information is defined.
+-- 31. zxAnLspPingConformances
+-- 33.     zxAnLspPingCompliances
+-- 34.     zxAnLspTraceGroups
+-- 35.         zxAnLspPingActiveGroup 
+-- 36.         zxAnLspPingBasicResultGroup 
+-- 37.         zxAnLspPingBasicTrapGroup
+-- 37.         zxAnLspPingGroup
+-- 38.         zxAnLspPingResultGroup 
+-- 39.         zxAnLspPingNotificationGroup
+--------------------------------------------------------------------------------    
+   zxAnLspPingGlobalObjects    OBJECT IDENTIFIER ::= {zxAnLspPingMib 1}
+   zxAnLspPingObjects          OBJECT IDENTIFIER ::= {zxAnLspPingMib 2}
+   zxAnLspPingNoticifations    OBJECT IDENTIFIER ::= {zxAnLspPingMib 3}
+   
+--------------------------------------------------------------------------------
+-- 1. Global Objects
+--------------------------------------------------------------------------------
+
+    zxAnLspPingNextAvailIndex    OBJECT-TYPE
+        SYNTAX      INTEGER (0..128)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The next available zxAnLspPingIndex."
+        ::= {zxAnLspPingGlobalObjects 1 }
+        
+--
+-- Node definitions
+--
+--------------------------------------------------------------------------------
+-- 1. zxAnLspPingTable
+--------------------------------------------------------------------------------  
+
+    zxAnLspPingTable OBJECT-TYPE
+        SYNTAX     SEQUENCE OF ZxAnLspPingEntry
+        MAX-ACCESS not-accessible
+        STATUS     current
+        DESCRIPTION
+            "The LSP ping table."
+      ::= { zxAnLspPingObjects 2 }
+
+    zxAnLspPingEntry OBJECT-TYPE
+        SYNTAX ZxAnLspPingEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION                
+            "An entry in zxAnLspPingTable.
+
+            The multi-variables binding rule should be complied with when a 
+            manager creates a LSP Ping configuration or start a LSP Ping 
+            process. According to this rule, all the related MIB variables
+            must be included in one SNMP set operation.
+                    
+            There are two types of variables: mandatory and optional.
+            All of the mandatory variables must be included in one SNMP set 
+            operation. Optional variables may be included in one SNMP set 
+            operation with the mandatory variables, but must not be used alone. 
+                    
+            To create a LSP Ping configuration, there are several cases based 
+            on the variable zxAnLspPingType. The mandatory and optional 
+            variables are different in each case.
+             
+            Case 1   : to create a LSP Ping with zxAnLspPingType is ldp(1).
+            mandatory: zxAnLspPingType, zxAnLspPingLdpRmIpAddr,
+                       zxAnLspPingLdpRmIpAddrPfxLen,
+                       zxAnLspPingLdpRmIpAddrType,zxAnLspPingRowStatus 
+            optional : zxAnLspPingOption is optional(2) ,
+                       zxAnLspPingTxPkts,
+                       zxAnLspPingTimeout,zxAnLspPingTxPktLen
+
+            Case 2   : to create a LSP Ping with zxAnLspPingType is vccv(3).
+            mandatory: zxAnLspPingType, zxAnLspPingLdpRmIpAddr,
+                       zxAnLspPingLdpRmIpAddrPfxLen,
+                       zxAnLspPingLdpRmIpAddrType,zxAnLspPingRowStatus 
+            optional : zxAnLspPingOption is optional(2) ,
+                       zxAnLspPingTxPkts,
+                       zxAnLspPingTimeout,zxAnLspPingTxPktLen
+                       
+            Case 3   : to start a LSP Ping zxAnLspPingActiveStatus 
+                       is start ping(1) with zxAnLspPingOption 
+            mandatory: zxAnLspPingActiveStatus 
+            optional : zxAnLspPingOption is optional(2) ,
+                       zxAnLspPingTxPkts,
+                       zxAnLspPingTimeout,zxAnLspPingTxPktLen"
+      INDEX { zxAnLspPingIndex }
+      ::= { zxAnLspPingTable 1 }
+   
+    ZxAnLspPingEntry ::= SEQUENCE { 
+        zxAnLspPingIndex               Integer32,
+        zxAnLspPingType                INTEGER,
+        zxAnLspPingLdpRmIpAddrType     InetAddressType,
+        zxAnLspPingLdpRmIpAddr         InetAddress,
+        zxAnLspPingLdpRmIpAddrPfxLen   InetAddressPrefixLength,
+        zxAnLspPingOption              INTEGER,
+        zxAnLspPingTxPkts              Integer32,
+        zxAnLspPingTimeout             Integer32,
+        zxAnLspPingTxPktLen            Integer32,
+        zxAnLspPingActiveStatus        INTEGER,
+        zxAnLspPingTestName            DisplayString,
+        zxAnLspPingPwName              DisplayString,
+        zxAnLspPingRowStatus           RowStatus
+       }
+
+    zxAnLspPingIndex OBJECT-TYPE
+        SYNTAX     Integer32 (1..128)
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION     
+            "The unique index for the conceptual row identifying 
+            a LSP ping test."
+        ::= { zxAnLspPingEntry 1 }
+
+    zxAnLspPingType OBJECT-TYPE
+        SYNTAX     INTEGER {
+            ldp(1),
+            rsvpTe(2),
+            vccv(3)
+        }
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "The type of LSP ping test. This type is to distinguish 
+            different type of tunnel.
+            ldp(1) : LDP ping test.
+            rsvpTe(2): RSVP-TE ping test
+            vccv(3): VCCV ping test.
+            
+            'rsvpTe(2)' is not support in this version.
+            
+            If zxAnLspPingType is modified, some objects should be 
+            modified too, otherwise the result of LSP ping will fail.
+            case 1: zxAnLspPingType change from 'ldp(1)' to 'vccv(3)', 
+            zxAnLspPingLdpRmIpAddr,
+            zxAnLspPingLdpRmIpAddrPfxLen,
+            zxAnLspPingLdpRmIpAddrType should be changed to suit this type.
+            
+            case 2: zxAnLspPingType change from 'vccv(3)' to 'ldp(1)',
+            zxAnLspPingPwName should be changed."
+        DEFVAL { ldp }   
+        ::= { zxAnLspPingEntry 2 }
+
+    zxAnLspPingLdpRmIpAddrType OBJECT-TYPE
+        SYNTAX     InetAddressType
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "The remote host IP address type."
+        DEFVAL { unknown }
+        ::= { zxAnLspPingEntry 3 }
+
+    zxAnLspPingLdpRmIpAddr OBJECT-TYPE
+        SYNTAX     InetAddress
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "The remote host IP address.
+             The IP address type is determined by zxAnLspPingLdpRmIpAddrType."
+        DEFVAL  { "0.0.0.0" }  
+        ::= { zxAnLspPingEntry 4 }
+
+    zxAnLspPingLdpRmIpAddrPfxLen OBJECT-TYPE
+        SYNTAX     InetAddressPrefixLength
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "The remote host IP address prefix length."
+        DEFVAL  { 32 } 
+        ::= { zxAnLspPingEntry 5 }
+
+    zxAnLspPingOption OBJECT-TYPE
+        SYNTAX     INTEGER {
+            default(1),
+            custom(2)
+        }
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "The option status of LSP ping test. 
+            default(1):packet count, timeout and packet length is 
+                       the default value.
+            custom(2):packet count, timeout and packet length 
+                       can be set by host."
+        DEFVAL { default }
+        ::= { zxAnLspPingEntry 6 }
+
+    zxAnLspPingTxPkts OBJECT-TYPE
+        SYNTAX     Integer32(1..65535)
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "The transmitted packets in LSP ping test."
+        DEFVAL { 5 }
+        ::= { zxAnLspPingEntry 7}
+
+    zxAnLspPingTimeout OBJECT-TYPE
+        SYNTAX     Integer32 (1..60)
+        UNITS      "Seconds"
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "The timeout in LSP ping test."
+        DEFVAL { 2 }
+        ::= { zxAnLspPingEntry 8 }
+
+    zxAnLspPingTxPktLen OBJECT-TYPE
+        SYNTAX     Integer32 (100..1500)
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "The transmitted packet length in LSP ping test."
+        DEFVAL { 100 }
+        ::= { zxAnLspPingEntry 9 }
+
+    zxAnLspPingActiveStatus OBJECT-TYPE
+        SYNTAX     INTEGER {
+            activate(1),
+            deactivate(2)
+        }
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION     
+            "LSP ping test action status. 
+             activate(1) : activate the LSP ping test.
+             deactivate(2): deactivate the LSP ping test."
+        DEFVAL { deactivate }
+        ::= { zxAnLspPingEntry 10 }
+
+    zxAnLspPingTestName OBJECT-TYPE
+        SYNTAX     DisplayString(SIZE (0..255))
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION     
+            "The name of a LSP ping test."
+        DEFVAL  { "lspping table" }  
+        ::= { zxAnLspPingEntry 11 }
+
+    zxAnLspPingPwName OBJECT-TYPE
+        SYNTAX     DisplayString (SIZE (0..63))
+        MAX-ACCESS read-create
+        STATUS current
+        DESCRIPTION
+            "The name of MPLS L2VPN PW."
+        DEFVAL  { "" }  
+        ::= { zxAnLspPingEntry 12 }
+      
+    zxAnLspPingRowStatus OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+            The supported actions of this conceptual row only include:
+            'createAndGo' and 'destroy'.
+            
+            To create a row in this table, a manager must set this object to 
+            createAndGo(4), and must comply with the multi-variables binding 
+            rule described in zxAnLspPingEntry.
+            
+            To delete a row in this table, a manager must set this object to 
+            destroy(6). 
+            
+            To get this object, the agent always returns 1. "
+        ::= {zxAnLspPingEntry 50 } 
+
+ --------------------------------------------------------------------------------
+-- 1. zxAnLspPingResultTable
+--------------------------------------------------------------------------------     
+
+    zxAnLspPingResultTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnLspPingResultEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The LSP Ping results table.
+    
+             An entry is added to the zxAnLspPingResultTable when an
+             zxAnLspPingEntry is started by successful setting
+              zxAnLspPingActiveStatus to activate(1)."
+        ::= { zxAnLspPingObjects 3 }
+
+    zxAnLspPingResultEntry OBJECT-TYPE
+        SYNTAX      ZxAnLspPingResultEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION     
+            "An entry in zxAnLspPingResultTable."
+        INDEX { zxAnLspPingIndex }
+        ::= { zxAnLspPingResultTable 1 }
+  
+    ZxAnLspPingResultEntry ::= SEQUENCE { 
+        zxAnLspPingResultTestStatus           INTEGER,
+        zxAnLspPingResultTxPkts               Integer32,
+        zxAnLspPingResultRxPkts               Integer32,
+        zxAnLspPingResultMinRtt               Integer32,
+        zxAnLspPingResultMaxRtt               Integer32,
+        zxAnLspPingResultAvgRtt               Integer32,
+        zxAnLspPingResultMinRwt               Integer32,
+        zxAnLspPingResultMaxRwt               Integer32,
+        zxAnLspPingResultAvgRwt               Integer32
+    }
+      
+    zxAnLspPingResultTestStatus OBJECT-TYPE
+        SYNTAX INTEGER{
+            inProgress(1),
+            finished(2)
+        } 
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "The test status. 
+            inProgress(1): Test is active and in processing.
+            finished(2): Test is completed."
+        ::= { zxAnLspPingResultEntry 1 }     
+
+    zxAnLspPingResultTxPkts OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+          "Transmitted LSP ping packets."
+        ::= { zxAnLspPingResultEntry 2 }
+   
+    zxAnLspPingResultRxPkts OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "Received LSP ping packets."
+        ::= { zxAnLspPingResultEntry 3 }
+
+    zxAnLspPingResultMinRtt OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The minimum received ping round-trip-time(RTT).
+             Value 0 means no RTT has been received."
+        ::= { zxAnLspPingResultEntry 4 }
+
+  
+    zxAnLspPingResultMaxRtt OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The maximum received ping round-trip-time(RTT). 
+            Value 0 means no RTT has been received."
+        ::= { zxAnLspPingResultEntry 5 }
+  
+    zxAnLspPingResultAvgRtt OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The average received ping round-trip-time(RTT).
+             Value 0 means no RTT has been received."
+        ::= { zxAnLspPingResultEntry 6 }
+
+    zxAnLspPingResultMinRwt OBJECT-TYPE
+        SYNTAX Integer32
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "The minimum received ping round-wobble-time. 
+            Value of 0 means no round-wobble-time has been received."
+        ::= { zxAnLspPingResultEntry 7 }
+
+    zxAnLspPingResultMaxRwt OBJECT-TYPE
+        SYNTAX Integer32
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "The maximum received ping round-wobble-time. 
+            Value of 0 means no round-wobble-time has been received."
+        ::= { zxAnLspPingResultEntry 8 }
+
+    zxAnLspPingResultAvgRwt OBJECT-TYPE
+        SYNTAX Integer32
+        MAX-ACCESS read-only
+        STATUS current
+        DESCRIPTION
+            "The average received ping round-wobble-time.
+            Value of 0 means no round-wobble-time has been received."
+        ::= { zxAnLspPingResultEntry 9 }
+
+--------------------------------------------------------------------------------
+-- 1. zxAnLspPingNotification
+--------------------------------------------------------------------------------   
+
+  ------------------------------------------------------------------------------
+-- 31. zxAnLspPingConformance
+--------------------------------------------------------------------------------  
+
+    zxAnLspPingConformances OBJECT IDENTIFIER  ::= { zxAnLspPingMib 4 }
+
+    zxAnLspPingCompliances OBJECT IDENTIFIER   ::= { zxAnLspPingConformances 1 }
+    zxAnLspPingGroups OBJECT IDENTIFIER        ::= { zxAnLspPingConformances 2 }
+    
+    zxAnLspPingFullCompliance MODULE-COMPLIANCE
+        STATUS current
+        DESCRIPTION 
+            "The compliance statement for entities which implement the
+            ZTE-AN-LSP-PING-MIB."
+        MODULE -- this module
+        MANDATORY-GROUPS { 
+            zxAnLspPingLdpGroup, 
+            zxAnLspPingBasicResultGroup}
+        GROUP zxAnLspPingPwGroup
+        DESCRIPTION 
+            "This group is optional."
+        ::= { zxAnLspPingCompliances 1 }
+
+    zxAnLspPingLdpGroup OBJECT-GROUP
+        OBJECTS { 
+            zxAnLspPingType, 
+            zxAnLspPingLdpRmIpAddrType, 
+            zxAnLspPingLdpRmIpAddr, 
+            zxAnLspPingLdpRmIpAddrPfxLen, 
+            zxAnLspPingActiveStatus,
+            zxAnLspPingNextAvailIndex,
+            zxAnLspPingRowStatus }
+        STATUS current
+        DESCRIPTION 
+          "LSP ping test group."
+        ::= { zxAnLspPingGroups 1 }
+
+    zxAnLspPingBasicResultGroup OBJECT-GROUP
+        OBJECTS { 
+            zxAnLspPingResultTxPkts  ,
+            zxAnLspPingResultRxPkts   ,
+            zxAnLspPingResultMinRtt   ,
+            zxAnLspPingResultMaxRtt   ,
+            zxAnLspPingResultAvgRtt   ,
+            zxAnLspPingResultMinRwt ,
+            zxAnLspPingResultMaxRwt ,
+            zxAnLspPingResultAvgRwt ,
+            zxAnLspPingResultTestStatus     }
+        STATUS current
+        DESCRIPTION 
+          "The simple result of LSP Ping."
+        ::= { zxAnLspPingGroups 2 }
+      
+    zxAnLspPingPwGroup OBJECT-GROUP
+        OBJECTS { 
+            zxAnLspPingType,
+            zxAnLspPingOption, 
+            zxAnLspPingTxPkts, 
+            zxAnLspPingTimeout, 
+            zxAnLspPingTxPktLen, 
+            zxAnLspPingTestName,
+            zxAnLspPingNextAvailIndex,
+            zxAnLspPingActiveStatus, 
+            zxAnLspPingRowStatus,
+            zxAnLspPingPwName }
+        STATUS current
+        DESCRIPTION 
+            "lsp ping optional group."
+        ::= { zxAnLspPingGroups 4 }
+
+END
+

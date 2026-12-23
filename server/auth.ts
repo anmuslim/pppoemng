@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
-import { storage, AdminUser, ALL_MENU_KEYS } from './storage.js';
+import { storage, AdminUser, ALL_MENU_KEYS, OltAccess } from './storage.js';
 import { config } from './config.js';
 import { unauthorized, forbidden } from './errors.js';
 
@@ -11,6 +11,8 @@ export interface AuthPayload {
   name: string;
   role: string;
   allowedMenus: string[];
+  /** Pembatasan Monitoring OLT (null = semua OLT, hanya lihat). */
+  oltAccess: OltAccess | null;
 }
 
 export interface AuthenticatedRequest extends Request {
@@ -40,6 +42,7 @@ export function publicUser(user: AdminUser) {
     lastLogin: user.lastLogin,
     createdAt: user.createdAt,
     mustChangePassword: storage.hasDefaultPassword(user),
+    oltAccess: user.oltAccess ?? null,
   };
 }
 
@@ -84,6 +87,7 @@ export function authenticateToken(token: string): AuthPayload {
     name: user.name,
     role: user.role,
     allowedMenus: user.role === 'superadmin' ? [...ALL_MENU_KEYS] : user.allowedMenus || [],
+    oltAccess: user.oltAccess ?? null,
   };
 }
 

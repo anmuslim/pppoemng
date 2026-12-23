@@ -1,0 +1,185 @@
+ZTE-AN-PPPOE-FILTER-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+    MODULE-IDENTITY       FROM SNMPv2-SMI
+    OBJECT-TYPE           FROM SNMPv2-SMI
+    Integer32             FROM SNMPv2-SMI
+    MODULE-COMPLIANCE     FROM SNMPv2-CONF
+    OBJECT-GROUP          FROM SNMPv2-CONF
+    RowStatus             FROM SNMPv2-TC     
+    DisplayString         FROM SNMPv2-TC
+    ifIndex               FROM IF-MIB
+    zxAnServiceSecurity   FROM ZTE-AN-SMI
+    zxAnSubIfIndex        FROM ZTE-AN-IF-MIB
+    VlanId                FROM ZTE-AN-TC-MIB    
+    MacAddress            FROM SNMPv2-TC
+    DateAndTime           FROM SNMPv2-TC
+    zxAnAccessSrvPrfName  FROM ZTE-AN-ACCESS-SERVICE-PROFILE-MIB;
+    
+    zxAnPppoeFilterMib MODULE-IDENTITY
+        LAST-UPDATED    "201604280000Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "Yang Xi
+                         Mail: yang.xi8@zte.com.cn
+                         Tel : +86-21-68897487"
+        DESCRIPTION     "The MIB module for the management of 
+                         PPPoE filter configuration." 
+        REVISION        "201604280000Z"
+        DESCRIPTION
+            "Initial version of this MIB module."
+        ::= { zxAnServiceSecurity 57 }
+ 
+-------------------------------------------------------------------------------- 
+-- Following management objects are defined.
+
+-- 1. PPPoE Filter Global Objects
+-- 2.1 PPPoE Filter Profile Configuration
+-- 2.2 PPPoE Filter Information
+--------------------------------------------------------------------------------
+ 
+    zxAnPppoeFilterGlobalObjects OBJECT IDENTIFIER ::= { zxAnPppoeFilterMib 1 }
+    zxAnPppoeFilterObjects OBJECT IDENTIFIER ::= { zxAnPppoeFilterMib 2 }
+    
+--------------------------------------------------------------------------------
+-- 1. PPPoE Filter Global Objects
+--------------------------------------------------------------------------------
+    zxAnPppoeFilterGlobalEnable  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Enables or disables PPPoE filter in the system."
+        ::= { zxAnPppoeFilterGlobalObjects 1 }
+        
+--------------------------------------------------------------------------------
+-- 2.1 PPPoE Filter Profile Configuration
+--------------------------------------------------------------------------------           
+    zxAnPppoeFilterProfileTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnPppoeFilterProfileEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "PPPoE filter profile table.
+             This table contains information of the PPPoE filter profile 
+             configuration. One entry in this table reflects a PPPoE profile
+             defined by a manager."
+        ::= { zxAnPppoeFilterObjects 1 }
+        
+    zxAnPppoeFilterProfileEntry OBJECT-TYPE
+        SYNTAX      ZxAnPppoeFilterProfileEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "PPPoE filter entry.           
+               
+             The entry of the same index will be created automatically after 
+             an entry in zxAnAccessSrvPrfTable is created, with each value of 
+             the objects in it be filled with the default value.          
+
+             Likewise, the entry of the same index will be deleted automatically
+             after an entry in zxAnAccessSrvPrfTable is deleted."
+        INDEX       { zxAnAccessSrvPrfName }
+        ::= { zxAnPppoeFilterProfileTable 1 }
+        
+    ZxAnPppoeFilterProfileEntry ::= SEQUENCE {
+        zxAnPppoeFilterEnable           INTEGER,
+        zxAnPppoeFilterMaxSessionNum    Integer32,  
+        zxAnPppoeFilterEchoTimeout      Integer32
+    }
+
+    zxAnPppoeFilterEnable OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),    
+            disabled(2)                                      
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION  
+           "Enables or disables PPPoE filter."
+        DEFVAL      { disabled }          
+        ::= { zxAnPppoeFilterProfileEntry 1 }
+
+    zxAnPppoeFilterMaxSessionNum  OBJECT-TYPE
+        SYNTAX      Integer32(1..512)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "Maximum session number of PPPoE."
+        DEFVAL { 512 } 
+        ::= { zxAnPppoeFilterProfileEntry 2 }   
+        
+    zxAnPppoeFilterEchoTimeout  OBJECT-TYPE
+        SYNTAX      Integer32(30..1800|65535)
+        UNITS       "Seconds"
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The timeout for echo packet of PPP to wait from user.
+             65535 means infinity."
+        DEFVAL { 180 } 
+        ::= { zxAnPppoeFilterProfileEntry 3 }
+        
+--------------------------------------------------------------------------------
+-- 2.2 PPPoE Filter Information
+--------------------------------------------------------------------------------
+    zxAnPppoeFilterInfoTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnPppoeFilterInfoEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "PPPoE filter informationtable."
+        ::= { zxAnPppoeFilterObjects 2 }
+        
+    zxAnPppoeFilterInfoEntry OBJECT-TYPE
+        SYNTAX      ZxAnPppoeFilterInfoEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION 
+            "PPPoE filter information entry."
+        INDEX    { ifIndex, zxAnSubIfIndex, zxAnPppoeFilterInfoVid, 
+                   zxAnPppoeFilterInfoUserMac }
+        ::= { zxAnPppoeFilterInfoTable 1 }
+        
+    ZxAnPppoeFilterInfoEntry ::= SEQUENCE {
+        zxAnPppoeFilterInfoVid          VlanId,
+        zxAnPppoeFilterInfoUserMac      MacAddress,
+        zxAnPppoeFilterInfoSessionId    Integer32,
+        zxAnPppoeFilterInfoCreateTime   DateAndTime
+    } 
+
+    zxAnPppoeFilterInfoVid  OBJECT-TYPE
+        SYNTAX      VlanId
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The VLAN ID of PPPoE packet which is allowed through."
+        ::= { zxAnPppoeFilterInfoEntry 1 }   
+         
+    zxAnPppoeFilterInfoUserMac   OBJECT-TYPE
+        SYNTAX      MacAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The user MAC of PPPoE packet which is allowed through."
+        ::= { zxAnPppoeFilterInfoEntry 2 }   
+        
+    zxAnPppoeFilterInfoSessionId  OBJECT-TYPE
+        SYNTAX      Integer32(0..65535)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The session ID of PPPoE packet which is allowed through."
+        ::= { zxAnPppoeFilterInfoEntry 3 }    
+        
+    zxAnPppoeFilterInfoCreateTime OBJECT-TYPE
+        SYNTAX      DateAndTime
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "The time of this entry created."
+        ::= { zxAnPppoeFilterInfoEntry 4 }
+
+END

@@ -1,0 +1,193 @@
+ZTE-AN-RTM-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE, 
+        Integer32, IpAddress                           FROM SNMPv2-SMI
+        DisplayString                                  FROM SNMPv2-TC
+        MODULE-COMPLIANCE, OBJECT-GROUP                FROM SNMPv2-CONF
+        zxAnMpls                                       FROM ZTE-AN-SMI;
+
+    zxAnRtmMib MODULE-IDENTITY
+        LAST-UPDATED "201307300000Z"
+        ORGANIZATION "ZTE Corporation"
+        CONTACT-INFO "Deng Xun    ZTE Corporation
+                      Mail: deng.xun@zte.com.cn
+                      Tel : +86-021-68897226"
+        DESCRIPTION  "The MIB module for the management of route table."
+        
+        REVISION     "201307300000Z"
+        DESCRIPTION  "Initial version of route table management(RTM) MIB."
+        ::= { zxAnMpls 50 }
+        
+        zxAnRtmObjects                OBJECT IDENTIFIER ::= { zxAnRtmMib 2 }
+        zxAnRtmLabelObjects           OBJECT IDENTIFIER ::= { zxAnRtmObjects 1 }
+
+                       
+    zxAnRtmLabelTable OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnRtmLabelEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "Route label table."
+        ::= { zxAnRtmLabelObjects 2 } 
+        
+    zxAnRtmLabelEntry OBJECT-TYPE
+        SYNTAX  ZxAnRtmLabelEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "Route label table entry."
+        INDEX  { zxAnRtmLabelDestAddr,zxAnRtmLabelDestMask,zxAnRtmLabelRouteTag }
+        ::= { zxAnRtmLabelTable 1 }  
+        
+    ZxAnRtmLabelEntry ::= SEQUENCE {       
+        zxAnRtmLabelDestAddr               IpAddress,  
+        zxAnRtmLabelDestMask               Integer32,  
+        zxAnRtmLabelRouteTag               Integer32,                       
+        zxAnRtmLabelNextHop                IpAddress,    
+        zxAnRtmLabelOutIfName              DisplayString,        
+        zxAnRtmLabelOutIfIndex             Integer32,
+        zxAnRtmLabelInLabel                Integer32,
+        zxAnRtmLabelOutLabel               Integer32,
+        zxAnRtmLabelRouteType              INTEGER
+    }               
+
+    zxAnRtmLabelDestAddr OBJECT-TYPE
+        SYNTAX   IpAddress
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "The destination IP address of this route. 
+             0.0.0.0 is a default route.  
+             Multiple routes to a single destination can appear in the table, 
+             but access to multiple entries is dependent on the table-access 
+             mechanisms defined by the network management protocol in use."
+        ::= { zxAnRtmLabelEntry 1 }
+                                   
+    zxAnRtmLabelDestMask OBJECT-TYPE
+        SYNTAX   Integer32
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "The destination mask to be logical-ANDed with the
+             destination address before being compared to the
+             value in the zxAnRtmLabelDestAddr field. For those systems
+             that do not support arbitrary subnet masks, an agent constructs 
+             the value of the IP route mask to determine 
+             the corresponding zxAnRtmLabelDestAddr network class type.
+             mask           network
+             8              class-A
+             16             class-B
+             24             class-C
+             If zxAnRtmLabelDestAddr is 0.0.0.0 (a
+             default route), the mask is also 0.  
+             All IP routing subsystems implicitly use this mechanism."
+        ::= { zxAnRtmLabelEntry 2 }
+ 
+    zxAnRtmLabelRouteTag OBJECT-TYPE
+        SYNTAX   Integer32
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "The tag used to distinguish route entries those have the same 
+             destination IP address and mask.
+             For static route it can be configured by user."
+        ::= { zxAnRtmLabelEntry 3 }  
+                 
+    zxAnRtmLabelNextHop OBJECT-TYPE
+        SYNTAX   IpAddress
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The IP address of the next hop of this route.
+            (In the case of a route bound to an interface
+            which is implemented via a broadcast media, the value
+            of this field is the agent's IP address on that interface)."
+        ::= { zxAnRtmLabelEntry 4 }  
+                       
+    zxAnRtmLabelOutIfName OBJECT-TYPE
+        SYNTAX   DisplayString(SIZE(0..32))
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The interface name which uniquely identifies the
+             local interface through which the next hop of this
+             route should be reached."
+        ::= { zxAnRtmLabelEntry 5 } 
+        
+    zxAnRtmLabelOutIfIndex OBJECT-TYPE
+        SYNTAX   Integer32
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The index which uniquely identifies the
+             local interface through which the next hop of this
+             route should be reached."
+        ::= { zxAnRtmLabelEntry 6 } 
+                          
+    zxAnRtmLabelInLabel OBJECT-TYPE
+        SYNTAX   Integer32 (0..1048575)
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "The incoming label of this LSP."
+        ::= { zxAnRtmLabelEntry 7 }          
+                
+    zxAnRtmLabelOutLabel OBJECT-TYPE
+        SYNTAX        Integer32 (16..1048575|4294967295)       
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION  
+           "The outgoing label of this LSP.
+            Value 4294967295 means unknown."
+        ::= { zxAnRtmLabelEntry 8 } 
+               
+    zxAnRtmLabelRouteType OBJECT-TYPE
+        SYNTAX  INTEGER {
+            active(1),   
+            slave(2),        
+            loadShare(3),
+            other(4)
+        }  
+        MAX-ACCESS  read-only
+        STATUS  current
+        DESCRIPTION
+            "Route type.
+             active(1): an active route, 
+                        the master link under fast reroute application.
+             slave(2): a slave route under fast reroute application.
+             loadShare(3): a load share route.  
+             other(4): none of the above. "
+        ::= { zxAnRtmLabelEntry 9 }
+
+------------------------------------------------------------------------------
+--conformance information
+------------------------------------------------------------------------------
+    zxAnRtmConformance  OBJECT IDENTIFIER ::= { zxAnRtmMib 4 }
+    zxAnRtmCompliances  OBJECT IDENTIFIER ::= { zxAnRtmConformance 1 }
+    zxAnRtmGroups       OBJECT IDENTIFIER ::= { zxAnRtmConformance 2 }
+
+
+    zxAnRtmCompliance1 MODULE-COMPLIANCE
+        STATUS      current
+        DESCRIPTION
+        "The compliance statement for device support Rtm Label."
+        MODULE -- This Module
+        MANDATORY-GROUPS { zxAnRtmLabelGroup }
+        ::= { zxAnRtmCompliances 1 }
+
+    zxAnRtmLabelGroup OBJECT-GROUP
+    OBJECTS {    zxAnRtmLabelNextHop, 
+        zxAnRtmLabelOutIfName, 
+        zxAnRtmLabelOutIfIndex,
+        zxAnRtmLabelInLabel,
+        zxAnRtmLabelOutLabel, 
+        zxAnRtmLabelRouteType
+    }
+    STATUS  current
+    DESCRIPTION
+            "A collection of objects providing information applicable to
+            Rtm Label."
+    ::= { zxAnRtmGroups 1 }
+
+END

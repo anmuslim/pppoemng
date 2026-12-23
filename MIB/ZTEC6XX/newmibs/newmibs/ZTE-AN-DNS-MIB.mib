@@ -1,0 +1,204 @@
+ZTE-AN-DNS-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE, Integer32   FROM SNMPv2-SMI
+        RowStatus, DisplayString                  FROM SNMPv2-TC
+        InetAddressType, InetAddress              FROM INET-ADDRESS-MIB   
+        zxAnSystem                                FROM ZTE-AN-SMI;
+
+
+    zxAnDnsMib MODULE-IDENTITY
+        LAST-UPDATED    "201610101620Z"
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "gaowenjuan
+                         Mail: gao.wenjuan2@zte.com.cn
+                         Tel : +86-021-68897224"
+        DESCRIPTION     "The MIB module for the management of DNS."
+        REVISION        "201610101620Z"
+        DESCRIPTION
+            "Initial version of this MIB module."
+         ::= {zxAnSystem 100} 
+                 
+--------------------------------------------------------------------------------
+-- Following management objects are defined.
+-- 1. Global Objects
+-- 2. Domain Name Server Table
+-- 3. IP Domain Global Objects
+-- 4. IP Domain Table
+--------------------------------------------------------------------------------    
+    
+    zxAnDnsGlobalObjects            OBJECT IDENTIFIER ::= {zxAnDnsMib 1}
+    zxAnDnsObjects                  OBJECT IDENTIFIER ::= {zxAnDnsMib 2}
+    zxAnDnsDomainNameServerObjects  OBJECT IDENTIFIER ::= {zxAnDnsObjects 1}
+    zxAnDnsIpDomainObjects          OBJECT IDENTIFIER ::= {zxAnDnsObjects 2}
+    zxAnDnsIpDomainGlobalObjects    OBJECT IDENTIFIER  
+                                              ::= {zxAnDnsIpDomainObjects 1}
+        
+--------------------------------------------------------------------------------
+-- 1. Global Objects
+--------------------------------------------------------------------------------
+
+     zxAnDnsEnable OBJECT-TYPE 
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION     
+            "Enables and disables the domain name resolution."
+        DEFVAL  { enabled }     
+        ::=  { zxAnDnsGlobalObjects 2 }
+        
+    zxAnDnsDomainNameSuffix OBJECT-TYPE 
+        SYNTAX      DisplayString(SIZE(0..31))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION     
+            "The domain name suffix.
+             During domain name resolution, this domain name suffix will be 
+             added after the domain name automatically. 
+             The domain name suffix is used both for DNS IPv6 and DNS IPv4."
+        DEFVAL  { "" }
+        ::=  { zxAnDnsGlobalObjects 3 }   
+
+--------------------------------------------------------------------------------
+-- 2. Domain Name Server Table
+--------------------------------------------------------------------------------
+
+    zxAnDnsDomainNameServerTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnDnsDomainNameServerEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Domain name server table."
+        ::= { zxAnDnsDomainNameServerObjects 2 }
+
+    zxAnDnsDomainNameServerEntry OBJECT-TYPE
+        SYNTAX ZxAnDnsDomainNameServerEntry
+        MAX-ACCESS not-accessible
+        STATUS current
+        DESCRIPTION
+            "Domain name server entry."
+        INDEX { zxAnDnsDomainNameSvrIpAddrType, zxAnDnsDomainNameSvrIpAddr }
+        ::= { zxAnDnsDomainNameServerTable 1 }
+
+    ZxAnDnsDomainNameServerEntry ::= SEQUENCE {
+        zxAnDnsDomainNameSvrIpAddrType  InetAddressType,
+        zxAnDnsDomainNameSvrIpAddr      InetAddress,
+        zxAnDnsDomainNameSvrRowStatus   RowStatus
+    }
+    
+    zxAnDnsDomainNameSvrIpAddrType  OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The domain name server IP address type."
+        ::= { zxAnDnsDomainNameServerEntry 1 }
+        
+    zxAnDnsDomainNameSvrIpAddr  OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "The domain name server IP address."
+        ::= { zxAnDnsDomainNameServerEntry 2 }
+
+    zxAnDnsDomainNameSvrRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus 
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The status of this conceptual row.
+            
+             The supported actions of this conceptual row only include:
+             'createAndGo' and 'destroy'.
+
+             To create a row in this table, a manager must set this object to 
+             createAndGo(4), and must comply with the multi-variables binding 
+             rule described in zxAnExampleFunc1Xxx1Entry.
+    
+             To delete a row in this table, a manager must set this object to 
+             destroy(6). 
+             
+             To get this object, the agent always returns active(1)."
+        ::= { zxAnDnsDomainNameServerEntry 50 }
+
+--------------------------------------------------------------------------------
+-- 3. IP Domain Global Objects
+--------------------------------------------------------------------------------
+    
+    zxAnDnsIpDomainTableClear OBJECT-TYPE 
+        SYNTAX      INTEGER {
+            clear(1)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION     
+            "Clear all records in IP domain table."
+        ::=  { zxAnDnsIpDomainGlobalObjects 1 }        
+
+--------------------------------------------------------------------------------
+-- 4. IP Domain Table
+--------------------------------------------------------------------------------         
+        
+    zxAnDnsIpDomainTable    OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ZxAnDnsIpDomainEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "DNS IP domain table."
+        ::= { zxAnDnsIpDomainObjects 2 }
+
+    zxAnDnsIpDomainEntry OBJECT-TYPE
+        SYNTAX      ZxAnDnsIpDomainEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "DNS IP domain entry."
+        INDEX { zxAnIpDomainRecordDomainName }
+        ::= { zxAnDnsIpDomainTable 1 }
+
+    ZxAnDnsIpDomainEntry ::= SEQUENCE {      
+        zxAnIpDomainRecordDomainName    DisplayString,         
+        zxAnIpDomainRecordIpAddrType    InetAddressType,
+        zxAnIpDomainRecordIpAddr        InetAddress,
+        zxAnIpDomainRecordTtl           Integer32 
+    }   
+    
+    zxAnIpDomainRecordDomainName  OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE(1..32))
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Domain name of the DNS IP domain record."
+        ::= { zxAnDnsIpDomainEntry 1 }          
+        
+    zxAnIpDomainRecordIpAddrType  OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "IP address type of the DNS IP domain record."
+        ::= { zxAnDnsIpDomainEntry 2 }
+        
+    zxAnIpDomainRecordIpAddr  OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "IP address of the DNS IP domain record."
+        ::= { zxAnDnsIpDomainEntry 3 }
+        
+    zxAnIpDomainRecordTtl  OBJECT-TYPE
+        SYNTAX      Integer32
+        UNITS       "Seconds"
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION
+            "TTL of the DNS IP domain record."
+        ::= { zxAnDnsIpDomainEntry 4 }            
+    
+END
+    

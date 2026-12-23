@@ -1,5 +1,5 @@
 import { Router, Response } from 'express';
-import { storage, ALL_MENU_KEYS, USER_ROLES, UserRole } from '../storage.js';
+import { storage, ALL_MENU_KEYS, USER_ROLES, UserRole, OltAccess, OltAccessLevel } from '../storage.js';
 import { AuthenticatedRequest, publicUser } from '../auth.js';
 import { hashPassword, MAX_PASSWORD_LENGTH } from '../crypto.js';
 import { badRequest, conflict, notFound } from '../errors.js';
@@ -29,6 +29,38 @@ function parseMenus(v: unknown): string[] | undefined {
   return [...new Set(v as string[])];
 }
 
+/** undefined = tidak diubah, null = perilaku bawaan (semua OLT, hanya lihat). */
+function parseOltAccess(v: unknown): OltAccess | null | undefined {
+  if (v === undefined) return undefined;
+  if (v === null) return null;
+  if (typeof v !== 'object' || Array.isArray(v)) throw badRequest('Format akses OLT tidak valid.');
+  const o = v as Record<string, unknown>;
+  const lvl = (x: unknown, label: string): OltAccessLevel => {
+    if (x !== 'read' && x !== 'write') throw badRequest(`Level akses ${label} harus 'read' atau 'write'.`);
+    return x;
+  };
+  if (o.mode !== 'all' && o.mode !== 'selected') throw badRequest("Mode akses OLT harus 'all' atau 'selected'.");
+  const devices: Record<string, OltAccessLevel> = {};
+  if (o.devices !== undefined) {
+    if (!o.devices || typeof o.devices !== 'object' || Array.isArray(o.devices)) throw badRequest('Daftar OLT tidak valid.');
+    const entries = Object.entries(o.devices as Record<string, unknown>);
+    if (entries.length > 500) throw badRequest('Daftar OLT terlalu banyak.');
+    for (const [id, l] of entries) {
+      if (!/^[\w.-]{1,64}$/.test(id)) throw badRequest('ID OLT tidak valid.');
+      devices[id] = lvl(l, `OLT ${id}`);
+    }
+  }
+  return { mode: o.mode, level: o.level === undefined ? 'read' : lvl(o.level, 'semua OLT'), devices: o.mode === 'selected' ? devices : {} };
+}
+
+const describeOltAccess = (a: OltAccess | null | undefined) => {
+  if (!a) return 'semua OLT (lihat)';
+  if (a.mode === 'all') return `semua OLT (${a.level === 'write' ? 'lihat & aksi' : 'lihat'})`;
+  const n = Object.keys(a.devices).length;
+  const w = Object.values(a.devices).filter((l) => l === 'write').length;
+  return `${n} OLT terpilih (${w} dengan aksi)`;
+};
+
 function parseStatus(v: unknown): 'active' | 'suspended' | undefined {
   if (v === undefined || v === null || v === '') return undefined;
   if (v !== 'active' && v !== 'suspended') throw badRequest("Status harus 'active' atau 'suspended'.");
@@ -57,6 +89,7 @@ router.post(
     const password = checkPassword(b.password);
     const role = parseRole(b.role, 'operator');
     const menus = parseMenus(b.allowedMenus);
+    const oltAccess = parseOltAccess(b.oltAccess);
 
     const created = await storage.createUser({
       username,
@@ -65,6 +98,7 @@ router.post(
       passwordHash: await hashPassword(password),
       allowedMenus: menus && menus.length > 0 ? menus : ['dashboard'],
       status: parseStatus(b.status) || 'active',
+      oltAccess: oltAccess ?? null,
     });
 
     storage.addAuditLog({
@@ -74,7 +108,7 @@ router.post(
       action: 'CREATE',
       targetType: 'ROUTER',
       targetName: created.username,
-      details: `Membuat akun user baru '${created.username}' (${created.name}) dengan peran '${created.role}' dan akses: [${created.allowedMenus.join(', ')}]`,
+      details: `Membuat akun user baru '${created.username}' (${created.name}) dengan peran '${created.role}' dan akses: [${created.allowedMenus.join(', ')}]; Monitoring OLT: ${describeOltAccess(created.oltAccess)}`,
     });
     res.status(201).json({ success: true, data: publicUser(created) });
   })
@@ -96,6 +130,8 @@ router.put(
     if (status) patch.status = status;
     const menus = parseMenus(b.allowedMenus);
     if (menus) patch.allowedMenus = menus;
+    const oltAccess = parseOltAccess(b.oltAccess);
+    if (oltAccess !== undefined) patch.oltAccess = oltAccess;
     if (typeof b.password === 'string' && b.password.length > 0) patch.passwordHash = await hashPassword(checkPassword(b.password));
 
     // Cegah mengunci diri sendiri.
@@ -112,7 +148,7 @@ router.put(
       action: 'UPDATE',
       targetType: 'ROUTER',
       targetName: updated.username,
-      details: `Memperbarui akun user '${updated.username}' (Status: ${updated.status}, Role: ${updated.role}, Menu: ${updated.allowedMenus.length} akses${patch.passwordHash ? ', password diganti' : ''})`,
+      details: `Memperbarui akun user '${updated.username}' (Status: ${updated.status}, Role: ${updated.role}, Menu: ${updated.allowedMenus.length} akses, Monitoring OLT: ${describeOltAccess(updated.oltAccess)}${patch.passwordHash ? ', password diganti' : ''})`,
     });
     res.json({ success: true, data: publicUser(updated) });
   })

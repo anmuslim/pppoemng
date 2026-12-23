@@ -1,0 +1,408 @@
+ZTE-AN-SYSLOG-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE, Integer32,
+        Unsigned32, IpAddress, NOTIFICATION-TYPE    FROM SNMPv2-SMI
+        Opaque,TimeTicks, Counter32, Counter64      FROM SNMPv2-SMI
+        enterprises                                 FROM SNMPv2-SMI
+        RowStatus,DisplayString,TEXTUAL-CONVENTION  FROM SNMPv2-TC
+        TruthValue,DateAndTime                      FROM SNMPv2-TC
+        InetAddressType                             FROM INET-ADDRESS-MIB
+        InetAddress                                 FROM INET-ADDRESS-MIB
+        zxAnSystem                                  FROM ZTE-AN-SMI;
+
+    zxAnSyslogMib MODULE-IDENTITY
+        LAST-UPDATED "201001201200Z"
+        ORGANIZATION "ZTE Corporation"
+        CONTACT-INFO "ZTE NMS dept.
+                      Zhou Tianzuo  ZTE Corporation
+                      Mail: zhou.tianzuo@zte.com.cn
+                      Tel : +86-21-68897247 "
+        DESCRIPTION  "This MIB defines managed syslog objects of zte mgmt. "
+        REVISION     "201001201200Z"
+        DESCRIPTION  "Add alarm management features to comply with
+                      ZTE alarm R&D specification. "
+         ::= { zxAnSystem 25 }
+
+    zxAnSyslogGlobalObjects   OBJECT IDENTIFIER  ::= {zxAnSyslogMib 1}
+    zxAnSyslogObjects         OBJECT IDENTIFIER  ::= {zxAnSyslogMib 2}
+
+    zxAnSyslogGlobalFacility  OBJECT-TYPE
+        SYNTAX      Integer32(0..23)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The syslog message facility.The priority value of PRI is calculated
+             by first multiplying the Facility number by 8 and then adding the
+             numerical value of the Severity.
+
+            Numerical Code       Facility
+            0              kernel messages
+            1              user-level messages
+            2              mail system
+            3              system daemons
+            4              security/authorization messages (note 1)
+            5              messages generated internally by syslogd
+            6              line printer subsystem
+            7              network news subsystem
+            8              UUCP subsystem
+            9              clock daemon (note 2)
+            10             security/authorization messages (note 1)
+            11             FTP daemon
+            12             NTP subsystem
+            13             log audit (note 1)
+            14             log alert (note 1)
+            15             clock daemon (note 2)
+            16             local use 0  (local0)
+            17             local use 1  (local1)
+            18             local use 2  (local2)
+            19             local use 3  (local3)
+            20             local use 4  (local4)
+            21             local use 5  (local5)
+            22             local use 6  (local6)
+            23             local use 7  (local7)
+
+            More information, please refer to rfc5424.
+            "
+        ::=  {  zxAnSyslogGlobalObjects  1  }
+
+     zxAnSyslogGlobalSeverity  OBJECT-TYPE
+        SYNTAX      Integer32(0..7)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The syslog message severity.The priority value of PRI is
+            calculated by first multiplying the Facility number by
+            8 and then adding the numerical value of the Severity.
+
+           Numerical Code       Severity
+            0             Emergency: system is unusable
+            1             Alert: action must be taken immediately
+            2             Critical: critical conditions
+            3             Error: error conditions
+            4             Warning: warning conditions
+            5             Notice: normal but significant condition
+            6             Informational: informational messages
+            7             Debug: debug-level messages
+
+            More information, please refer to rfc5424.
+            "
+        ::=  {  zxAnSyslogGlobalObjects  2  }
+
+    zxAnSyslogGlobalSourceIpAddrType   OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The syslog source IP type. "
+        ::=  {  zxAnSyslogGlobalObjects  3  }
+
+    zxAnSyslogGlobalSourceIpAddr    OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The syslog source IP address. "
+        ::=  {  zxAnSyslogGlobalObjects  4  }
+
+    zxAnSyslogGlobalHostnameField   OBJECT-TYPE
+        SYNTAX      INTEGER {
+            hostname(1),
+            ipaddress(2)
+        }
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION
+            "The syslog hostname filed.
+            - hostname(1): it means that the hostname field will be filled in 
+                           the hostname information.
+            - ipaddress(2): it means that the hostname field will be filled in
+                           the IP address information.            
+            "
+        DEFVAL { hostname }
+        ::=  {  zxAnSyslogGlobalObjects  5  }
+
+     zxAnSyslogServerTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnSyslogServerEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Syslog host configuration table."
+        ::=  { zxAnSyslogObjects  2 }
+
+    zxAnSyslogServerEntry  OBJECT-TYPE
+        SYNTAX      ZxAnSyslogServerEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Syslog host configuration entry."
+        INDEX    {  zxAnSyslogSvrIpAddrType, zxAnSyslogSvrIpAddr  }
+        ::=  { zxAnSyslogServerTable 1 }
+
+    ZxAnSyslogServerEntry  ::=  SEQUENCE {
+        zxAnSyslogSvrIpAddrType      InetAddressType,
+        zxAnSyslogSvrIpAddr          InetAddress,
+        zxAnSyslogSvrDestPort        Integer32,
+        zxAnSyslogSvrType            BITS,
+        zxAnSyslogSvrMinAlarmLevel   INTEGER,
+        zxAnSyslogSvrEnable          INTEGER,
+        zxAnSyslogSvrSnmpOperType    INTEGER,
+        zxAnSyslogSvrSourcePort      Integer32,
+        zxAnSyslogSvrFacility        BITS,
+        zxAnSyslogSvrRowStatus       RowStatus
+        }
+
+    zxAnSyslogSvrIpAddrType  OBJECT-TYPE
+        SYNTAX      InetAddressType
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+             "The syslog server IP address type. "
+        ::=  {  zxAnSyslogServerEntry  1  }
+
+    zxAnSyslogSvrIpAddr  OBJECT-TYPE
+        SYNTAX      InetAddress
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+             "The syslog server IP address. "
+        ::=  {  zxAnSyslogServerEntry  2  }
+
+    zxAnSyslogSvrDestPort  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+             "The syslog destination UDP port.
+              If this item is not assigned,
+              the value is the default.
+             "
+        DEFVAL { 514 }
+        ::=  {  zxAnSyslogServerEntry  3  }
+
+    zxAnSyslogSvrType  OBJECT-TYPE
+        SYNTAX BITS {
+            cmdLog(0),
+            snmpLog(1),
+            debugMsg(2),
+            alarmLog(3)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The syslog type that a reciever expects. "
+        DEFVAL { { cmdLog,snmpLog,debugMsg,alarmLog} }
+        ::= { zxAnSyslogServerEntry 4 }
+
+    zxAnSyslogSvrMinAlarmLevel  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            major(1),
+            minor(2),
+            warning(3),
+            indeterminate(4),
+            cleared(5),
+            notification(6)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "Specify the alarm syslog message level of the syslog host
+            configuration. The alarm syslog message can be sent with an
+            alarm level equal or beyond the server alarm level configuration.
+
+            And the item can be set with the alarmLog(3) attribution in the
+            subset of the zxAnSyslogSvrType value, or there will be an error
+            returned. When get the value of this item, without the
+            alarmLog(3) attribution in the subset of the zxAnSyslogSvrType
+            item , it always returns notification(6).
+            "
+        DEFVAL { notification }
+        ::=  {  zxAnSyslogServerEntry  5  }
+
+    zxAnSyslogSvrEnable  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            enabled(1),
+            disabled(2)
+        }
+        MAX-ACCESS       read-create
+        STATUS           current
+        DESCRIPTION
+            "Enable/Disable the syslog config. "
+        DEFVAL { enabled }
+        ::=  {  zxAnSyslogServerEntry  6  }
+
+    zxAnSyslogSvrSnmpOperType  OBJECT-TYPE
+        SYNTAX      INTEGER {
+            all(1),
+            get(2),
+            set(3)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "For snmp, specify the operation type that the receiver expects.
+
+            And the item can be set with the snmpLog(1) attribution in the
+            subset of the zxAnSyslogSvrType value, or there will be an error
+            returned. When get the value of this item, without the snmpLog(1)
+            attribution in the subset of the zxAnSyslogSvrType item ,
+            it always returns all(1).
+            "
+        DEFVAL { all }
+        ::=  {  zxAnSyslogServerEntry  7  }
+
+    zxAnSyslogSvrSourcePort  OBJECT-TYPE
+        SYNTAX      Integer32
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+             "The syslog source UDP port. If this item is not assigned,
+              the value is the default.
+             "
+        DEFVAL { 514 }
+        ::=  {  zxAnSyslogServerEntry  8  }
+
+    zxAnSyslogSvrFacility  OBJECT-TYPE
+        SYNTAX BITS {
+            kernel(0),
+            user(1),
+            mail(2),
+            daemon(3),
+            auth(4),
+            syslog(5),
+            lpr(6),
+            news(7),
+            uucp(8),
+            clock(9),
+            auth2(10),
+            ftp(11),
+            ntp(12),
+            audit(13),
+            alert(14),
+            clock2(15),
+            local0(16),
+            local1(17),
+            local2(18),
+            local3(19),
+            local4(20),
+            local5(21),
+            local6(22),
+            local7(23)
+        }
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "The syslog server's facility configuration.
+             When an event coming, the facility of the event
+             is fetched according to the zxAnSyslogEventMapEntry' rule, if
+             there is none associated rule, the global facility is fetched.
+             Only when the facility fetched is in the set of the syslog server's
+             facilities, the syslog can be sent.
+            "
+        DEFVAL { {local0} }
+        ::= { zxAnSyslogServerEntry 9 }
+
+
+    zxAnSyslogSvrRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This entry's row status.
+
+            The state of this conceptual row only support
+            'not exist' and  'active'.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must
+            set this object to createAndGo(4).
+
+            To delete a row in this table, a manager must
+            set this object to destroy(6).
+
+            To query this object, always return 1."
+
+        ::=  {  zxAnSyslogServerEntry  50  }
+
+
+    zxAnSyslogEventMapTable  OBJECT-TYPE
+        SYNTAX      SEQUENCE  OF  ZxAnSyslogEventMapEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Syslog event id mappint to the facility configuration table."
+        ::=  { zxAnSyslogObjects  3 }
+
+   zxAnSyslogEventMapEntry  OBJECT-TYPE
+        SYNTAX      ZxAnSyslogEventMapEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+            "Syslog event id mapping to the facility configuration entry."
+        INDEX    {  zxAnSyslogEventMapEventCode  }
+        ::=  { zxAnSyslogEventMapTable 1 }
+
+    ZxAnSyslogEventMapEntry  ::=  SEQUENCE {
+        zxAnSyslogEventMapEventCode       Integer32,
+        zxAnSyslogEventMapFacility        Integer32,
+        zxAnSyslogEventMapRowStatus       RowStatus
+        }
+
+    zxAnSyslogEventMapEventCode  OBJECT-TYPE
+        SYNTAX      Integer32(1..65535)
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION
+             "The alarm code to be set with a facility. "
+        ::=  {  zxAnSyslogEventMapEntry  1  }
+
+    zxAnSyslogEventMapFacility  OBJECT-TYPE
+        SYNTAX      Integer32(16..23)
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+             "The event's syslog message facility. It is just for mapping
+              the event's facility, if the facility is in the syslog
+              server's facility set, the event's syslog can be sent, and
+              should be filtered by  the server.
+
+            16             local use 0  (local0)
+            17             local use 1  (local1)
+            18             local use 2  (local2)
+            19             local use 3  (local3)
+            20             local use 4  (local4)
+            21             local use 5  (local5)
+            22             local use 6  (local6)
+            23             local use 7  (local7)
+
+            More information, please refer to rfc5424.
+
+            This item just supports local 0-7 facility.
+            "
+        ::=  {  zxAnSyslogEventMapEntry  2  }
+
+   zxAnSyslogEventMapRowStatus  OBJECT-TYPE
+        SYNTAX      RowStatus
+        MAX-ACCESS  read-create
+        STATUS      current
+        DESCRIPTION
+            "This entry's row status.
+
+            The state of this conceptual row only support
+            'not exist' and  'active'.
+            The action of this conceptual row only support
+            'createAndGo' and 'destroy'.
+
+            To create a row in this table, a manager must
+            set this object to createAndGo(4).
+
+            To delete a row in this table, a manager must
+            set this object to destroy(6).
+
+            To query this object, always return 1."
+
+        ::=  {  zxAnSyslogEventMapEntry  50  }
+
+
+END

@@ -1,0 +1,185 @@
+ZTE-AN-IP-FRR-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+    MODULE-IDENTITY, OBJECT-TYPE,
+    enterprises, IpAddress,Integer32    FROM SNMPv2-SMI
+    DisplayString                       FROM SNMPv2-TC
+    MODULE-COMPLIANCE, OBJECT-GROUP     FROM SNMPv2-CONF
+    zxAnLayer3                          FROM ZTE-AN-SMI;
+
+zxAnIpFrrMib MODULE-IDENTITY
+    LAST-UPDATED "200405140000Z"
+    ORGANIZATION "ZTE Corporation"
+    CONTACT-INFO "ZTE"
+    DESCRIPTION  "The MIB module for the management of ip frr route"
+    REVISION     "200405140000Z"
+    DESCRIPTION  "revision description required by DT"
+    ::= { zxAnLayer3 30 }
+
+    zxAnIpFrrObjects
+        OBJECT IDENTIFIER  ::=  { zxAnIpFrrMib 1 }
+    zxAnIpFrrConformance
+        OBJECT IDENTIFIER  ::=  { zxAnIpFrrMib 2 }
+
+    zxAnIpFrrTable OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnIpFrrEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "A list of current Frr route entries. "  
+        ::= { zxAnIpFrrObjects 2 } 
+
+    zxAnIpFrrEntry OBJECT-TYPE
+        SYNTAX  ZxAnIpFrrEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "An entry containing information applicable to frr route."
+        INDEX   { zxAnIpFrrRouteVrfname, zxAnIpFrrRouteDest, zxAnIpFrrRoutePrefixLen}
+        ::= { zxAnIpFrrTable 1 } 
+        
+    ZxAnIpFrrEntry ::= SEQUENCE {      
+         zxAnIpFrrRouteVrfname           DisplayString,  
+         zxAnIpFrrRouteDest              IpAddress,
+         zxAnIpFrrRoutePrefixLen         Integer32,       
+         zxAnIpFrrRouteMasterInterface   DisplayString,
+         zxAnIpFrrRouteMasterNexthop     DisplayString,
+         zxAnIpFrrRouteMasterOwner       DisplayString, 
+         zxAnIpFrrRouteMasterPri         Integer32,
+         zxAnIpFrrRouteMasterMetric      Integer32,   
+         zxAnIpFrrRouteSlaveInterface    DisplayString,
+         zxAnIpFrrRouteSlaveNexthop      DisplayString,
+         zxAnIpFrrRouteSlaveOwner        DisplayString, 
+         zxAnIpFrrRouteSlavePri          Integer32,
+         zxAnIpFrrRouteSlaveMetric       Integer32
+        }
+    
+    zxAnIpFrrRouteVrfname OBJECT-TYPE
+        SYNTAX   DisplayString(SIZE(0..33))
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION "VRF vrfname for route"
+        ::= { zxAnIpFrrEntry 1 }
+   
+    zxAnIpFrrRouteDest OBJECT-TYPE
+        SYNTAX   IpAddress
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION "frr route Dest"
+        ::= { zxAnIpFrrEntry 2 }  
+        
+    zxAnIpFrrRoutePrefixLen OBJECT-TYPE    
+        SYNTAX        Integer32        
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION "frr route Prefix len"
+        ::= { zxAnIpFrrEntry 3 } 
+       
+    zxAnIpFrrRouteMasterInterface OBJECT-TYPE    
+        SYNTAX   DisplayString(SIZE(0..32))   
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION "Frr Route Master route Interface"
+        ::= { zxAnIpFrrEntry 4 } 
+         
+    zxAnIpFrrRouteMasterNexthop OBJECT-TYPE    
+        SYNTAX        DisplayString(SIZE(0..32))       
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   "Frr Route Master route nexthop"
+        ::= { zxAnIpFrrEntry 5 } 
+
+    zxAnIpFrrRouteMasterOwner OBJECT-TYPE    
+        SYNTAX        DisplayString(SIZE(0..32))         
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   "Frr Route Master route owner"
+        ::= { zxAnIpFrrEntry 6 }  
+  
+    zxAnIpFrrRouteMasterPri OBJECT-TYPE    
+        SYNTAX        Integer32       
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   "Frr Route Master route priority"
+        ::= { zxAnIpFrrEntry 7 }
+          
+    zxAnIpFrrRouteMasterMetric OBJECT-TYPE    
+        SYNTAX        Integer32     
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   "Frr Route Master route metric"
+        ::= { zxAnIpFrrEntry 8 }  
+
+                                           
+    zxAnIpFrrRouteSlaveInterface OBJECT-TYPE    
+        SYNTAX   DisplayString(SIZE(0..32))   
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION "Frr Route Slave route Interface"
+        ::= { zxAnIpFrrEntry 9 } 
+         
+    zxAnIpFrrRouteSlaveNexthop OBJECT-TYPE    
+        SYNTAX        DisplayString(SIZE(0..32))       
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   "Frr Route Slave route nexthop"
+        ::= { zxAnIpFrrEntry 10 } 
+
+    zxAnIpFrrRouteSlaveOwner OBJECT-TYPE    
+        SYNTAX        DisplayString(SIZE(0..32))        
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   "Frr Route Slave route owner"
+        ::= { zxAnIpFrrEntry 11 }  
+  
+    zxAnIpFrrRouteSlavePri OBJECT-TYPE    
+        SYNTAX        Integer32        
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   "Frr Route Slave route priority"
+        ::= { zxAnIpFrrEntry 12 }
+          
+    zxAnIpFrrRouteSlaveMetric OBJECT-TYPE    
+        SYNTAX        Integer32        
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   "Frr Route Salve route metric"
+        ::= { zxAnIpFrrEntry 13 }
+
+------------------------------------------------------------------------------
+--conformance information
+------------------------------------------------------------------------------        
+     zxAnIpFrrCompliances OBJECT IDENTIFIER ::= { zxAnIpFrrConformance 1 }
+     zxAnIpFrrGroups      OBJECT IDENTIFIER ::= { zxAnIpFrrConformance 2 }
+
+    -- compliance statements
+
+    zxAnIpFrrCompliance MODULE-COMPLIANCE
+        STATUS  current
+        DESCRIPTION
+        "The compliance statement for implementing Ip Frr MIB."
+        MODULE  -- this module
+        MANDATORY-GROUPS { zxAnIpFrrGroup }
+ 
+        ::= { zxAnIpFrrCompliances 1 }
+
+    zxAnIpFrrGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnIpFrrRouteMasterInterface,
+            zxAnIpFrrRouteMasterNexthop,
+            zxAnIpFrrRouteMasterOwner, 
+            zxAnIpFrrRouteMasterPri,
+            zxAnIpFrrRouteMasterMetric,   
+            zxAnIpFrrRouteSlaveInterface,
+            zxAnIpFrrRouteSlaveNexthop,
+            zxAnIpFrrRouteSlaveOwner, 
+            zxAnIpFrrRouteSlavePri,
+            zxAnIpFrrRouteSlaveMetric
+        }
+        STATUS current
+        DESCRIPTION
+        "create Ip Frr Route item function."
+        
+        ::= { zxAnIpFrrGroups 1 }
+
+END

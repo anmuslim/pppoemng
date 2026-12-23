@@ -1,0 +1,255 @@
+ZTE-AN-IP-STATIC-ROUTE-MIB DEFINITIONS ::= BEGIN
+
+    IMPORTS
+        MODULE-IDENTITY, OBJECT-TYPE, 
+        Integer32, IpAddress                    FROM SNMPv2-SMI
+        DisplayString,RowStatus                 FROM SNMPv2-TC
+        MODULE-COMPLIANCE, OBJECT-GROUP         FROM SNMPv2-CONF
+        zxAnLayer3                              FROM ZTE-AN-SMI;
+        
+    zxAnIpStaticRouteMib    MODULE-IDENTITY
+        LAST-UPDATED    "1106130000Z"  -- Jun. 13, 2011
+        ORGANIZATION    "ZTE Corporation"
+        CONTACT-INFO    "
+                        Mail: suchunshan@zte.com.cn,
+                              guo.jun@zte.com.cn
+                        Tel : 021-68896292"
+        DESCRIPTION     "This MIB defines zte Access Node managed objects for
+        IP static routing."
+        ::=  {  zxAnLayer3  20  }  
+        
+
+
+    zxAnIpStaticRouteObjects      
+        OBJECT IDENTIFIER  ::=  { zxAnIpStaticRouteMib 2 }
+    zxAnIpStaticRouteConformance  
+        OBJECT IDENTIFIER  ::=  { zxAnIpStaticRouteMib 4 }
+        
+
+------------------------------------------------------------------------------
+--  1.static route table information
+------------------------------------------------------------------------------
+
+    zxAnIpStaticRouteTable OBJECT-TYPE
+        SYNTAX  SEQUENCE OF ZxAnIpStaticRouteEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "A list of current static route entries. "  
+        ::= { zxAnIpStaticRouteObjects 1 } 
+
+    zxAnIpStaticRouteEntry OBJECT-TYPE
+        SYNTAX  ZxAnIpStaticRouteEntry
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION
+            "An entry containing information applicable to a particular static 
+            route."
+        INDEX   { zxAnIpStaticRouteDest,
+                  zxAnIpStaticRoutePfxLen,
+                  zxAnIpStaticRouteTag, 
+                  zxAnIpStaticRouteMode,
+                  zxAnIpStaticRouteVrfName                 
+                  }
+        ::= { zxAnIpStaticRouteTable 1 } 
+        
+    ZxAnIpStaticRouteEntry ::=
+        SEQUENCE {      
+         zxAnIpStaticRouteDest              IpAddress,
+         zxAnIpStaticRoutePfxLen            Integer32,
+         zxAnIpStaticRouteTag               Integer32,    
+         zxAnIpStaticRouteMode              INTEGER, 
+         zxAnIpStaticRouteVrfName           DisplayString,          
+         zxAnIpStaticRouteNexthopType       INTEGER,
+         zxAnIpStaticRouteNexthop           IpAddress,
+         zxAnIpStaticRouteMetricValue       Integer32, 
+         zxAnIpStaticRouteDetectGroupNum    Integer32,
+         zxAnIpStaticRouteNexthopIsGlobal   INTEGER,
+         zxAnIpStaticRouteStatus            INTEGER,
+         zxAnIpStaticRouteTrackSessName     DisplayString,
+         zxAnIpStaticRouteDetectType        INTEGER,
+         zxAnIpStaticRouteSlave             INTEGER, 
+         zxAnIpStaticRouteOutIntfName       DisplayString,
+         zxAnIpStaticRouteRowStatus         RowStatus
+                }
+ 
+    zxAnIpStaticRouteDest OBJECT-TYPE
+        SYNTAX   IpAddress
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION "Static Route Dest."
+        ::= { zxAnIpStaticRouteEntry 1 }
+        
+    zxAnIpStaticRoutePfxLen OBJECT-TYPE    
+        SYNTAX        Integer32        
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION "Static Route Mask"
+        ::= { zxAnIpStaticRouteEntry 2 } 
+         
+    zxAnIpStaticRouteTag OBJECT-TYPE    
+        SYNTAX        Integer32       
+        MAX-ACCESS    not-accessible
+        STATUS        current
+        DESCRIPTION   "Static Route tag."
+        ::= { zxAnIpStaticRouteEntry 3 } 
+
+    zxAnIpStaticRouteMode OBJECT-TYPE
+        SYNTAX   INTEGER {
+                          invalid(1),    
+                          config(2),
+                          mng(3), 
+                          vrf(4)                          
+                          }
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION ""
+        ::= { zxAnIpStaticRouteEntry 4 }
+                                      
+    zxAnIpStaticRouteVrfName OBJECT-TYPE
+        SYNTAX  DisplayString(SIZE(0..33))
+        MAX-ACCESS  not-accessible
+        STATUS  current
+        DESCRIPTION "VRF vrfname, nothing for other routes"
+        ::= { zxAnIpStaticRouteEntry 5 }
+  
+    zxAnIpStaticRouteNexthopType OBJECT-TYPE
+        SYNTAX      INTEGER {
+                          invalid(1),    
+                          ipv4addr(2),
+                          outinterfacename(3),
+                          ipv4addrAndoutinterfacename(4)                                              
+                            }        
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION "Static Route Nexthop Type."
+        ::= { zxAnIpStaticRouteEntry 6 } 
+        
+    zxAnIpStaticRouteNexthop OBJECT-TYPE
+        SYNTAX      IpAddress       
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION "Static Route Nexthop Address"
+        ::= { zxAnIpStaticRouteEntry 7 } 
+
+    zxAnIpStaticRouteMetricValue OBJECT-TYPE    
+        SYNTAX        Integer32        
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION   "Static Route Distance Metric."
+        ::= { zxAnIpStaticRouteEntry 8 } 
+   
+
+    zxAnIpStaticRouteDetectGroupNum OBJECT-TYPE    
+        SYNTAX        Integer32        
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION   "Static Route Ping Detect Groupe Num."
+        ::= { zxAnIpStaticRouteEntry 9 }
+  
+    zxAnIpStaticRouteNexthopIsGlobal OBJECT-TYPE    
+        SYNTAX        INTEGER {
+                          isGlobal(1),    
+                          noGlobal(2)
+                               }        
+        MAX-ACCESS    read-create
+        STATUS        current
+        DESCRIPTION   "Is Static Route Nexthop Global."
+        ::= { zxAnIpStaticRouteEntry 10 }  
+              
+    zxAnIpStaticRouteStatus OBJECT-TYPE    
+        SYNTAX        INTEGER {
+                          down(1),    
+                          up(2)
+                               }         
+        MAX-ACCESS    read-only
+        STATUS        current
+        DESCRIPTION   "Static Route Status down or up."
+        ::= { zxAnIpStaticRouteEntry 11 }
+               
+
+    zxAnIpStaticRouteTrackSessName OBJECT-TYPE
+        SYNTAX  DisplayString(SIZE(0..64))
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION "tracksessionname for detect"
+        ::= { zxAnIpStaticRouteEntry 12 }    
+         
+    zxAnIpStaticRouteDetectType OBJECT-TYPE
+        SYNTAX   INTEGER {
+                          nontracksession(1),  
+                          tracksession(2)                       
+                          }
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION "detect type"
+        ::= { zxAnIpStaticRouteEntry 13 }  
+        
+    zxAnIpStaticRouteSlave OBJECT-TYPE
+        SYNTAX   INTEGER {
+                          masterflag(1),  
+                          slaveflag(2)                        
+                          }
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION "master or slave flag"
+        ::= { zxAnIpStaticRouteEntry 14 }
+
+    zxAnIpStaticRouteOutIntfName OBJECT-TYPE
+        SYNTAX   DisplayString(SIZE(0..32)) 
+        MAX-ACCESS  read-create
+        STATUS  current
+        DESCRIPTION "name of out interface"
+        ::= { zxAnIpStaticRouteEntry 15 }
+        
+    zxAnIpStaticRouteRowStatus OBJECT-TYPE 
+        SYNTAX       RowStatus
+        MAX-ACCESS   read-create
+        STATUS       current
+        DESCRIPTION
+        " The static routes can not be set at present."           
+        ::= { zxAnIpStaticRouteEntry 50 } 
+        
+------------------------------------------------------------------------------
+--  2.conformance information
+------------------------------------------------------------------------------        
+
+     zxAnIpStaticRouteCompliances
+               OBJECT IDENTIFIER ::= { zxAnIpStaticRouteConformance 1 }
+               
+     zxAnIpStaticRouteGroups  
+               OBJECT IDENTIFIER ::= { zxAnIpStaticRouteConformance 2 }
+
+    -- compliance statements
+
+    zxAnIpStaticRteCompliances MODULE-COMPLIANCE
+        STATUS  current
+        DESCRIPTION
+        "The compliance statement for implementing Ip static route MIB."
+        MODULE  -- this module
+        MANDATORY-GROUPS { zxAnIpStaticRteGroup }
+ 
+        ::= { zxAnIpStaticRouteCompliances 1 }
+    
+    zxAnIpStaticRteGroup OBJECT-GROUP
+        OBJECTS {
+            zxAnIpStaticRouteNexthopType,
+            zxAnIpStaticRouteNexthop,           
+            zxAnIpStaticRouteMetricValue, 
+            zxAnIpStaticRouteDetectGroupNum,
+            zxAnIpStaticRouteNexthopIsGlobal,
+            zxAnIpStaticRouteStatus,
+            zxAnIpStaticRouteTrackSessName,
+            zxAnIpStaticRouteDetectType,        
+            zxAnIpStaticRouteSlave, 
+            zxAnIpStaticRouteOutIntfName,
+            zxAnIpStaticRouteRowStatus
+        }
+        STATUS current
+        DESCRIPTION
+        "create Ip Static route item function."
+        
+        ::= { zxAnIpStaticRouteGroups 1 }
+
+               
+END
