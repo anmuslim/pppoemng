@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   LayoutDashboard,
   Router as RouterIcon,
@@ -87,6 +88,44 @@ export const Sidebar: React.FC<SidebarProps> = ({
       return next;
     });
   };
+
+  // Popup melayang saat sidebar diperkecil. Dirender lewat portal (position: fixed) agar tidak
+  // terpotong overflow sidebar; jeda tutup memberi waktu kursor pindah dari ikon ke popup.
+  const [fly, setFly] = useState<{ id: string; top: number; left: number } | null>(null);
+  const flyTimer = useRef<number | undefined>(undefined);
+  const openFly = (id: string, el: HTMLElement) => {
+    window.clearTimeout(flyTimer.current);
+    const r = el.getBoundingClientRect();
+    setFly({ id, top: r.top, left: r.right + 8 });
+  };
+  const closeFlySoon = () => {
+    window.clearTimeout(flyTimer.current);
+    flyTimer.current = window.setTimeout(() => setFly(null), 150);
+  };
+  const keepFly = () => window.clearTimeout(flyTimer.current);
+  const flyRef = useRef<HTMLDivElement>(null);
+  /** Fokus keluar: tutup, kecuali fokus pindah ke dalam popup (mis. saat item popup diklik). */
+  const blurFly = (e: React.FocusEvent) => {
+    if (flyRef.current?.contains(e.relatedTarget as Node | null)) return;
+    closeFlySoon();
+  };
+  useEffect(() => {
+    if (!fly) return;
+    const close = () => setFly(null);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    window.addEventListener('resize', close);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('resize', close);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [fly]);
+  useEffect(() => () => window.clearTimeout(flyTimer.current), []);
+  useEffect(() => {
+    if (!isCollapsed) setFly(null);
+  }, [isCollapsed]);
 
   // Menu induk yang sub-menunya dibuka manual (selain yang sedang aktif).
   const [openParents, setOpenParents] = useState<Partial<Record<NavTab, boolean>>>({});
@@ -238,7 +277,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             if (collapsed) {
               return (
-                <div key={item.id} className="relative group">
+                <div
+                  key={item.id}
+                  className="relative"
+                  onMouseEnter={(e) => openFly(item.id, e.currentTarget)}
+                  onMouseLeave={closeFlySoon}
+                  onFocus={(e) => openFly(item.id, e.currentTarget)}
+                  onBlur={blurFly}
+                >
                   <button
                     onClick={() => {
                       onSelectTab(item.id);
@@ -250,6 +296,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         : 'text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800/80 hover:text-slate-900 dark:hover:text-zinc-100'
                     }`}
                     aria-label={item.label}
+                    aria-haspopup={children ? 'menu' : undefined}
+                    aria-expanded={children ? fly?.id === item.id : undefined}
                   >
                     <span className={`${isActive ? 'text-white' : 'text-slate-400 dark:text-zinc-500'}`}>
                       {item.icon}
@@ -270,35 +318,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       </span>
                     )}
                   </button>
-
-                  {/* Floating tooltip badge on hover in collapsed mode */}
-                  {children ? (
-                    // Sub-menu melayang: pl-2 menjembatani celah agar hover tidak putus saat kursor pindah.
-                    <div className="absolute left-full top-0 pl-2 hidden group-hover:block group-focus-within:block z-50">
-                      <div className="py-1.5 bg-slate-900 dark:bg-zinc-800 text-white rounded-md shadow-xl text-xs border border-slate-700 dark:border-zinc-700 whitespace-nowrap min-w-[190px]">
-                        <div className="px-3 pb-1 mb-1 border-b border-slate-700 dark:border-zinc-700 font-semibold text-slate-100">{item.label}</div>
-                        {children.map((c) => {
-                          const subActive = isActive && subTab[item.id] === c.id;
-                          return (
-                            <button
-                              key={c.id}
-                              onClick={() => selectSub(item.id, c.id)}
-                              className={`w-full flex items-center gap-2 px-3 py-1.5 text-left ${
-                                subActive ? 'bg-sky-600 text-white' : 'text-slate-300 hover:bg-slate-800 dark:hover:bg-zinc-700 hover:text-white'
-                              }`}
-                            >
-                              {c.icon} {c.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2.5 py-1.5 bg-slate-900 dark:bg-zinc-800 text-white rounded-md shadow-xl text-xs font-medium pointer-events-none hidden group-hover:flex flex-col z-50 whitespace-nowrap border border-slate-700 dark:border-zinc-700">
-                      <span className="font-semibold text-slate-100">{item.label}</span>
-                      <span className="text-[10px] text-slate-400 font-mono">{item.sublabel}</span>
-                    </div>
-                  )}
                 </div>
               );
             }
@@ -392,7 +411,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Router Status Widget at bottom */}
       <div className="pt-3 border-t border-slate-200 dark:border-zinc-800">
         {collapsed ? (
-          <div className="relative group flex flex-col items-center">
+          <div
+            className="relative flex flex-col items-center"
+            onMouseEnter={(e) => openFly('__router', e.currentTarget)}
+            onMouseLeave={closeFlySoon}
+          >
             <div className="p-2 rounded-lg bg-slate-50 dark:bg-zinc-800/60 border border-slate-200 dark:border-zinc-800 flex flex-col items-center justify-center cursor-pointer">
               <Server className="w-4 h-4 text-sky-500" />
               <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 mt-1">
@@ -400,19 +423,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </span>
             </div>
 
-            {/* Tooltip on hover */}
-            <div className="absolute left-full bottom-0 ml-2 p-2.5 bg-slate-900 dark:bg-zinc-800 text-white rounded-lg shadow-xl text-xs pointer-events-none hidden group-hover:block z-50 whitespace-nowrap border border-slate-700 dark:border-zinc-700">
-              <div className="font-semibold text-slate-100 flex items-center gap-1.5 mb-1">
-                <Server className="w-3.5 h-3.5 text-sky-400" />
-                <span>Target: {selectedRouterId === 'all' ? 'SEMUA ROUTER' : 'SINGLE ROUTER'}</span>
-              </div>
-              <div className="text-[11px] text-slate-300 font-mono">
-                Online: {onlineRoutersCount} / {routers.length}
-              </div>
-              <div className="text-[10px] text-slate-400 mt-0.5">
-                Mode Demo: {routers.some((r) => r.isDemo) ? 'Aktif' : 'Nonaktif'}
-              </div>
-            </div>
           </div>
         ) : (
           <div className="p-3 rounded-lg bg-slate-50 dark:bg-zinc-800/60 border border-slate-200 dark:border-zinc-800">
@@ -445,8 +455,90 @@ export const Sidebar: React.FC<SidebarProps> = ({
     </div>
   );
 
+  const flyItem = fly ? visibleNavItems.find((n) => n.id === fly.id) : undefined;
+  const flyChildren = (flyItem as { children?: SubItem[] } | undefined)?.children;
+  const renderFly = () => {
+    if (!fly || !isCollapsed) return null;
+    const box = 'bg-slate-900 dark:bg-zinc-800 text-white rounded-md shadow-xl text-xs border border-slate-700 dark:border-zinc-700 whitespace-nowrap';
+    let content: React.ReactNode = null;
+    let estH = 48;
+    if (fly.id === '__router') {
+      estH = 80;
+      content = (
+        <div className={`p-2.5 pointer-events-none ${box}`}>
+          <div className="font-semibold text-slate-100 flex items-center gap-1.5 mb-1">
+            <Server className="w-3.5 h-3.5 text-sky-400" />
+            <span>Target: {selectedRouterId === 'all' ? 'SEMUA ROUTER' : 'SINGLE ROUTER'}</span>
+          </div>
+          <div className="text-[11px] text-slate-300 font-mono">
+            Online: {onlineRoutersCount} / {routers.length}
+          </div>
+          <div className="text-[10px] text-slate-400 mt-0.5">
+            Mode Demo: {routers.some((r) => r.isDemo) ? 'Aktif' : 'Nonaktif'}
+          </div>
+        </div>
+      );
+    } else if (flyItem && flyChildren) {
+      const isActive = currentTab === flyItem.id;
+      estH = 44 + flyChildren.length * 30;
+      content = (
+        <div role="menu" aria-label={flyItem.label} className={`py-1.5 min-w-[200px] ${box}`}>
+          <div className="px-3 pb-1.5 mb-1 border-b border-slate-700 dark:border-zinc-700">
+            <div className="font-semibold text-slate-100">{flyItem.label}</div>
+            <div className="text-[10px] text-slate-400 font-mono">{flyItem.sublabel}</div>
+          </div>
+          {flyChildren.map((c) => {
+            const subActive = isActive && subTab[flyItem.id] === c.id;
+            return (
+              <button
+                key={c.id}
+                role="menuitem"
+                onClick={() => {
+                  selectSub(flyItem.id, c.id);
+                  setFly(null);
+                }}
+                className={`w-full flex items-center gap-2 px-3 py-1.5 text-left transition-colors ${
+                  subActive
+                    ? 'bg-sky-600 text-white font-semibold'
+                    : 'text-slate-300 hover:bg-slate-800 dark:hover:bg-zinc-700 hover:text-white'
+                }`}
+              >
+                {c.icon} {c.label}
+              </button>
+            );
+          })}
+        </div>
+      );
+    } else if (flyItem) {
+      content = (
+        <div className={`px-2.5 py-1.5 pointer-events-none flex flex-col ${box}`}>
+          <span className="font-semibold text-slate-100">{flyItem.label}</span>
+          <span className="text-[10px] text-slate-400 font-mono">{flyItem.sublabel}</span>
+        </div>
+      );
+    }
+    if (!content) return null;
+    const top = Math.max(8, Math.min(fly.top, window.innerHeight - estH - 8));
+    return createPortal(
+      // pl-2 / -ml-2: area transparan menjembatani celah antara ikon dan popup agar hover tidak putus.
+      <div
+        ref={flyRef}
+        className="fixed z-[60] pl-2 -ml-2 animate-in fade-in duration-100"
+        style={{ top, left: fly.left }}
+        onMouseEnter={keepFly}
+        onMouseLeave={closeFlySoon}
+        onFocus={keepFly}
+        onBlur={blurFly}
+      >
+        {content}
+      </div>,
+      document.body
+    );
+  };
+
   return (
     <>
+      {renderFly()}
       {/* Desktop sidebar */}
       <aside
         className={`hidden lg:block shrink-0 bg-white dark:bg-zinc-900 border-r border-slate-200 dark:border-zinc-800 h-full overflow-y-auto transition-[width] duration-200 ${
