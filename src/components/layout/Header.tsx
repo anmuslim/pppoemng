@@ -62,13 +62,13 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
         </button>
 
         <div className="flex items-center gap-2.5">
-          <img src="/logo.png" alt="Logo PPPoE Manager" className="w-8 h-8 object-contain shrink-0" />
+          <img src="/logo.png" alt="Logo GAMAN NOC" className="w-8 h-8 object-contain shrink-0" />
           <div>
             <h1 className="text-sm font-bold tracking-tight text-slate-900 dark:text-white leading-none">
-              PPPoE Manager
+              GAMAN NOC
             </h1>
             <p className="text-[10px] text-slate-500 dark:text-zinc-400 mt-0.5 leading-none">
-              MikroTik RouterOS Central
+              Network Operation Center
             </p>
           </div>
         </div>

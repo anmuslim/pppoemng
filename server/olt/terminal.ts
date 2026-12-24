@@ -36,7 +36,7 @@ import { TerminalRecorder } from './sessionLog.js';
  *  dan baris ">> perintah" dari Kirim Script / shortcut.
  *
  *  Keamanan:
- *    - Wajib token login PPPoE Manager + hak menu 'olt'.
+ *    - Wajib token login GAMAN NOC + hak menu 'olt'.
  *    - Target hanya OLT yang terdaftar (host diambil dari data OLT di server,
  *      bukan dari klien), sehingga server tidak bisa dipakai sebagai proxy TCP bebas.
  *    - Kredensial OLT tersimpan dipakai di server; tidak perlu dikirim ke browser.

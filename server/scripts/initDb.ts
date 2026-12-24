@@ -5,7 +5,7 @@ dotenv.config();
 
 async function main() {
   console.log('========================================================');
-  console.log('  PPPoE Manager - MySQL Database Initializer & Checker  ');
+  console.log('  GAMAN NOC - MySQL Database Initializer & Checker  ');
   console.log('========================================================\n');
 
   if (!(process.env.DB_HOST && process.env.DB_USER && process.env.DB_NAME)) {
@@ -38,7 +38,7 @@ async function main() {
     await initMySQLTables();
     console.log('✅ Semua tabel database berhasil diverifikasi/dibuat:');
     for (const t of APP_TABLES) console.log(`   - ${t}`);
-    console.log('\n🎉 Database MySQL siap digunakan oleh PPPoE Manager!\n');
+    console.log('\n🎉 Database MySQL siap digunakan oleh GAMAN NOC!\n');
     await closeMySQLPool();
     process.exit(0);
   } catch (err: any) {

@@ -388,7 +388,7 @@ export const OltTelnetTerminal: React.FC<Props> = ({ active, oltConfigs }) => {
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Terminal Telnet terkunci</h3>
           </div>
           <p className="text-xs text-slate-500 dark:text-zinc-400 mb-4">
-            Masukkan login aplikasi PPPoE Manager
+            Masukkan login aplikasi GAMAN NOC
             {user?.username ? (
               <>
                 {' '}(akun <span className="font-mono font-semibold">{user.username}</span>)

@@ -43,13 +43,13 @@ export const LoginView: React.FC = () => {
         <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-xl p-8 space-y-6">
           {/* Brand Logo */}
           <div className="flex flex-col items-center text-center space-y-3">
-            <img src="/logo.png" alt="Logo PPPoE Manager" className="w-16 h-16 object-contain drop-shadow-lg" />
+            <img src="/logo.png" alt="Logo GAMAN NOC" className="w-16 h-16 object-contain drop-shadow-lg" />
             <div>
               <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-                PPPoE Manager
+                GAMAN NOC
               </h1>
               <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
-                Aplikasi Manajemen PPPoE Multi-Router MikroTik
+                Network Operation Center · MikroTik & OLT
               </p>
             </div>
           </div>

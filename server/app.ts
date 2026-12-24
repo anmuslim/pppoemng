@@ -70,7 +70,7 @@ export function createApp(): Express {
     res.setHeader('Cache-Control', 'no-store');
     res.json({
       status: !ready ? 'waiting_database' : dbHealth.connected ? 'ok' : 'degraded',
-      app: 'PPPoE Manager',
+      app: 'GAMAN NOC',
       time: new Date().toISOString(),
       uptimeSec: Math.round((Date.now() - startedAt) / 1000),
       database: {

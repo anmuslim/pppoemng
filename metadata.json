@@ -1,6 +1,6 @@
 {
-  "name": "PPPoE Manager",
-  "description": "Aplikasi manajemen PPPoE multi-router MikroTik terpusat dengan antarmuka modern ala Winbox.",
+  "name": "GAMAN NOC",
+  "description": "GAMAN NOC: manajemen PPPoE multi-router MikroTik serta aktivasi & monitoring OLT terpusat.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

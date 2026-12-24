@@ -1,4 +1,4 @@
-// Konfigurasi PM2 untuk PPPoE Manager.
+// Konfigurasi PM2 untuk GAMAN NOC.
 // Semua variabel (JWT_SECRET, ENCRYPTION_KEY, DB_*, PORT, ...) dibaca dari file .env oleh server.ts.
 module.exports = {
   apps: [

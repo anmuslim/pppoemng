@@ -1,5 +1,5 @@
 -- ========================================================
--- PPPoE Manager Database Schema for MySQL 8.x / MariaDB 10.x
+-- GAMAN NOC Database Schema for MySQL 8.x / MariaDB 10.x
 -- Karakter Enkoding: UTF-8 Unicode (utf8mb4)
 -- ========================================================
 

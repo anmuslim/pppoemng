@@ -1,4 +1,6 @@
-# PPPoE Manager - Manajemen MikroTik Multi-Router (Node.js & MySQL)
+# GAMAN NOC - Network Operation Center: MikroTik Multi-Router & OLT (Node.js & MySQL)
+
+> Sebelumnya bernama **PPPoE Manager**. Nama proses PM2 (`pppoe-manager`), folder instalasi, dan nama database tidak berubah.
 
 Aplikasi web full-stack modern untuk mengelola banyak router MikroTik secara terpusat dari satu dashboard. Dilengkapi dengan antarmuka bergaya Winbox/RouterOS yang responsif, visualisasi performa jaringan, aksi massal (*bulk actions*), dan dukungan database **MySQL / MariaDB**.
 
@@ -105,7 +107,7 @@ sudo mysql_secure_installation
 
 ---
 
-### Langkah 4: Buat Database & User MySQL untuk PPPoE Manager
+### Langkah 4: Buat Database & User MySQL untuk GAMAN NOC
 
 Masuk ke konsol MySQL sebagai root:
 ```bash
@@ -209,7 +211,7 @@ npm run db:init
    - audit_logs
    - recent_events
    - demo_data
-🎉 Database MySQL siap digunakan oleh PPPoE Manager!
+🎉 Database MySQL siap digunakan oleh GAMAN NOC!
 ```
 
 Selanjutnya, bangun aplikasi frontend (hasilnya di folder `dist/`):
@@ -227,7 +229,7 @@ Gunakan **PM2 Process Manager** agar aplikasi otomatis berjalan di background da
 # Install PM2 secara global
 sudo npm install -g pm2
 
-# Jalankan aplikasi PPPoE Manager (memakai ecosystem.config.cjs)
+# Jalankan aplikasi GAMAN NOC (memakai ecosystem.config.cjs)
 pm2 start ecosystem.config.cjs
 
 # Simpan status PM2 agar berjalan otomatis saat boot
@@ -333,7 +335,7 @@ sudo ufw enable
 
 ## Konfigurasi di MikroTik RouterOS
 
-Agar PPPoE Manager dapat terhubung ke MikroTik Anda, jalankan perintah berikut di Terminal Winbox atau SSH MikroTik:
+Agar GAMAN NOC dapat terhubung ke MikroTik Anda, jalankan perintah berikut di Terminal Winbox atau SSH MikroTik:
 
 ```routeros
 # 1. Aktifkan service API standar MikroTik (port 8728)
@@ -342,11 +344,11 @@ Agar PPPoE Manager dapat terhubung ke MikroTik Anda, jalankan perintah berikut d
 # 2. Buat grup dengan hak akses yang dibutuhkan
 /user group add name=pppoe-api-group policy=api,read,write,!ftp,!reboot,!policy,!test,!winbox,!password,!sniff
 
-# 3. Buat user API khusus untuk PPPoE Manager
+# 3. Buat user API khusus untuk GAMAN NOC
 /user add name=api-pppoe group=pppoe-api-group password="GantiPasswordKuat123!" address=IP_SERVER_UBUNTU/32
 ```
 
-*(Ganti `IP_SERVER_UBUNTU` dengan IP server PPPoE Manager agar API MikroTik hanya bisa diakses dari server tersebut. Jangan gunakan `0.0.0.0/0`.)*
+*(Ganti `IP_SERVER_UBUNTU` dengan IP server GAMAN NOC agar API MikroTik hanya bisa diakses dari server tersebut. Jangan gunakan `0.0.0.0/0`.)*
 
 ---
 
@@ -374,11 +376,11 @@ Agar PPPoE Manager dapat terhubung ke MikroTik Anda, jalankan perintah berikut d
 
 ---
 
-## Pindah dari Aplikasi "web-app-aktivasi" (OLT) ke PPPoE Manager
+## Pindah dari Aplikasi "web-app-aktivasi" (OLT) ke GAMAN NOC
 
-Aplikasi aktivasi OLT kini menjadi menu **Aktivasi OLT** di PPPoE Manager; aplikasi lama tidak perlu dijalankan lagi.
+Aplikasi aktivasi OLT kini menjadi menu **Aktivasi OLT** di GAMAN NOC; aplikasi lama tidak perlu dijalankan lagi.
 
-1. Update PPPoE Manager (`git pull && npm install && npm run build`).
+1. Update GAMAN NOC (`git pull && npm install && npm run build`).
 2. Tambahkan blok `location /ws/` di Nginx (lihat Langkah 9), lalu `sudo nginx -t && sudo systemctl reload nginx`.
 3. Salin `database.json` dari folder aplikasi aktivasi lama ke server, lalu impor (data OLT saat ini akan ditimpa):
    ```bash
@@ -388,7 +390,7 @@ Aplikasi aktivasi OLT kini menjadi menu **Aktivasi OLT** di PPPoE Manager; aplik
    ```
    Yang diimpor: node OLT + password CLI (dienkripsi), area & VLAN, template, shortcut, profile speed. Akun user aplikasi lama **tidak** diimpor.
 4. Di **Manajemen User**, beri akses menu **Aktivasi OLT** (teknisi: generator & terminal) dan/atau **Pengaturan OLT** (kelola data OLT) ke pengguna yang membutuhkan. Superadmin otomatis punya semuanya.
-5. Server PPPoE Manager harus bisa menjangkau IP OLT (port Telnet 23 / SSH 22), sama seperti server aktivasi lama.
+5. Server GAMAN NOC harus bisa menjangkau IP OLT (port Telnet 23 / SSH 22), sama seperti server aktivasi lama.
 6. Setelah semuanya berjalan, hentikan aplikasi aktivasi lama (`pm2 delete <nama-app-lama>`) dan tutup portnya.
 
 ---

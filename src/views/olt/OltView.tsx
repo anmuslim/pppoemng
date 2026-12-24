@@ -31,7 +31,7 @@ import { OltTelnetTerminal } from './OltTelnetTerminal.tsx';
  * Modul Aktivasi OLT (dipindahkan dari aplikasi web-app-aktivasi):
  * generator script GPON, terminal Telnet/SSH ke OLT, serta pengelolaan
  * Node OLT, Area & VLAN, Template, Shortcut dan Profile Speed.
- * Login & hak akses memakai sistem PPPoE Manager (menu 'olt' & 'olt_settings').
+ * Login & hak akses memakai sistem GAMAN NOC (menu 'olt' & 'olt_settings').
  */
 
 type TerminalState = 'NORMAL' | 'PASSWORD' | 'NOECHO' | 'USERNAME';

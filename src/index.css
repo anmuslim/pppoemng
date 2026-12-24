@@ -88,7 +88,7 @@
 
 /* ------------------------------------------------------------------ *
  *  Modul Aktivasi OLT (dipindahkan dari web-app-aktivasi)
- *  Mengikuti tema PPPoE Manager (dark: zinc). Panel terminal selalu gelap.
+ *  Mengikuti tema GAMAN NOC (dark: zinc). Panel terminal selalu gelap.
  * ------------------------------------------------------------------ */
 .olt-scope .custom-scrollbar::-webkit-scrollbar { width: 4px; height: 4px; }
 .olt-scope .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }

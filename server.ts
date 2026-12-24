@@ -38,7 +38,7 @@ async function main() {
   app.use(errorHandler);
 
   const server = app.listen(config.port, config.host, () => {
-    logger.info(`PPPoE Manager berjalan di http://${config.host}:${config.port} (${config.isProduction ? 'production' : 'development'}, database: MySQL)`);
+    logger.info(`GAMAN NOC berjalan di http://${config.host}:${config.port} (${config.isProduction ? 'production' : 'development'}, database: MySQL)`);
   });
 
   const oltTerminal = attachOltTerminal(server);
@@ -102,6 +102,6 @@ process.on('uncaughtException', (err: NodeJS.ErrnoException) => {
 });
 
 main().catch((err) => {
-  logger.error('Gagal memulai PPPoE Manager', { message: err?.message });
+  logger.error('Gagal memulai GAMAN NOC', { message: err?.message });
   process.exit(1);
 });

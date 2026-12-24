@@ -83,7 +83,7 @@ const MainLayout: React.FC = () => {
       <div className="min-h-dvh w-full flex items-center justify-center bg-slate-50 dark:bg-zinc-950 text-slate-800 dark:text-zinc-200">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="w-8 h-8 text-sky-500 animate-spin" />
-          <p className="text-xs font-medium">Memuat PPPoE Manager...</p>
+          <p className="text-xs font-medium">Memuat GAMAN NOC...</p>
         </div>
       </div>
     );

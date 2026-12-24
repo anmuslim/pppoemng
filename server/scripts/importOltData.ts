@@ -1,11 +1,11 @@
 /**
- * Impor data dari aplikasi lama "web-app-aktivasi" ke modul Aktivasi OLT PPPoE Manager.
+ * Impor data dari aplikasi lama "web-app-aktivasi" ke modul Aktivasi OLT GAMAN NOC.
  *
  *   npm run olt:import -- /path/ke/web-app-aktivasi-main/database.json
  *
  * Yang diimpor: node OLT (beserta password CLI, disimpan terenkripsi), area & VLAN,
  * template script, shortcut terminal, dan profile speed.
- * Yang TIDAK diimpor: akun user & role aplikasi lama (pakai Manajemen User PPPoE Manager,
+ * Yang TIDAK diimpor: akun user & role aplikasi lama (pakai Manajemen User GAMAN NOC,
  * beri akses menu "Aktivasi OLT" / "Pengaturan OLT").
  *
  * Data OLT yang ada sekarang DITIMPA. Hentikan aplikasi (pm2 stop) sebelum impor.
