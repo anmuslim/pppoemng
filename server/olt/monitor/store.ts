@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { getMySQLPool } from '../../mysql.js';
 import { encrypt, decryptDetailed } from '../../crypto.js';
-import { badRequest } from '../../errors.js';
+import { badRequest, HttpError } from '../../errors.js';
 import { logger } from '../../logger.js';
 import { SnmpClient, SnmpVersion } from './snmp.js';
 import {
@@ -397,6 +397,104 @@ export function cachedResult(id: string): PollResult | null {
 function staleCache(id: string) {
   const e = pollCache.get(id);
   if (e) e.at = 0;
+}
+
+/* ------------------------------ refresh sebagian ONU ------------------------------ */
+
+/** Batas ONU per refresh sebagian (satu halaman tabel = 100). */
+export const REFRESH_MAX_ONUS = 200;
+const REFRESH_BUDGET_MS = 90_000;
+const refreshInflight = new Set<string>();
+
+export interface RefreshOnusResult {
+  /** Baris ONU hasil baca ulang (hanya yang diminta & masih ada di OLT). */
+  onus: OnuRow[];
+  /** Index ONU yang diminta tetapi tidak dijawab OLT (dihapus / tidak terbaca). */
+  missing: string[];
+  warnings: string[];
+  durationMs: number;
+  refreshedAt: string;
+  pons: PollResult['pons'];
+  totals: PollResult['totals'];
+}
+
+/**
+ * Baca ulang hanya ONU tertentu (mis. yang sedang tampil di tabel) tanpa polling seluruh OLT.
+ * Memakai poller vendor yang sama dengan mode scoped SnmpClient: setiap "walk kolom" dijawab dengan GET
+ * per index ONU, jadi hasilnya identik dengan polling penuh. Hasil digabung ke cache server.
+ */
+export async function refreshOnus(
+  d: MonitorDevice,
+  keys: string[],
+  opts: { ztePhaseBase?: ZtePhaseBase } = {}
+): Promise<RefreshOnusResult> {
+  const sig = sigOf(d) + '|' + (opts.ztePhaseBase || 'auto');
+  let entry = pollCache.get(d.id);
+  if (!entry?.result || entry.sig !== sig) {
+    const snap = await loadSnapshot(d.id, sig);
+    if (snap) {
+      entry = { sig, at: Date.parse(snap.polledAt) || 0, result: snap, inflight: entry?.sig === sig ? entry.inflight : undefined };
+      pollCache.set(d.id, entry);
+    }
+  }
+  const prev = entry?.result;
+  if (!entry || !prev) throw new HttpError(409, 'Belum ada data polling OLT ini. Muat daftar ONU terlebih dahulu.');
+
+  const wanted = [...new Set(keys)];
+  const byKey = new Map(prev.onus.map((o) => [o.key, o]));
+  const rows = wanted.map((k) => byKey.get(k)).filter((o): o is OnuRow => !!o);
+  if (!rows.length) throw badRequest('ONU yang diminta tidak ada di data terakhir. Muat ulang daftar ONU.');
+
+  // Index baris per kolom = key ONU. VSOL EPON: tabel optik ber-index { pon, onu } (bukan index auth).
+  const scope = rows.flatMap((o) => {
+    if (prev.driver !== 'vsol-epon') return [o.key];
+    const pon = /(\d+)$/.exec(o.pon)?.[1];
+    return pon ? [o.key, `${pon}.${o.onuId}`] : [o.key];
+  });
+
+  if (refreshInflight.has(d.id)) throw new HttpError(429, 'Refresh ONU di OLT ini sedang berjalan. Tunggu sebentar.');
+  refreshInflight.add(d.id);
+  const started = Date.now();
+  const base = new SnmpClient({ host: d.host, port: d.port, community: d.community, version: d.version });
+  const client = base.scoped(scope);
+  try {
+    const res = await withTimeout(
+      pollVendor(client, d.vendor, {
+        ...opts,
+        optical: true,
+        details: true,
+        knownDriver: prev.driver,
+        deadline: Date.now() + REFRESH_BUDGET_MS - 5000,
+      }),
+      REFRESH_BUDGET_MS
+    );
+    const want = new Set(rows.map((o) => o.key));
+    const got = new Map(res.onus.filter((o) => want.has(o.key)).map((o) => [o.key, o]));
+    const missing = rows.map((o) => o.key).filter((k) => !got.has(k));
+
+    // Gabung ke cache (data terbaru yang sama dipakai auto-refresh berikutnya), kecuali OLT dikonfigurasi ulang.
+    const cur = pollCache.get(d.id);
+    let merged = prev;
+    if (got.size && cur?.sig === sig && cur.result) {
+      const onus = cur.result.onus.map((o) => got.get(o.key) ?? o);
+      merged = { ...cur.result, onus, ...summarize(onus) };
+      cur.result = merged;
+    }
+    const warnings = res.warnings.filter((w) => !/^Tidak ada data ONU|^Profil MIB C-Data terpakai/.test(w));
+    return {
+      onus: [...got.values()],
+      missing,
+      warnings,
+      durationMs: Date.now() - started,
+      refreshedAt: new Date().toISOString(),
+      pons: merged.pons,
+      totals: merged.totals,
+    };
+  } finally {
+    client.close();
+    base.close();
+    refreshInflight.delete(d.id);
+  }
 }
 
 /* ------------------------------ aksi ONU ------------------------------ */

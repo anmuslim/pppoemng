@@ -26,6 +26,7 @@ import type {
   PortDetail,
   VlanResponse,
   UnregisteredResponse,
+  RefreshOnusResponse,
 } from '../views/olt/monitorTypes.ts';
 
 const TOKEN_KEY = 'pppoe_manager_jwt';
@@ -211,6 +212,13 @@ export const api = {
         160_000
       );
     },
+    /** Baca ulang hanya ONU tertentu (maks. 200), mis. yang sedang tampil di tabel. */
+    refreshOnus: (id: string, keys: string[], phaseBase: 'auto' | '0' | '1' = 'auto') =>
+      request<{ success: boolean; data: RefreshOnusResponse }>(
+        `/api/olt-monitor/devices/${encodeURIComponent(id)}/refresh-onus`,
+        { method: 'POST', body: JSON.stringify({ keys, phaseBase }) },
+        100_000
+      ),
     onuAction: (id: string, body: { key: string; action: OnuAction; name?: string }) =>
       request<{ success: boolean; data: { message: string } }>(
         `/api/olt-monitor/devices/${encodeURIComponent(id)}/onu-action`,

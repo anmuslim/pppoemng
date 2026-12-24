@@ -219,6 +219,8 @@ async function walkColSkipping(
   warnings: string[],
   opts: { maxRep?: number; maxBad?: number; budgetMs?: number; deadline?: number; describe?: (row: string) => string } = {}
 ): Promise<Map<string, SnmpValue>> {
+  // Refresh sebagian ONU: GET langsung per baris (lihat SnmpClient.scope), tanpa walk panjang.
+  if (c.scope) return c.walk(col);
   const maxRep = opts.maxRep ?? 25;
   const maxBad = opts.maxBad ?? 25;
   const deadline = Math.min(Date.now() + (opts.budgetMs ?? 135_000), opts.deadline ?? Infinity);
@@ -430,8 +432,20 @@ function zteSerial(v: SnmpValue | undefined): string {
 /** Opsi tambahan per OLT ZTE: basis nilai phase state (MIB = mulai 0; sebagian firmware mulai 1). */
 export type ZtePhaseBase = 'auto' | '0' | '1';
 
-function ztePhaseMapper(values: number[], base: ZtePhaseBase): (v: number | null) => { status: OnuStatus; text: string } {
+/**
+ * Basis phase state yang terdeteksi (mode auto) saat polling penuh, per OLT. Refresh sebagian ONU memakainya,
+ * karena dari segelintir ONU basisnya tidak bisa ditebak dengan andal.
+ */
+const ztePhaseDetected = new Map<string, number>();
+
+function ztePhaseMapper(
+  values: number[],
+  base: ZtePhaseBase,
+  hostId?: string,
+  scoped = false
+): (v: number | null) => { status: OnuStatus; text: string } {
   let b = base === '1' ? 1 : base === '0' ? 0 : -1;
+  if (b < 0 && scoped && hostId && ztePhaseDetected.has(hostId)) b = ztePhaseDetected.get(hostId)!;
   if (b < 0) {
     // auto: 7 hanya ada di skema mulai-1, 0 hanya ada di skema mulai-0;
     // selain itu nilai terbanyak diasumsikan "working" (3 = mulai-0, 4 = mulai-1).
@@ -443,6 +457,7 @@ function ztePhaseMapper(values: number[], base: ZtePhaseBase): (v: number | null
       const top = [...count.entries()].sort((a, c) => c[1] - a[1])[0]?.[0];
       b = top === 4 ? 1 : 0;
     }
+    if (hostId && !scoped && values.length) ztePhaseDetected.set(hostId, b);
   }
   const names: Array<[OnuStatus, string]> = [
     ['syncing', 'logging'],
@@ -499,7 +514,7 @@ async function pollZte(
   }
 
   const phaseVals = [...phase.values()].map(asInt).filter((x): x is number => x !== null);
-  const mapPhase = ztePhaseMapper(phaseVals, opts.ztePhaseBase || 'auto');
+  const mapPhase = ztePhaseMapper(phaseVals, opts.ztePhaseBase || 'auto', c.id, !!c.scope);
 
   const rows: OnuRow[] = [];
   for (const k of keys) {
@@ -1111,6 +1126,7 @@ async function vsolWalkMissingPons(
   cols: Record<string, { oid: string; map: Map<string, SnmpValue>; label: string }>,
   warnings: string[]
 ): Promise<void> {
+  if (c.scope) return; // refresh sebagian: baris dibaca langsung per index, tidak ada walk yang terputus
   const status = cols.status.map;
   const first = status.keys().next().value as string | undefined;
   if (!first || first.split('.').length !== 3) return;

@@ -278,6 +278,18 @@ export interface MonitorStatus {
   opticalAt?: string;
 }
 
+/** Hasil "Refresh yang tampil": ONU tertentu dibaca ulang tanpa polling seluruh OLT. */
+export interface RefreshOnusResponse {
+  onus: OnuRow[];
+  /** Index ONU yang diminta tetapi tidak dijawab OLT (dihapus / tidak terbaca). */
+  missing: string[];
+  warnings: string[];
+  durationMs: number;
+  refreshedAt: string;
+  pons: PonSummary[];
+  totals: MonitorTotals;
+}
+
 export interface MonitorDiagnose {
   sysObjectID: string;
   sysDescr: string;

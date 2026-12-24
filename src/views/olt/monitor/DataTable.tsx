@@ -1,11 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 
 /**
  * Tabel ringan untuk Monitoring OLT:
  *  - klik judul kolom = urutkan (naik → turun → kembali ke urutan awal),
- *  - tarik tepi kanan judul kolom = ubah lebar, klik ganda = lebar bawaan.
- * Urutan & lebar kolom diingat per tabel (localStorage).
+ *  - tarik tepi kanan judul kolom = ubah lebar, klik ganda = lebar bawaan,
+ *  - seret judul kolom = pindah posisi kolom (bila tabel memakai useColumnOrder), Alt+←/→ dari keyboard.
+ * Urutan baris, urutan kolom & lebar kolom diingat per tabel (localStorage).
  */
 
 export type SortDir = 'asc' | 'desc';
@@ -24,6 +25,74 @@ export interface Col<T> {
   title?: string;
   /** Nilai untuk pengurutan; tanpa ini kolom tidak bisa diurutkan. null/'' selalu di akhir. */
   sort?: (row: T) => string | number | null | undefined;
+  /** Kolom tidak bisa dipindah dan tetap di posisi bawaannya (mis. kolom Aksi di ujung kanan). */
+  fixed?: boolean;
+}
+
+export type DropSide = 'before' | 'after';
+
+/**
+ * Susun kolom menurut urutan tersimpan (id kolom). Kolom yang belum ada di urutan tersimpan disisipkan
+ * setelah tetangga bawaannya; id tersimpan yang kolomnya tidak ada diabaikan; kolom `fixed` di posisi bawaan.
+ */
+export function orderColumns<C extends { id: string; fixed?: boolean }>(cols: C[], saved: string[] | null): C[] {
+  const def = cols.filter((c) => !c.fixed).map((c) => c.id);
+  let ids = def;
+  if (saved) {
+    const known = new Set(def);
+    const result = saved.filter((id, i) => known.has(id) && saved.indexOf(id) === i);
+    def.forEach((id, i) => {
+      if (result.includes(id)) return;
+      const prev = def
+        .slice(0, i)
+        .reverse()
+        .find((x) => result.includes(x));
+      result.splice(prev ? result.indexOf(prev) + 1 : 0, 0, id);
+    });
+    ids = result;
+  }
+  const byId = new Map(cols.map((c) => [c.id, c]));
+  let k = 0;
+  return cols.map((c) => (c.fixed ? c : byId.get(ids[k++])!));
+}
+
+/** Urutan baru setelah kolom `from` dijatuhkan di sisi `side` kolom `to`; null = sama dengan bawaan. */
+export function moveColumn<C extends { id: string; fixed?: boolean }>(
+  cols: C[],
+  ordered: C[],
+  from: string,
+  to: string,
+  side: DropSide
+): string[] | null | undefined {
+  const ids = ordered.filter((c) => !c.fixed).map((c) => c.id);
+  if (from === to || !ids.includes(from) || !ids.includes(to)) return undefined;
+  const next = ids.filter((id) => id !== from);
+  next.splice(next.indexOf(to) + (side === 'after' ? 1 : 0), 0, from);
+  const def = cols.filter((c) => !c.fixed).map((c) => c.id);
+  return next.join() === def.join() ? null : next;
+}
+
+/**
+ * Urutan kolom yang bisa diatur pengguna (seret judul kolom), diingat per tabel.
+ * Kolom baru / kolom yang muncul kondisional (mis. "Rx di OLT") disisipkan di posisi bawaannya,
+ * kolom `fixed` selalu di posisi bawaannya. Isi <tbody> harus dirender mengikuti `cols` hasil hook ini.
+ */
+export function useColumnOrder<T>(tableKey: string, cols: Col<T>[]) {
+  const storeKey = `pppoe_colorder_${tableKey}`;
+  const [saved, setSaved] = useState<string[] | null>(() => {
+    const v = load<unknown>(storeKey, null);
+    return Array.isArray(v) && v.every((x) => typeof x === 'string') ? (v as string[]) : null;
+  });
+  useEffect(() => save(storeKey, saved), [storeKey, saved]);
+
+  const ordered = useMemo(() => orderColumns(cols, saved), [cols, saved]);
+
+  const move = (from: string, to: string, side: DropSide) => {
+    const next = moveColumn(cols, ordered, from, to, side);
+    if (next !== undefined) setSaved(next);
+  };
+
+  return { cols: ordered, move, reset: () => setSaved(null), changed: saved !== null };
 }
 
 const load = <V,>(key: string, fallback: V): V => {
@@ -83,9 +152,11 @@ interface DataTableProps<T> {
   children: React.ReactNode;
   /** Tinggi maksimum area gulir (judul kolom menempel di atas). */
   maxHeight?: string;
+  /** Aktifkan pindah kolom (seret judul kolom): biasanya `useColumnOrder(...).move`. */
+  onMoveCol?: (from: string, to: string, side: DropSide) => void;
 }
 
-export function DataTable<T>({ tableKey, cols, sort, onSort, children, maxHeight }: DataTableProps<T>) {
+export function DataTable<T>({ tableKey, cols, sort, onSort, children, maxHeight, onMoveCol }: DataTableProps<T>) {
   const storeKey = `pppoe_cols_${tableKey}`;
   const [widths, setWidths] = useState<Record<string, number>>(() => load(storeKey, {}));
   useEffect(() => save(storeKey, Object.keys(widths).length ? widths : null), [storeKey, widths]);
@@ -111,6 +182,66 @@ export function DataTable<T>({ tableKey, cols, sort, onSort, children, maxHeight
     window.addEventListener('pointerup', up);
     document.body.style.cursor = 'col-resize';
     document.body.style.userSelect = 'none';
+  };
+
+  // Pindah kolom memakai pointer event (bukan drag & drop HTML5): tetap jalan saat diseret dari tombol
+  // judul kolom, di semua browser. Klik tanpa geser tetap = urutkan.
+  const thRefs = useRef(new Map<string, HTMLTableCellElement>());
+  const [drag, setDrag] = useState<{ id: string; over: { id: string; side: DropSide } | null } | null>(null);
+  const suppressClick = useRef(false);
+  const canMove = (c: Col<T>) => !!onMoveCol && !c.fixed;
+
+  const startDrag = (c: Col<T>) => (e: React.PointerEvent) => {
+    if (!canMove(c) || e.button !== 0) return;
+    const startX = e.clientX;
+    let active = false;
+    let over: { id: string; side: DropSide } | null = null;
+    const move = (ev: PointerEvent) => {
+      if (!active) {
+        if (Math.abs(ev.clientX - startX) < 6) return;
+        active = true;
+        document.body.style.cursor = 'grabbing';
+        document.body.style.userSelect = 'none';
+      }
+      over = null;
+      for (const col of cols) {
+        if (col.fixed) continue;
+        const r = thRefs.current.get(col.id)?.getBoundingClientRect();
+        if (r && ev.clientX >= r.left && ev.clientX < r.right) {
+          over = { id: col.id, side: ev.clientX < r.left + r.width / 2 ? 'before' : 'after' };
+          break;
+        }
+      }
+      setDrag({ id: c.id, over });
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      if (active) {
+        // Klik yang menyusul pointerup jangan dianggap "urutkan".
+        suppressClick.current = true;
+        window.setTimeout(() => (suppressClick.current = false), 0);
+        if (over && over.id !== c.id) onMoveCol!(c.id, over.id, over.side);
+      }
+      setDrag(null);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  };
+
+  // Keyboard: Alt+← / Alt+→ pada judul kolom = geser satu posisi.
+  const keyMove = (c: Col<T>) => (e: React.KeyboardEvent) => {
+    if (!canMove(c) || !e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    e.preventDefault();
+    const movable = cols.filter((x) => !x.fixed);
+    const i = movable.findIndex((x) => x.id === c.id);
+    const j = e.key === 'ArrowLeft' ? i - 1 : i + 1;
+    if (j < 0 || j >= movable.length) return;
+    onMoveCol!(c.id, movable[j].id, e.key === 'ArrowLeft' ? 'before' : 'after');
   };
 
   const resetWidth = (c: Col<T>) => () =>
@@ -141,19 +272,36 @@ export function DataTable<T>({ tableKey, cols, sort, onSort, children, maxHeight
               const align = c.align || 'left';
               const justify =
                 align === 'right' ? 'justify-end' : align === 'center' ? 'justify-center' : 'justify-start';
+              const movable = canMove(c);
+              const dropHere = drag?.over?.id === c.id && drag.id !== c.id ? drag.over.side : null;
+              const hint = movable ? 'Seret untuk memindah kolom · Alt+←/→' : '';
               return (
                 <th
                   key={c.id}
+                  ref={(el) => {
+                    if (el) thRefs.current.set(c.id, el);
+                    else thRefs.current.delete(c.id);
+                  }}
                   scope="col"
-                  title={c.title}
+                  title={[c.title, hint].filter(Boolean).join(' · ') || undefined}
                   aria-sort={active ? (sort!.dir === 'asc' ? 'ascending' : 'descending') : undefined}
-                  className="relative px-3 py-2 font-semibold select-none whitespace-nowrap overflow-hidden first:pl-4"
+                  onPointerDown={startDrag(c)}
+                  onKeyDown={keyMove(c)}
+                  className={`relative px-3 py-2 font-semibold select-none whitespace-nowrap overflow-hidden first:pl-4 ${
+                    movable ? 'cursor-grab' : ''
+                  } ${drag?.id === c.id ? 'opacity-40' : ''} ${
+                    dropHere === 'before'
+                      ? 'shadow-[inset_3px_0_0_0_#0ea5e9]'
+                      : dropHere === 'after'
+                        ? 'shadow-[inset_-3px_0_0_0_#0ea5e9]'
+                        : ''
+                  }`}
                 >
                   {c.sort && onSort ? (
                     <button
                       type="button"
-                      onClick={() => onSort(c.id)}
-                      className={`w-full flex items-center gap-1 ${justify} ${
+                      onClick={() => !suppressClick.current && onSort(c.id)}
+                      className={`w-full flex items-center gap-1 ${movable ? 'cursor-grab' : ''} ${justify} ${
                         active ? 'text-sky-700 dark:text-sky-400' : 'hover:text-slate-800 dark:hover:text-zinc-100'
                       }`}
                     >
@@ -169,7 +317,7 @@ export function DataTable<T>({ tableKey, cols, sort, onSort, children, maxHeight
                       )}
                     </button>
                   ) : (
-                    <div className={`flex ${justify}`}>
+                    <div className={`flex ${justify}`} tabIndex={movable ? 0 : undefined}>
                       <span className="truncate">{c.label}</span>
                     </div>
                   )}

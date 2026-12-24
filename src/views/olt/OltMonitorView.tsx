@@ -72,7 +72,7 @@ import { MenuButton, MenuItem } from './monitor/MenuButton.tsx';
 import { OnuDetailModal } from './monitor/OnuDetailModal.tsx';
 import { OltPortsPanel } from './monitor/OltPortsPanel.tsx';
 import { VlanPanel } from './monitor/VlanPanel.tsx';
-import { DataTable, useSortedRows, Col } from './monitor/DataTable.tsx';
+import { DataTable, useSortedRows, useColumnOrder, Col } from './monitor/DataTable.tsx';
 
 /**
  * Menu "Monitoring OLT" (gaya alur ZetSet, tema aplikasi):
@@ -121,7 +121,7 @@ interface Props {
 }
 
 export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOpenActivation }) => {
-  const { success, error } = useToast();
+  const { success, error, info } = useToast();
 
   const [list, setList] = useState<MonitorListResponse | null>(null);
   const [listLoading, setListLoading] = useState(true);
@@ -137,6 +137,13 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
   const [status, setStatus] = useState<MonitorStatus | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [polling, setPolling] = useState(false);
+  // "Refresh yang tampil": baca ulang hanya baris ONU di halaman tabel saat ini.
+  const [rowRefreshing, setRowRefreshing] = useState(false);
+  const [flashKeys, setFlashKeys] = useState<Set<string>>(() => new Set());
+  const flashTimer = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (flashTimer.current) window.clearTimeout(flashTimer.current);
+  }, []);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [phaseBase, setPhaseBase] = useState<'auto' | '0' | '1'>('auto');
 
@@ -426,11 +433,9 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
   const vendorIsVsol = selected?.vendor === 'vsol';
   const onuCols = useMemo<Col<OnuRow>[]>(
     () => [
+      // Urutan bawaan; pengguna bisa memindah kolom dengan menyeret judulnya (diingat per browser).
       { id: 'pos', label: 'Posisi', width: 120, sort: (o) => posKey(o.pon, o.onuId) },
       { id: 'name', label: 'Nama / Deskripsi', width: 230, sort: (o) => o.name || o.description },
-      { id: 'serial', label: vendorIsVsol ? 'SN / MAC' : 'Serial', width: 150, sort: (o) => o.serial },
-      { id: 'type', label: 'Tipe', width: 110, sort: (o) => o.type },
-      { id: 'status', label: 'Status', width: 130, sort: (o) => STATUS_RANK[o.status] ?? 9 },
       { id: 'rx', label: 'Redaman (Rx)', width: 110, align: 'right', sort: (o) => o.rxPower },
       ...(hasOltRx
         ? [
@@ -444,17 +449,21 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
             },
           ]
         : []),
+      { id: 'status', label: 'Status', width: 130, sort: (o) => STATUS_RANK[o.status] ?? 9 },
+      { id: 'serial', label: vendorIsVsol ? 'SN / MAC' : 'Serial', width: 150, sort: (o) => o.serial },
       {
         id: 'lastonline',
         label: 'Terakhir online',
         width: 130,
         sort: (o) => (o.status === 'online' ? Date.now() : Date.parse(onuState[o.key]?.lastOnline || '') || null),
       },
-      { id: 'act', label: 'Aksi', width: 90, align: 'right' },
+      { id: 'type', label: 'Tipe', width: 110, sort: (o) => o.type },
+      { id: 'act', label: 'Aksi', width: 90, align: 'right', fixed: true },
     ],
     [vendorIsVsol, hasOltRx, onuState]
   );
   const onuSort = useSortedRows(filtered, onuCols, 'olt_onu', { col: 'pos', dir: 'asc' });
+  const onuOrder = useColumnOrder('olt_onu', onuCols);
 
   const missingCols = useMemo<Col<MissingOnu>[]>(
     () => [
@@ -508,6 +517,35 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const pageRows = onuSort.sorted.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
+
+  const refreshVisible = async () => {
+    if (!openId || !pageRows.length || rowRefreshing) return;
+    const id = openId;
+    const keys = pageRows.map((o) => o.key);
+    setRowRefreshing(true);
+    try {
+      const { data } = await api.oltMonitor.refreshOnus(id, keys, phaseBase);
+      const upd = new Map(data.onus.map((o) => [o.key, o]));
+      setStatus((s) =>
+        s && s.device.id === id
+          ? { ...s, onus: s.onus.map((o) => upd.get(o.key) ?? o), pons: data.pons, totals: data.totals }
+          : s
+      );
+      setFlashKeys(new Set(upd.keys()));
+      if (flashTimer.current) window.clearTimeout(flashTimer.current);
+      flashTimer.current = window.setTimeout(() => setFlashKeys(new Set()), 2500);
+      const sec = (data.durationMs / 1000).toFixed(1);
+      success(
+        `${upd.size} ONU diperbarui`,
+        `${sec} detik${data.missing.length ? ` · ${data.missing.length} ONU tidak dijawab OLT` : ''}`
+      );
+      if (data.warnings.length) info('Catatan SNMP', data.warnings.slice(0, 3).join(' · '));
+    } catch (err: any) {
+      error('Gagal refresh ONU', err.message);
+    } finally {
+      setRowRefreshing(false);
+    }
+  };
 
   const exportCsv = () => {
     if (!status) return;
@@ -1017,6 +1055,107 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
     { id: 'missing', label: 'Hilang', n: missing.length },
   ];
 
+  /** Satu sel tabel ONU menurut id kolom (kolom bisa dipindah pengguna, lihat useColumnOrder). */
+  const renderOnuCell = (id: string, o: OnuRow, st: (typeof onuState)[string] | undefined) => {
+    const base = 'px-3 py-1.5 first:pl-4';
+    switch (id) {
+      case 'pos':
+        return (
+          <td key={id} className={`${base} font-mono whitespace-nowrap text-slate-800 dark:text-zinc-100`}>
+            {o.pon}:{o.onuId}
+          </td>
+        );
+      case 'name':
+        return (
+          <td key={id} className={base}>
+            <button
+              onClick={() => setDetail({ onu: o, tab: 'info' })}
+              className="block max-w-full truncate font-semibold text-left text-slate-800 dark:text-zinc-100 hover:text-sky-600 dark:hover:text-sky-400"
+              title={o.name}
+            >
+              {o.name || '-'}
+            </button>
+            {o.description && (
+              <div className="truncate text-[10px] text-slate-500 dark:text-zinc-400" title={o.description}>
+                {o.description}
+              </div>
+            )}
+          </td>
+        );
+      case 'rx':
+        return (
+          <td key={id} className={`${base} text-right tabular-nums ${rxClass(o.rxPower, thresholds.weak, thresholds.critical)}`}>
+            {o.rxPower === null ? '-' : o.rxPower.toFixed(2)}
+          </td>
+        );
+      case 'oltRx':
+        return (
+          <td
+            key={id}
+            className={`${base} text-right tabular-nums ${rxClass(o.oltRxPower, thresholds.weak, thresholds.critical)}`}
+          >
+            {o.oltRxPower === null ? '-' : o.oltRxPower.toFixed(2)}
+          </td>
+        );
+      case 'status':
+        return (
+          <td key={id} className={`${base} whitespace-nowrap`}>
+            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${STATUS_STYLE[o.status]}`}>{o.statusText}</span>
+            {st?.isNew && (
+              <span className="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
+                baru
+              </span>
+            )}
+          </td>
+        );
+      case 'serial':
+        return (
+          <td key={id} className={`${base} font-mono whitespace-nowrap`}>
+            {o.serial || '-'}
+          </td>
+        );
+      case 'lastonline':
+        return (
+          <td
+            key={id}
+            className={`${base} whitespace-nowrap text-[11px] text-slate-500 dark:text-zinc-400`}
+            title={o.lastDown || undefined}
+          >
+            {o.status === 'online' ? (
+              <span className="text-emerald-600 dark:text-emerald-400">sekarang</span>
+            ) : st?.lastOnline ? (
+              fmtAgo(st.lastOnline)
+            ) : (
+              '-'
+            )}
+          </td>
+        );
+      case 'type':
+        return (
+          <td key={id} className={`${base} whitespace-nowrap`}>
+            {o.type || '-'}
+          </td>
+        );
+      case 'act':
+        return (
+          <td key={id} className="px-4 py-1 text-right whitespace-nowrap">
+            <button
+              onClick={() => setDetail({ onu: o, tab: 'info' })}
+              className="p-1.5 rounded-lg text-slate-500 dark:text-zinc-400 hover:text-sky-600 hover:bg-slate-100 dark:hover:bg-zinc-800"
+              aria-label={`Detail ${o.pon}:${o.onuId}`}
+            >
+              <Eye className="w-4 h-4" />
+            </button>
+            <MenuButton items={rowMenu(o)} label={`Menu ONU ${o.pon}:${o.onuId}`}>
+              <MoreHorizontal className="w-4 h-4" />
+            </MenuButton>
+          </td>
+        );
+      default:
+        return <td key={id} className={base} />;
+    }
+  };
+
   const renderOnuTab = () => (
     <>
       {!status && polling && (
@@ -1071,6 +1210,26 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
                   ? `${filteredMissing.length} ONU hilang`
                   : `${filtered.length} dari ${onus.length} ONU`}
               </span>
+              {chip !== 'missing' && onuOrder.changed && (
+                <button
+                  onClick={onuOrder.reset}
+                  className="text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline"
+                  title="Kembalikan urutan kolom ke bawaan: Posisi | Nama | Redaman | Status | Serial | Terakhir online | Tipe"
+                >
+                  Urutan kolom bawaan
+                </button>
+              )}
+              {chip !== 'missing' && (
+                <button
+                  onClick={refreshVisible}
+                  disabled={rowRefreshing || !pageRows.length}
+                  className={btnCls}
+                  title="Baca ulang dari OLT hanya ONU yang sedang tampil di tabel (sesuai pencarian, filter & halaman ini): status, redaman Rx/Tx, suhu, nama. Jauh lebih cepat dari Sinkron seluruh OLT."
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${rowRefreshing ? 'animate-spin' : ''}`} />
+                  {rowRefreshing ? 'Membaca...' : `Refresh yang tampil (${pageRows.length})`}
+                </button>
+              )}
             </div>
             {actionHint && canAct && supported.length > 0 && (
               <p className="text-[11px] text-amber-700 dark:text-amber-300 flex items-center gap-1">
@@ -1123,83 +1282,32 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
               </tbody>
             </DataTable>
           ) : (
-            <DataTable tableKey="olt_onu" cols={onuCols} sort={onuSort.sort} onSort={onuSort.toggle}>
+            <DataTable
+              tableKey="olt_onu"
+              cols={onuOrder.cols}
+              sort={onuSort.sort}
+              onSort={onuSort.toggle}
+              onMoveCol={onuOrder.move}
+            >
               <tbody className="divide-y divide-slate-100 dark:divide-zinc-800">
                 {pageRows.map((o) => {
                   const st = onuState[o.key];
                   return (
-                    <tr key={o.key} className="hover:bg-slate-50 dark:hover:bg-zinc-800/60">
-                      <td className="px-4 py-1.5 font-mono whitespace-nowrap text-slate-800 dark:text-zinc-100">
-                        {o.pon}:{o.onuId}
-                      </td>
-                      <td className="px-3 py-1.5 max-w-[260px]">
-                        <button
-                          onClick={() => setDetail({ onu: o, tab: 'info' })}
-                          className="block max-w-full truncate font-semibold text-left text-slate-800 dark:text-zinc-100 hover:text-sky-600 dark:hover:text-sky-400"
-                          title={o.name}
-                        >
-                          {o.name || '-'}
-                        </button>
-                        {o.description && (
-                          <div className="truncate text-[10px] text-slate-500 dark:text-zinc-400" title={o.description}>
-                            {o.description}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-3 py-1.5 font-mono whitespace-nowrap">{o.serial || '-'}</td>
-                      <td className="px-3 py-1.5 whitespace-nowrap">{o.type || '-'}</td>
-                      <td className="px-3 py-1.5 whitespace-nowrap">
-                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${STATUS_STYLE[o.status]}`}>
-                          {o.statusText}
-                        </span>
-                        {st?.isNew && (
-                          <span className="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
-                            baru
-                          </span>
-                        )}
-                      </td>
-                      <td
-                        className={`px-3 py-1.5 text-right tabular-nums ${rxClass(o.rxPower, thresholds.weak, thresholds.critical)}`}
-                      >
-                        {o.rxPower === null ? '-' : o.rxPower.toFixed(2)}
-                      </td>
-                      {hasOltRx && (
-                        <td
-                          className={`px-3 py-1.5 text-right tabular-nums ${rxClass(o.oltRxPower, thresholds.weak, thresholds.critical)}`}
-                        >
-                          {o.oltRxPower === null ? '-' : o.oltRxPower.toFixed(2)}
-                        </td>
-                      )}
-                      <td
-                        className="px-3 py-1.5 whitespace-nowrap text-[11px] text-slate-500 dark:text-zinc-400"
-                        title={o.lastDown || undefined}
-                      >
-                        {o.status === 'online' ? (
-                          <span className="text-emerald-600 dark:text-emerald-400">sekarang</span>
-                        ) : st?.lastOnline ? (
-                          fmtAgo(st.lastOnline)
-                        ) : (
-                          '-'
-                        )}
-                      </td>
-                      <td className="px-4 py-1 text-right whitespace-nowrap">
-                        <button
-                          onClick={() => setDetail({ onu: o, tab: 'info' })}
-                          className="p-1.5 rounded-lg text-slate-500 dark:text-zinc-400 hover:text-sky-600 hover:bg-slate-100 dark:hover:bg-zinc-800"
-                          aria-label={`Detail ${o.pon}:${o.onuId}`}
-                        >
-                          <Eye className="w-4 h-4" />
-                        </button>
-                        <MenuButton items={rowMenu(o)} label={`Menu ONU ${o.pon}:${o.onuId}`}>
-                          <MoreHorizontal className="w-4 h-4" />
-                        </MenuButton>
-                      </td>
+                    <tr
+                      key={o.key}
+                      className={`transition-colors duration-700 ${
+                        flashKeys.has(o.key)
+                          ? 'bg-emerald-50 dark:bg-emerald-950/30'
+                          : 'hover:bg-slate-50 dark:hover:bg-zinc-800/60'
+                      }`}
+                    >
+                      {onuOrder.cols.map((c) => renderOnuCell(c.id, o, st))}
                     </tr>
                   );
                 })}
                 {pageRows.length === 0 && (
                   <tr>
-                    <td colSpan={hasOltRx ? 9 : 8} className="px-4 py-10 text-center text-slate-500 dark:text-zinc-400">
+                    <td colSpan={onuOrder.cols.length + 1} className="px-4 py-10 text-center text-slate-500 dark:text-zinc-400">
                       Tidak ada ONU yang cocok dengan filter.
                     </td>
                   </tr>

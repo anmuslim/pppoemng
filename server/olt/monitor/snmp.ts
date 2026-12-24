@@ -35,6 +35,11 @@ export class SnmpClient {
   /** host:port, untuk mengingat karakter agen SNMP per OLT. */
   readonly id: string;
   private readonly target: SnmpTarget;
+  /**
+   * Mode "scoped" (refresh sebagian ONU): bila diisi, walk() tidak membaca seluruh kolom, melainkan hanya
+   * index baris ini (GET `kolom.index`, atau baris pertama di subtree `kolom.index.*` untuk tabel ber-sub-index).
+   */
+  readonly scope: string[] | null = null;
 
   constructor(target: SnmpTarget) {
     this.target = target;
@@ -96,7 +101,94 @@ export class SnmpClient {
 
   /** Sesi baru ke OLT yang sama dengan timeout/retry lain (wajib di-close pemanggil). */
   withOptions(opts: { timeoutMs?: number; retries?: number }): SnmpClient {
-    return new SnmpClient({ ...this.target, ...opts });
+    const c = new SnmpClient({ ...this.target, ...opts });
+    (c as { scope: string[] | null }).scope = this.scope;
+    return c;
+  }
+
+  /** Klien mode scoped (lihat `scope`): sesi sendiri, wajib di-close pemanggil. */
+  scoped(rows: string[]): SnmpClient {
+    const c = new SnmpClient(this.target);
+    (c as { scope: string[] | null }).scope = [...new Set(rows)];
+    return c;
+  }
+
+  /** GETBULK beberapa OID sekaligus, 1 langkah (= GETNEXT tiap OID dalam satu PDU). */
+  private nextMany(oids: string[]): Promise<Array<{ oid: string; value: SnmpValue }>> {
+    return new Promise((resolve, reject) => {
+      const done = (err: any, varbinds: any[]) => {
+        if (err) return reject(normalizeError(err));
+        const flat = (varbinds || []).flat();
+        resolve(flat.filter((vb: any) => vb && !snmp.isVarbindError(vb)).map((vb: any) => ({ oid: vb.oid, value: vb.value ?? null })));
+      };
+      if (this.target.version === '1') this.session.getNext(oids, done);
+      else this.session.getBulk(oids, 0, 1, done);
+    });
+  }
+
+  /**
+   * Walk mode scoped: hanya baris `scope`. Paket yang gagal (mis. satu ONU membuat agen genErr/timeout)
+   * dipecah per baris agar ONU lain tetap terbaca; dua timeout berturut-turut per baris = OLT tidak menjawab.
+   */
+  private async scopedWalk(baseOid: string, maxRows: number): Promise<Map<string, SnmpValue>> {
+    const rows = this.scope || [];
+    const out = new Map<string, SnmpValue>();
+    let strikes = 0;
+    const run = async <T>(items: string[], fn: (part: string[]) => Promise<T>, onOk: (part: string[], r: T) => void) => {
+      for (let i = 0; i < items.length; i += 16) {
+        const part = items.slice(i, i + 16);
+        try {
+          onOk(part, await fn(part));
+          strikes = 0;
+        } catch (err: any) {
+          const timedOut = (e: any) => /timeout/i.test(String(e?.message));
+          if (part.length === 1) {
+            if (timedOut(err) && ++strikes >= 2) throw err;
+            continue;
+          }
+          for (const one of part) {
+            try {
+              onOk([one], await fn([one]));
+              strikes = 0;
+            } catch (e: any) {
+              if (timedOut(e) && ++strikes >= 2) throw e;
+            }
+          }
+        }
+      }
+    };
+    // 1) GET langsung `kolom.index`.
+    await run(
+      rows,
+      (part) => this.get(part.map((r) => `${baseOid}.${r}`)),
+      (part, m) => {
+        for (const r of part) {
+          const v = m.get(`${baseOid}.${r}`);
+          if (v !== null && v !== undefined) out.set(r, v);
+        }
+      }
+    );
+    // 2) Tabel ber-sub-index (mis. ANI `ifIndex.onu.1`): baris pertama di subtree `kolom.index.*`.
+    const rest = rows.filter((r) => !out.has(r));
+    // Agen yang menjawab GETBULK multi-OID tidak lengkap (lebih sedikit varbind dari OID yang diminta):
+    // baris yang tidak terjawab diulang satu per satu.
+    const unanswered: string[] = [];
+    const takeNext = (part: string[], vbs: Array<{ oid: string; value: SnmpValue }>) => {
+      const hit = new Set<string>();
+      for (const vb of vbs) {
+        const r = part.find((x) => vb.oid.startsWith(`${baseOid}.${x}.`));
+        if (r) {
+          hit.add(r);
+          out.set(vb.oid.slice(baseOid.length + 1), vb.value);
+        }
+      }
+      if (part.length > 1 && vbs.length < part.length) unanswered.push(...part.filter((x) => !hit.has(x)));
+    };
+    const nextOf = (part: string[]) => this.nextMany(part.map((r) => `${baseOid}.${r}`));
+    await run(rest, nextOf, takeNext);
+    for (const r of unanswered) await run([r], nextOf, takeNext);
+    if (out.size > maxRows) return new Map([...out].slice(0, maxRows));
+    return out;
   }
 
   /** Satu GETBULK dari `oid` (tanpa walk otomatis). Varbind akhir-MIB dibuang. */
@@ -127,6 +219,7 @@ export class SnmpClient {
    * SNMPv2c memakai GETBULK; v1 otomatis memakai GETNEXT.
    */
   walk(baseOid: string, maxRepetitions = 25, maxRows = MAX_ROWS_PER_WALK): Promise<Map<string, SnmpValue>> {
+    if (this.scope) return this.scopedWalk(baseOid, maxRows);
     return new Promise((resolve, reject) => {
       const out = new Map<string, SnmpValue>();
       const prefix = baseOid + '.';

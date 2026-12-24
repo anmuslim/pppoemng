@@ -20,6 +20,8 @@ import {
   portDetail,
   portAction,
   vlanDb,
+  refreshOnus,
+  REFRESH_MAX_ONUS,
   MonitorDevice,
 } from '../olt/monitor/store.js';
 import { stateFor, onuHistory, recentEvents, forgetOnu, HISTORY_DAYS } from '../olt/monitor/history.js';
@@ -201,6 +203,29 @@ router.get(
       res.json({ success: true, data: await diagnoseDevice(d) });
     } catch (err: any) {
       throw new HttpError(502, err?.message || 'Gagal diagnosa SNMP OLT.');
+    }
+  })
+);
+
+// Baca ulang hanya ONU tertentu (mis. yang tampil di tabel). SNMP baca saja: cukup hak lihat OLT.
+router.post(
+  '/devices/:id/refresh-onus',
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const d = await mustGet(req, req.params.id);
+    const b = bodyOf(req);
+    if (!Array.isArray(b.keys) || !b.keys.length) throw badRequest('Daftar ONU (keys) wajib diisi.');
+    if (b.keys.length > REFRESH_MAX_ONUS) {
+      throw badRequest(`Maksimal ${REFRESH_MAX_ONUS} ONU per refresh. Pakai Sinkron untuk membaca semua ONU.`);
+    }
+    const keys = b.keys.map((k: unknown) => String(k));
+    if (keys.some((k: string) => !/^\d+(\.\d+){0,5}$/.test(k))) throw badRequest('Format index ONU tidak valid.');
+    const pb = String(b.phaseBase || 'auto');
+    const ztePhaseBase: ZtePhaseBase = pb === '0' || pb === '1' ? pb : 'auto';
+    try {
+      res.json({ success: true, data: await refreshOnus(d, keys, { ztePhaseBase }) });
+    } catch (err: any) {
+      if (err instanceof HttpError) throw err;
+      throw new HttpError(502, err?.message || 'Gagal membaca ulang ONU via SNMP.');
     }
   })
 );
