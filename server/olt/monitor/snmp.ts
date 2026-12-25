@@ -19,8 +19,9 @@ export interface SnmpTarget {
 
 export interface SnmpSetVarbind {
   oid: string;
-  type: 'int' | 'str';
-  value: number | string;
+  /** int = Integer, str = OctetString teks, bytes = OctetString biner (Buffer). */
+  type: 'int' | 'str' | 'bytes';
+  value: number | string | Buffer;
 }
 
 /** Nilai varbind: Buffer (OctetString), number, string (OID/IP), atau null bila tidak ada. */
@@ -76,7 +77,14 @@ export class SnmpClient {
       const vbs = varbinds.map((v) => ({
         oid: v.oid,
         type: v.type === 'int' ? snmp.ObjectType.Integer : snmp.ObjectType.OctetString,
-        value: v.type === 'int' ? Number(v.value) : String(v.value),
+        value:
+          v.type === 'int'
+            ? Number(v.value)
+            : v.type === 'bytes'
+              ? Buffer.isBuffer(v.value)
+                ? v.value
+                : Buffer.from(String(v.value), 'hex')
+              : String(v.value),
       }));
       this.session.set(vbs, (err: any, res: any[]) => {
         if (err) return reject(normalizeError(err));

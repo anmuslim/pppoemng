@@ -26,6 +26,9 @@ import type {
   PortDetail,
   VlanResponse,
   UnregisteredResponse,
+  ZteRegisterOptions,
+  ZteRegisterRequest,
+  ZteRegisterResult,
   RefreshOnusResponse,
 } from '../views/olt/monitorTypes.ts';
 
@@ -261,6 +264,18 @@ export const api = {
         `/api/olt-monitor/devices/${encodeURIComponent(id)}/vlans${force ? '?force=1' : ''}`,
         {},
         130_000
+      ),
+    registerOptions: (id: string, ifIndex: number, pon: string) =>
+      request<{ success: boolean; data: ZteRegisterOptions }>(
+        `/api/olt-monitor/devices/${encodeURIComponent(id)}/register-options?ifIndex=${ifIndex}&pon=${encodeURIComponent(pon)}`,
+        {},
+        100_000
+      ),
+    register: (id: string, body: ZteRegisterRequest) =>
+      request<{ success: boolean; data: ZteRegisterResult }>(
+        `/api/olt-monitor/devices/${encodeURIComponent(id)}/register`,
+        { method: 'POST', body: JSON.stringify(body) },
+        240_000
       ),
     unregistered: (id: string, force = false) =>
       request<{ success: boolean; data: UnregisteredResponse }>(

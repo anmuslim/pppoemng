@@ -23,6 +23,8 @@ import {
   refreshOnus,
   REFRESH_MAX_ONUS,
   MonitorDevice,
+  zteRegisterOptions,
+  zteRegisterOnu,
 } from '../olt/monitor/store.js';
 import { stateFor, onuHistory, recentEvents, forgetOnu, HISTORY_DAYS } from '../olt/monitor/history.js';
 import { ACTIONS_BY_DRIVER, ACTION_LABEL, OnuAction, validateOnuName } from '../olt/monitor/actions.js';
@@ -312,6 +314,64 @@ router.get(
     } catch (err: any) {
       throw new HttpError(502, err?.message || 'Gagal membaca ONU belum teregister.');
     }
+  })
+);
+
+// Registrasi ONU ZTE C3xx: opsi form satu PON (read-only). Butuh hak 'write' atas OLT.
+router.get(
+  '/devices/:id/register-options',
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const d = await mustGet(req, req.params.id, 'write');
+    const ifIndex = Number(req.query.ifIndex);
+    if (!Number.isInteger(ifIndex) || ifIndex <= 0) throw badRequest('PON wajib dipilih.');
+    try {
+      res.json({ success: true, data: await zteRegisterOptions(d, ifIndex, String(req.query.pon || '').slice(0, 64)) });
+    } catch (err: any) {
+      if (err instanceof HttpError) throw err;
+      throw new HttpError(502, err?.message || 'Gagal membaca opsi registrasi dari OLT.');
+    }
+  })
+);
+
+// Registrasi ONU ZTE C3xx lewat SNMP SET (ONU, T-CONT, GEM port, service-port, service, WAN).
+router.post(
+  '/devices/:id/register',
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const d = await mustGet(req, req.params.id, 'write');
+    const b = bodyOf(req);
+    const int = (v: unknown) => (v === undefined || v === null || v === '' ? undefined : Number(v));
+    const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+    const wan = ['none', 'pppoe', 'dhcp'].includes(String(b.wan)) ? (String(b.wan) as 'none' | 'pppoe' | 'dhcp') : 'none';
+    const r = {
+      ifIndex: Number(b.ifIndex),
+      onuId: Number(b.onuId),
+      sn: str(b.sn, 32).toUpperCase(),
+      type: str(b.type, 64),
+      name: str(b.name, 64),
+      description: str(b.description, 64) || undefined,
+      tcontProfile: Number(b.tcontProfile),
+      gemUpProfile: int(b.gemUpProfile),
+      gemDownProfile: int(b.gemDownProfile),
+      vlan: Number(b.vlan),
+      serviceName: str(b.serviceName, 32) || undefined,
+      wan,
+      vlanProfile: wan === 'none' ? undefined : str(b.vlanProfile, 64),
+      pppoeUser: wan === 'pppoe' ? str(b.pppoeUser, 128) : undefined,
+      pppoePass: wan === 'pppoe' && typeof b.pppoePass === 'string' ? b.pppoePass.slice(0, 64) : undefined,
+      save: b.save === true,
+    };
+    const result = await zteRegisterOnu(d, r);
+    const done = result.steps.filter((s) => s.ok).map((s) => s.id);
+    const fail = result.steps.find((s) => !s.ok && s.error);
+    audit(
+      req,
+      'CREATE',
+      `${d.name} ${result.pon}:${r.onuId}`,
+      `Registrasi ONU ${result.pon}:${r.onuId} SN ${r.sn} (${r.name}) VLAN ${r.vlan}${r.wan === 'pppoe' ? ` PPPoE ${r.pppoeUser}` : r.wan === 'dhcp' ? ' DHCP' : ''}: ` +
+        (result.ok ? 'berhasil' : `gagal di ${fail?.id} (${fail?.error})${result.rolledBack ? ', ONU dihapus lagi' : ''}`) +
+        ` [${done.join(', ')}]${result.saved ? ', konfigurasi disimpan' : ''}`
+    );
+    res.json({ success: true, data: result });
   })
 );
 

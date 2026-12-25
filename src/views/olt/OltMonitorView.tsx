@@ -76,6 +76,7 @@ import {
 } from './monitor/shared.ts';
 import { MenuButton, MenuItem } from './monitor/MenuButton.tsx';
 import { OnuDetailModal } from './monitor/OnuDetailModal.tsx';
+import { RegisterOnuModal } from './monitor/RegisterOnuModal.tsx';
 import { OltPortsPanel } from './monitor/OltPortsPanel.tsx';
 import { VlanPanel } from './monitor/VlanPanel.tsx';
 import { DataTable, useSortedRows, useColumnOrder, useIsMobile, Col, type Measure } from './monitor/DataTable.tsx';
@@ -181,6 +182,7 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
   const [unreg, setUnreg] = useState<UnregisteredResponse | null>(null);
   const [unregLoading, setUnregLoading] = useState(false);
   const [unregError, setUnregError] = useState<string | null>(null);
+  const [regOnu, setRegOnu] = useState<UnregisteredOnu | null>(null);
 
   // Form OLT
   const [formOpen, setFormOpen] = useState(false);
@@ -575,7 +577,7 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
       { id: 'version', label: 'Versi', width: 110, sort: (o) => o.version },
       { id: 'found', label: 'Terdeteksi', width: 150, sort: (o) => o.foundAt },
       { id: 'info', label: 'Keterangan', width: 200, sort: (o) => o.info },
-      { id: 'act', label: '', width: 56, align: 'right' },
+      { id: 'act', label: '', width: 150, align: 'right' },
     ],
     [unregIsMac]
   );
@@ -1722,6 +1724,8 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
     const regSet = new Set((unreg?.registeredSerials || []).map((x) => x.toUpperCase()));
     const needle = q.trim();
     const rows = unregSort.sorted;
+    // Registrasi lewat SNMP: hanya ZTE C3xx (tabel zxGponUnCfgSnOntInfoTable) dan hak "Lihat & aksi".
+    const canRegister = selected?.vendor === 'zte' && selected?.access === 'write' && (unreg?.source || '').includes('C3xx');
     return (
       <div className={`${cardCls} overflow-hidden`}>
         <div className="px-4 py-3 border-b border-slate-200 dark:border-zinc-800 flex flex-wrap items-center gap-2">
@@ -1792,6 +1796,15 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
                     <td className="px-3 py-1.5 whitespace-nowrap tabular-nums">{o.foundAt || '-'}</td>
                     <td className="px-3 py-1.5 text-slate-500 dark:text-zinc-400">{o.info || '-'}</td>
                     <td className="px-4 py-1 text-right whitespace-nowrap">
+                      {canRegister && o.serial && !regSet.has(o.serial.toUpperCase()) && (
+                        <button
+                          onClick={() => setRegOnu(o)}
+                          className="mr-1 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold"
+                          title="Daftarkan ONU ini ke OLT lewat SNMP (ONU, T-CONT, GEM, service-port, WAN)"
+                        >
+                          <PlugZap className="w-3.5 h-3.5" /> Daftarkan
+                        </button>
+                      )}
                       {o.serial && (
                         <button
                           onClick={() =>
@@ -2023,6 +2036,15 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
         {tab === 'vlan' && <VlanPanel key={selected.id} deviceId={selected.id} deviceName={selected.name} />}
         {tab === 'events' && renderEventsTab()}
         {tab === 'unreg' && renderUnregTab()}
+        {regOnu && selected && (
+          <RegisterOnuModal
+            deviceId={selected.id}
+            deviceName={selected.name}
+            onu={regOnu}
+            onClose={() => setRegOnu(null)}
+            onDone={() => loadUnreg(true)}
+          />
+        )}
       </>
     );
   };

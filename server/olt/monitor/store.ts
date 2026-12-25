@@ -22,6 +22,16 @@ import { OnuAction, ACTION_LABEL, ACTIONS_BY_DRIVER, runOnuAction } from './acti
 import { readPorts, readInfo, PortRow } from './ports.js';
 import { readPortDetail, setPortAdmin, PortAction } from './portctl.js';
 import { readVlans, VlanResult } from './vlan.js';
+import {
+  readZteRegisterOptions,
+  runZteRegister,
+  validateZteRegister,
+  zteIfIndexToPos,
+  ZteRegisterInput,
+  ZteRegisterOptions,
+  ZteRegisterRunResult,
+  ZteWanMode,
+} from './zteRegister.js';
 
 /* ------------------------------------------------------------------ *
  *  Perangkat Monitoring OLT (tabel `olt_monitor_devices`) + cache hasil polling SNMP.
@@ -658,6 +668,82 @@ export async function unregisteredOnus(d: MonitorDevice, force = false) {
     unregInflight.set(d.id, p);
   }
   return { ...(await p), cached: false };
+}
+
+/* ------------------------------ registrasi ONU (ZTE C3xx) ------------------------------ */
+
+function assertZteC3(d: MonitorDevice) {
+  const drv = cachedResult(d.id)?.driver;
+  if (d.vendor !== 'zte' || (drv && drv !== 'zte')) {
+    throw badRequest('Registrasi ONU lewat aplikasi saat ini hanya untuk OLT ZTE C3xx (C300/C320).');
+  }
+}
+
+/** Opsi form registrasi satu PON (read-only): ONU ID kosong, profil, VLAN profile, tipe ONU. */
+export async function zteRegisterOptions(d: MonitorDevice, ifIndex: number, ponName: string): Promise<ZteRegisterOptions> {
+  assertZteC3(d);
+  if (!zteIfIndexToPos(ifIndex)) throw badRequest('PON tidak valid.');
+  const client = new SnmpClient({ host: d.host, port: d.port, community: d.community, version: d.version });
+  try {
+    return await withTimeout(readZteRegisterOptions(client, ifIndex, ponName), 90_000);
+  } finally {
+    client.close();
+  }
+}
+
+export interface ZteRegisterRequest {
+  ifIndex: number;
+  onuId: number;
+  sn: string;
+  type: string;
+  name: string;
+  description?: string;
+  tcontProfile: number;
+  gemUpProfile?: number;
+  gemDownProfile?: number;
+  vlan: number;
+  serviceName?: string;
+  wan: ZteWanMode;
+  vlanProfile?: string;
+  pppoeUser?: string;
+  pppoePass?: string;
+  save?: boolean;
+}
+
+/**
+ * Daftarkan ONU ZTE C3xx lewat SNMP SET. Semua masukan dicek ulang ke OLT (SN masih di daftar
+ * unconfigured PON yang sama, ONU ID kosong, profil & VLAN profile ada) sebelum SET pertama.
+ */
+export async function zteRegisterOnu(d: MonitorDevice, r: ZteRegisterRequest): Promise<ZteRegisterRunResult & { pon: string }> {
+  assertZteC3(d);
+  if (!d.writeCommunity) {
+    throw badRequest('Community SNMP tulis (read-write) belum diisi. Buka Edit OLT dan isi "Community SNMP tulis".');
+  }
+  const unreg = await unregisteredOnus(d, true);
+  const hit = unreg.onus.find((o) => o.key.split('.')[0] === String(r.ifIndex) && o.serial.toUpperCase() === r.sn.toUpperCase());
+  if (!hit) throw badRequest(`SN ${r.sn} tidak ada lagi di daftar ONU belum teregister pada PON ini. Refresh daftar lalu coba lagi.`);
+  const opt = await zteRegisterOptions(d, r.ifIndex, hit.pon);
+  if (!opt.freeIds.includes(r.onuId)) throw badRequest(`ONU ID ${r.onuId} sudah dipakai di ${hit.pon}.`);
+  if (!opt.bwProfiles.some((p) => p.index === r.tcontProfile)) throw badRequest('Profil T-CONT tidak ada di OLT.');
+  for (const g of [r.gemUpProfile, r.gemDownProfile]) {
+    if (g && !opt.trafficProfiles.some((p) => p.index === g)) throw badRequest('Profil trafik GEM tidak ada di OLT.');
+  }
+  if (r.wan !== 'none' && !opt.vlanProfiles.some((v) => v.name === r.vlanProfile)) throw badRequest('VLAN profile WAN tidak ada di OLT.');
+  if (opt.bridgeCard === null) {
+    throw badRequest('Indeks service-port untuk slot ini belum bisa dideteksi (belum ada ONU dengan service-port di slot ini).');
+  }
+  const input: ZteRegisterInput = { ...r, bridgeCard: opt.bridgeCard };
+  const errs = validateZteRegister(input);
+  if (errs.length) throw badRequest(errs.join(' '));
+  const client = new SnmpClient({ host: d.host, port: d.port, community: d.writeCommunity, version: d.version, timeoutMs: 10_000, retries: 0 });
+  try {
+    const res = await withTimeout(runZteRegister(client, input, { rollback: true, save: r.save }), 180_000);
+    return { ...res, pon: hit.pon };
+  } finally {
+    client.close();
+    unregCache.delete(d.id);
+    staleCache(d.id);
+  }
 }
 
 /* ------------------------------ polling latar belakang ------------------------------ */
