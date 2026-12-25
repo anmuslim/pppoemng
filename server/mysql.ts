@@ -269,17 +269,25 @@ export async function initMySQLTables(): Promise<void> {
     ) ${TABLE_OPTS};
   `);
 
-  // Monitoring OLT: riwayat redaman (sampel berkala, hanya ONU online).
+  // Monitoring OLT: riwayat redaman format ringkas. Tiap ONU diberi nomor kecil (olt_onu_rx_ref);
+  // sampel disimpan sebagai dBm×100 dan hanya saat nilai berubah / heartbeat / ONU offline (rxSampler.ts).
+  // Tabel lama olt_onu_rx_history dipindahkan otomatis (migrateLegacyRxHistory) lalu dihapus.
   await p.query(`
-    CREATE TABLE IF NOT EXISTS \`olt_onu_rx_history\` (
-      \`id\` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    CREATE TABLE IF NOT EXISTS \`olt_onu_rx_ref\` (
+      \`id\` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
       \`device_id\` VARCHAR(64) NOT NULL,
       \`onu_key\` VARCHAR(96) NOT NULL,
+      UNIQUE KEY \`uq_onu\` (\`device_id\`, \`onu_key\`)
+    ) ${TABLE_OPTS};
+  `);
+  await p.query(`
+    CREATE TABLE IF NOT EXISTS \`olt_onu_rx_samples\` (
+      \`ref\` INT UNSIGNED NOT NULL,
       \`ts\` DATETIME NOT NULL,
-      \`rx\` DECIMAL(6,2) NULL,
-      \`tx\` DECIMAL(6,2) NULL,
-      \`olt_rx\` DECIMAL(6,2) NULL,
-      KEY \`idx_onu_ts\` (\`device_id\`, \`onu_key\`, \`ts\`),
+      \`rx\` SMALLINT NULL,
+      \`tx\` SMALLINT NULL,
+      \`olt_rx\` SMALLINT NULL,
+      PRIMARY KEY (\`ref\`, \`ts\`),
       KEY \`idx_ts\` (\`ts\`)
     ) ${TABLE_OPTS};
   `);
@@ -369,7 +377,8 @@ export const APP_TABLES = [
   'olt_terminal_chunks',
   'olt_monitor_devices',
   'olt_onu_state',
-  'olt_onu_rx_history',
+  'olt_onu_rx_ref',
+  'olt_onu_rx_samples',
   'olt_onu_events',
   'olt_monitor_snapshots',
 ] as const;

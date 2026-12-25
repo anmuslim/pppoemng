@@ -163,16 +163,22 @@ CREATE TABLE IF NOT EXISTS `olt_onu_state` (
   PRIMARY KEY (`device_id`, `onu_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Monitoring OLT: riwayat redaman (sampel berkala, hanya ONU online).
-CREATE TABLE IF NOT EXISTS `olt_onu_rx_history` (
-  `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+-- Monitoring OLT: riwayat redaman format ringkas (nilai dBm×100; disimpan hanya bila berubah,
+-- tiap heartbeat, atau saat ONU offline = baris dengan semua nilai NULL).
+CREATE TABLE IF NOT EXISTS `olt_onu_rx_ref` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   `device_id` VARCHAR(64) NOT NULL,
   `onu_key` VARCHAR(96) NOT NULL,
+  UNIQUE KEY `uq_onu` (`device_id`, `onu_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `olt_onu_rx_samples` (
+  `ref` INT UNSIGNED NOT NULL,
   `ts` DATETIME NOT NULL,
-  `rx` DECIMAL(6,2) NULL,
-  `tx` DECIMAL(6,2) NULL,
-  `olt_rx` DECIMAL(6,2) NULL,
-  KEY `idx_onu_ts` (`device_id`, `onu_key`, `ts`),
+  `rx` SMALLINT NULL,
+  `tx` SMALLINT NULL,
+  `olt_rx` SMALLINT NULL,
+  PRIMARY KEY (`ref`, `ts`),
   KEY `idx_ts` (`ts`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

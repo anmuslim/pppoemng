@@ -8,6 +8,10 @@ import { fmtDateTime } from './shared.ts';
  * berlabel. Crosshair + tooltip saat hover; tabel tersedia lewat tombol "Tabel".
  */
 
+/** Penanda jeda (ONU offline): semua nilai kosong → garis diputus. */
+const isGap = (p: { rx: number | null; tx: number | null; oltRx: number | null }) =>
+  p.rx === null && p.tx === null && p.oltRx === null;
+
 const W = 640;
 const H = 220;
 const M = { top: 12, right: 64, bottom: 26, left: 40 };
@@ -50,7 +54,8 @@ export const RxHistoryChart: React.FC<{
   if (!pts.length || !geo) {
     return (
       <div className="text-xs text-slate-500 dark:text-zinc-400 py-8 text-center">
-        Belum ada sampel redaman. Sampel dicatat otomatis tiap 30 menit selama ONU online.
+        Belum ada sampel redaman. Redaman dicatat otomatis selama ONU online (saat nilainya berubah, dan tiap
+        beberapa jam bila stabil).
       </div>
     );
   }
@@ -101,7 +106,7 @@ export const RxHistoryChart: React.FC<{
                 <span className={`inline-block w-3 h-0.5 rounded ${s.sw}`} /> {s.label}
               </span>
             ))}
-          <span className="text-slate-400 dark:text-zinc-500">{pts.length} sampel</span>
+          <span className="text-slate-400 dark:text-zinc-500">{pts.filter((p) => !isGap(p)).length} sampel</span>
         </div>
         <button
           onClick={() => setShowTable((v) => !v)}
@@ -123,14 +128,23 @@ export const RxHistoryChart: React.FC<{
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-zinc-800 tabular-nums text-slate-700 dark:text-zinc-200">
-              {[...pts].reverse().map((p) => (
-                <tr key={p.ts}>
-                  <td className="px-3 py-1">{fmtDateTime(p.ts)}</td>
-                  <td className="px-3 py-1 text-right">{p.rx?.toFixed(2) ?? '-'}</td>
-                  <td className="px-3 py-1 text-right">{p.tx?.toFixed(2) ?? '-'}</td>
-                  <td className="px-3 py-1 text-right">{p.oltRx?.toFixed(2) ?? '-'}</td>
-                </tr>
-              ))}
+              {[...pts].reverse().map((p) =>
+                isGap(p) ? (
+                  <tr key={p.ts} className="text-slate-400 dark:text-zinc-500">
+                    <td className="px-3 py-1">{fmtDateTime(p.ts)}</td>
+                    <td className="px-3 py-1 text-right italic" colSpan={3}>
+                      offline / tidak terbaca
+                    </td>
+                  </tr>
+                ) : (
+                  <tr key={p.ts}>
+                    <td className="px-3 py-1">{fmtDateTime(p.ts)}</td>
+                    <td className="px-3 py-1 text-right">{p.rx?.toFixed(2) ?? '-'}</td>
+                    <td className="px-3 py-1 text-right">{p.tx?.toFixed(2) ?? '-'}</td>
+                    <td className="px-3 py-1 text-right">{p.oltRx?.toFixed(2) ?? '-'}</td>
+                  </tr>
+                )
+              )}
             </tbody>
           </table>
         </div>
@@ -225,7 +239,8 @@ export const RxHistoryChart: React.FC<{
               }}
             >
               <div className="font-semibold mb-0.5">{fmtDateTime(hp.ts)}</div>
-              {active.map((s) => (
+              {isGap(hp) && <div className="italic text-slate-500 dark:text-zinc-400">offline / tidak terbaca</div>}
+              {!isGap(hp) && active.map((s) => (
                 <div key={s.key} className="flex items-center gap-1.5">
                   <span className={`inline-block w-2 h-2 rounded-full ${s.sw}`} />
                   {s.label}: <b>{hp[s.key] === null ? '-' : `${hp[s.key]!.toFixed(2)} dBm`}</b>

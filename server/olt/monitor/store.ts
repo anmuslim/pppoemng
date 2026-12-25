@@ -17,7 +17,7 @@ import {
   UnregisteredResult,
   summarize,
 } from './vendors.js';
-import { recordPoll, deleteDeviceHistory, pruneHistory } from './history.js';
+import { recordPoll, deleteDeviceHistory, pruneHistory, migrateLegacyRxHistory } from './history.js';
 import { OnuAction, ACTION_LABEL, ACTIONS_BY_DRIVER, runOnuAction } from './actions.js';
 import { readPorts, readInfo, PortRow } from './ports.js';
 import { readPortDetail, setPortAdmin, PortAction } from './portctl.js';
@@ -682,6 +682,8 @@ export function startOltMonitorScheduler(): void {
   bgTimer = setInterval(() => void backgroundTick(), 60_000);
   bgTimer.unref();
   setTimeout(() => void backgroundTick(), 30_000).unref();
+  // Pindahkan riwayat redaman format lama (bila masih ada) ke format ringkas.
+  setTimeout(() => void migrateLegacyRxHistory(), 10_000).unref();
   logger.info(`Monitoring OLT: polling latar tiap ${BG_INTERVAL_MS / 60_000} menit aktif.`);
 }
 
