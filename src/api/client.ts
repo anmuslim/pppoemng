@@ -29,6 +29,9 @@ import type {
   ZteRegisterOptions,
   ZteRegisterRequest,
   ZteRegisterResult,
+  ZteOnuConfig,
+  ZteItemChangeResult,
+  ZteItemKind,
   RefreshOnusResponse,
 } from '../views/olt/monitorTypes.ts';
 
@@ -276,6 +279,21 @@ export const api = {
         `/api/olt-monitor/devices/${encodeURIComponent(id)}/register`,
         { method: 'POST', body: JSON.stringify(body) },
         240_000
+      ),
+    onuConfig: (id: string, key: string) =>
+      request<{ success: boolean; data: ZteOnuConfig }>(
+        `/api/olt-monitor/devices/${encodeURIComponent(id)}/onu-config?key=${encodeURIComponent(key)}`,
+        {},
+        100_000
+      ),
+    onuConfigChange: (
+      id: string,
+      body: { key: string; kind: ZteItemKind | 'identity'; op: 'create' | 'update' | 'delete'; id?: number; item?: unknown }
+    ) =>
+      request<{ success: boolean; data: ZteItemChangeResult }>(
+        `/api/olt-monitor/devices/${encodeURIComponent(id)}/onu-config`,
+        { method: 'POST', body: JSON.stringify(body) },
+        200_000
       ),
     unregistered: (id: string, force = false) =>
       request<{ success: boolean; data: UnregisteredResponse }>(

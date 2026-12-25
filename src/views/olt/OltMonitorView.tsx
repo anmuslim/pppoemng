@@ -2106,6 +2106,13 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
           actionHint={canAct && supported.length ? actionHint : ''}
           historyDays={status?.historyDays || 90}
           initialTab={detail?.tab}
+          configAccess={
+            selected.vendor === 'zte' && (!selected.last?.driver || selected.last.driver === 'zte')
+              ? selected.access === 'write'
+                ? 'write'
+                : 'read'
+              : 'none'
+          }
           onClose={() => setDetail(null)}
           onAction={requestAction}
         />

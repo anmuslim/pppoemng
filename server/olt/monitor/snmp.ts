@@ -19,8 +19,8 @@ export interface SnmpTarget {
 
 export interface SnmpSetVarbind {
   oid: string;
-  /** int = Integer, str = OctetString teks, bytes = OctetString biner (Buffer). */
-  type: 'int' | 'str' | 'bytes';
+  /** int = Integer, uint = Unsigned32/Gauge32, str = OctetString teks, bytes = OctetString biner (Buffer). */
+  type: 'int' | 'uint' | 'str' | 'bytes';
   value: number | string | Buffer;
 }
 
@@ -76,9 +76,14 @@ export class SnmpClient {
     return new Promise((resolve, reject) => {
       const vbs = varbinds.map((v) => ({
         oid: v.oid,
-        type: v.type === 'int' ? snmp.ObjectType.Integer : snmp.ObjectType.OctetString,
-        value:
+        type:
           v.type === 'int'
+            ? snmp.ObjectType.Integer
+            : v.type === 'uint'
+              ? snmp.ObjectType.Unsigned32
+              : snmp.ObjectType.OctetString,
+        value:
+          v.type === 'int' || v.type === 'uint'
             ? Number(v.value)
             : v.type === 'bytes'
               ? Buffer.isBuffer(v.value)

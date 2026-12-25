@@ -168,7 +168,7 @@ export interface UnregisteredResponse {
   cached: boolean;
 }
 
-/** Registrasi ONU ZTE C3xx: opsi form satu PON. */
+/** Registrasi/konfigurasi ONU ZTE C3xx: opsi form satu PON. */
 export interface ZteRegisterOptions {
   pon: string;
   ifIndex: number;
@@ -176,39 +176,101 @@ export interface ZteRegisterOptions {
   bwProfiles: { index: number; name: string }[];
   trafficProfiles: { index: number; name: string }[];
   vlanProfiles: { name: string; vlan: number }[];
+  ipProfiles: { name: string; gateway: string }[];
   onuTypes: string[];
   bridgeCard: number | null;
 }
 
-export type ZteWanMode = 'none' | 'pppoe' | 'dhcp';
+export interface ZteTcont {
+  id: number;
+  name: string;
+  profile: number;
+}
+export interface ZteGem {
+  id: number;
+  name: string;
+  tcont: number;
+  up: number | null;
+  down: number | null;
+}
+export interface ZteServicePort {
+  id: number;
+  vport: number;
+  description: string;
+  userVlan: number;
+  cvlan: number;
+  svlan: number | null;
+}
+export interface ZteOnuService {
+  id: number;
+  name: string;
+  gem: number;
+  vlan: number;
+}
+export type ZteWanMode = 'pppoe' | 'dhcp' | 'static';
+export interface ZteWan {
+  id: number;
+  mode: ZteWanMode;
+  vlanProfile: string;
+  host: number;
+  pppoeUser?: string;
+  pppoePass?: string;
+  ipProfile?: string;
+  ip?: string;
+  prefix?: number;
+}
+export interface ZteWanRead extends ZteWan {
+  table: 'c6' | 'c3';
+  hasPassword: boolean;
+  currentIp: string;
+  currentGateway: string;
+  hostName: string;
+  mac: string;
+}
+export type ZteItemKind = 'tcont' | 'gem' | 'servicePort' | 'service' | 'wan';
+
+export interface ZteOnuConfig {
+  pon: string;
+  identity: { type: string; name: string; description: string; sn: string };
+  tconts: ZteTcont[];
+  gems: ZteGem[];
+  servicePorts: ZteServicePort[];
+  services: ZteOnuService[];
+  wans: ZteWanRead[];
+}
 
 export interface ZteRegisterRequest {
   ifIndex: number;
   onuId: number;
   sn: string;
   type: string;
+  odp: string;
   name: string;
   description?: string;
-  tcontProfile: number;
-  gemUpProfile?: number;
-  gemDownProfile?: number;
-  vlan: number;
-  serviceName?: string;
-  wan: ZteWanMode;
-  vlanProfile?: string;
-  pppoeUser?: string;
-  pppoePass?: string;
+  tconts: ZteTcont[];
+  gems: ZteGem[];
+  servicePorts: ZteServicePort[];
+  services: ZteOnuService[];
+  wans: ZteWan[];
   save?: boolean;
 }
 
 export interface ZteRegisterResult {
   ok: boolean;
   pon: string;
-  steps: { id: string; label: string; ok: boolean; attempt?: number; error?: string }[];
+  steps: { id: string; kind: string; label: string; ok: boolean; attempt?: number; error?: string }[];
   rolledBack: boolean;
   rollbackError?: string;
   saved: boolean;
   saveError?: string;
+}
+
+export interface ZteItemChangeResult {
+  ok: boolean;
+  method: 'create' | 'delete' | 'inplace' | 'recreate' | 'none';
+  message: string;
+  restored?: boolean;
+  config: ZteOnuConfig;
 }
 
 export interface PortDetail {

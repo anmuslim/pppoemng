@@ -6,6 +6,7 @@ import { useToast } from '../../../components/common/Toast.tsx';
 import { copyToClipboard } from '../../../utils/clipboard.ts';
 import type { OnuAction, OnuHistory, OnuRow, OnuStateInfo } from '../monitorTypes.ts';
 import { RxHistoryChart } from './RxHistoryChart.tsx';
+import { OnuConfigPanel } from './OnuConfigPanel.tsx';
 import {
   ACTION_TEXT,
   STATUS_LABEL,
@@ -47,9 +48,11 @@ export const OnuDetailModal: React.FC<{
   actionHint: string;
   historyDays: number;
   initialTab?: 'info' | 'history';
+  /** Konfigurasi ONU (ZTE C3xx): 'none' = tidak ditampilkan, 'read' = lihat saja, 'write' = lihat & ubah. */
+  configAccess?: 'none' | 'read' | 'write';
   onClose: () => void;
   onAction: (action: OnuAction, onu: OnuRow) => void;
-}> = ({ deviceId, onu, state, thresholds, actions, canAct, actionHint, historyDays, initialTab, onClose, onAction }) => {
+}> = ({ deviceId, onu, state, thresholds, actions, canAct, actionHint, historyDays, initialTab, configAccess = 'none', onClose, onAction }) => {
   const { success, error } = useToast();
   const [days, setDays] = useState(7);
   const [hist, setHist] = useState<OnuHistory | null>(null);
@@ -165,6 +168,17 @@ export const OnuDetailModal: React.FC<{
             {onu.description && <Field label="Deskripsi">{onu.description}</Field>}
           </Section>
         </div>
+
+        {configAccess !== 'none' && (
+          <OnuConfigPanel
+            key={onu.key}
+            deviceId={deviceId}
+            onuKey={onu.key}
+            ifIndex={Number(onu.key.split('.')[0])}
+            pon={onu.pon}
+            canEdit={configAccess === 'write'}
+          />
+        )}
 
         <div id="onu-history-section" className="rounded-lg border border-slate-200 dark:border-zinc-800 p-3">
           <div className="flex items-center justify-between mb-2">

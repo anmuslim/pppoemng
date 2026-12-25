@@ -23,14 +23,29 @@ import { readPorts, readInfo, PortRow } from './ports.js';
 import { readPortDetail, setPortAdmin, PortAction } from './portctl.js';
 import { readVlans, VlanResult } from './vlan.js';
 import {
+  applyZteItemChange,
+  readZteBridgeCard,
+  readZteOnuConfig,
   readZteRegisterOptions,
   runZteRegister,
+  validateZteConfigSet,
   validateZteRegister,
+  identityUpdate,
   zteIfIndexToPos,
+  ZteChangeRefused,
+  ZteGem,
+  ZteItemChangeResult,
+  ZteItemKind,
+  ZteItemOp,
+  ZteOnuConfig,
+  ZteOnuCtx,
+  ZteOnuService,
   ZteRegisterInput,
   ZteRegisterOptions,
   ZteRegisterRunResult,
-  ZteWanMode,
+  ZteServicePort,
+  ZteTcont,
+  ZteWan,
 } from './zteRegister.js';
 
 /* ------------------------------------------------------------------ *
@@ -670,22 +685,44 @@ export async function unregisteredOnus(d: MonitorDevice, force = false) {
   return { ...(await p), cached: false };
 }
 
-/* ------------------------------ registrasi ONU (ZTE C3xx) ------------------------------ */
+/* ------------------------------ registrasi & konfigurasi ONU (ZTE C3xx) ------------------------------ */
 
 function assertZteC3(d: MonitorDevice) {
   const drv = cachedResult(d.id)?.driver;
   if (d.vendor !== 'zte' || (drv && drv !== 'zte')) {
-    throw badRequest('Registrasi ONU lewat aplikasi saat ini hanya untuk OLT ZTE C3xx (C300/C320).');
+    throw badRequest('Registrasi/konfigurasi ONU lewat aplikasi saat ini hanya untuk OLT ZTE C3xx (C300/C320).');
   }
 }
 
-/** Opsi form registrasi satu PON (read-only): ONU ID kosong, profil, VLAN profile, tipe ONU. */
-export async function zteRegisterOptions(d: MonitorDevice, ifIndex: number, ponName: string): Promise<ZteRegisterOptions> {
+function needWrite(d: MonitorDevice) {
+  if (!d.writeCommunity) {
+    throw badRequest('Community SNMP tulis (read-write) belum diisi. Buka Edit OLT dan isi "Community SNMP tulis".');
+  }
+}
+
+const readClient = (d: MonitorDevice) => new SnmpClient({ host: d.host, port: d.port, community: d.community, version: d.version });
+const writeClient = (d: MonitorDevice) =>
+  new SnmpClient({ host: d.host, port: d.port, community: d.writeCommunity, version: d.version, timeoutMs: 10_000, retries: 0 });
+
+/** Opsi registrasi per PON: cache 2 menit (dibaca ulang saat registrasi). */
+const regOptCache = new Map<string, { at: number; data: ZteRegisterOptions }>();
+/** Kartu bridge service-port per OLT+slot (tidak berubah kecuali kartu dipindah). */
+const bridgeCardCache = new Map<string, number>();
+
+/** Opsi form registrasi/konfigurasi satu PON (read-only): ONU ID kosong, profil, VLAN/IP profile, tipe ONU. */
+export async function zteRegisterOptions(d: MonitorDevice, ifIndex: number, ponName: string, force = false): Promise<ZteRegisterOptions> {
   assertZteC3(d);
-  if (!zteIfIndexToPos(ifIndex)) throw badRequest('PON tidak valid.');
-  const client = new SnmpClient({ host: d.host, port: d.port, community: d.community, version: d.version });
+  const pos = zteIfIndexToPos(ifIndex);
+  if (!pos) throw badRequest('PON tidak valid.');
+  const ck = `${d.id}:${ifIndex}`;
+  const hit = regOptCache.get(ck);
+  if (!force && hit && Date.now() - hit.at < 120_000) return { ...hit.data, pon: ponName || hit.data.pon };
+  const client = readClient(d);
   try {
-    return await withTimeout(readZteRegisterOptions(client, ifIndex, ponName), 90_000);
+    const data = await withTimeout(readZteRegisterOptions(client, ifIndex, ponName), 90_000);
+    regOptCache.set(ck, { at: Date.now(), data });
+    if (data.bridgeCard !== null) bridgeCardCache.set(`${d.id}:${pos.slot}`, data.bridgeCard);
+    return data;
   } finally {
     client.close();
   }
@@ -696,52 +733,200 @@ export interface ZteRegisterRequest {
   onuId: number;
   sn: string;
   type: string;
+  /** Nama lengkap (ODP_NAMA) sudah dirangkai oleh route. */
   name: string;
   description?: string;
-  tcontProfile: number;
-  gemUpProfile?: number;
-  gemDownProfile?: number;
-  vlan: number;
-  serviceName?: string;
-  wan: ZteWanMode;
-  vlanProfile?: string;
-  pppoeUser?: string;
-  pppoePass?: string;
+  tconts: ZteTcont[];
+  gems: ZteGem[];
+  servicePorts: ZteServicePort[];
+  services: ZteOnuService[];
+  wans: ZteWan[];
   save?: boolean;
+}
+
+function checkProfiles(
+  opt: ZteRegisterOptions,
+  cfg: { tconts: ZteTcont[]; gems: ZteGem[]; wans: ZteWan[] }
+) {
+  for (const t of cfg.tconts) if (!opt.bwProfiles.some((p) => p.index === t.profile)) throw badRequest(`T-CONT ${t.id}: profil bandwidth tidak ada di OLT.`);
+  for (const g of cfg.gems)
+    for (const v of [g.up, g.down])
+      if (v && !opt.trafficProfiles.some((p) => p.index === v)) throw badRequest(`GEM ${g.id}: profil trafik tidak ada di OLT.`);
+  for (const w of cfg.wans) {
+    if (!opt.vlanProfiles.some((v) => v.name === w.vlanProfile)) throw badRequest(`WAN ${w.id}: VLAN profile tidak ada di OLT.`);
+    if (w.mode === 'static' && !opt.ipProfiles.some((v) => v.name === w.ipProfile))
+      throw badRequest(`WAN ${w.id}: IP profile tidak ada di OLT.`);
+  }
 }
 
 /**
  * Daftarkan ONU ZTE C3xx lewat SNMP SET. Semua masukan dicek ulang ke OLT (SN masih di daftar
- * unconfigured PON yang sama, ONU ID kosong, profil & VLAN profile ada) sebelum SET pertama.
+ * unconfigured PON yang sama, ONU ID kosong, profil & VLAN/IP profile ada) sebelum SET pertama.
  */
 export async function zteRegisterOnu(d: MonitorDevice, r: ZteRegisterRequest): Promise<ZteRegisterRunResult & { pon: string }> {
   assertZteC3(d);
-  if (!d.writeCommunity) {
-    throw badRequest('Community SNMP tulis (read-write) belum diisi. Buka Edit OLT dan isi "Community SNMP tulis".');
-  }
+  needWrite(d);
   const unreg = await unregisteredOnus(d, true);
   const hit = unreg.onus.find((o) => o.key.split('.')[0] === String(r.ifIndex) && o.serial.toUpperCase() === r.sn.toUpperCase());
   if (!hit) throw badRequest(`SN ${r.sn} tidak ada lagi di daftar ONU belum teregister pada PON ini. Refresh daftar lalu coba lagi.`);
-  const opt = await zteRegisterOptions(d, r.ifIndex, hit.pon);
+  const opt = await zteRegisterOptions(d, r.ifIndex, hit.pon, true);
   if (!opt.freeIds.includes(r.onuId)) throw badRequest(`ONU ID ${r.onuId} sudah dipakai di ${hit.pon}.`);
-  if (!opt.bwProfiles.some((p) => p.index === r.tcontProfile)) throw badRequest('Profil T-CONT tidak ada di OLT.');
-  for (const g of [r.gemUpProfile, r.gemDownProfile]) {
-    if (g && !opt.trafficProfiles.some((p) => p.index === g)) throw badRequest('Profil trafik GEM tidak ada di OLT.');
-  }
-  if (r.wan !== 'none' && !opt.vlanProfiles.some((v) => v.name === r.vlanProfile)) throw badRequest('VLAN profile WAN tidak ada di OLT.');
+  checkProfiles(opt, r);
   if (opt.bridgeCard === null) {
     throw badRequest('Indeks service-port untuk slot ini belum bisa dideteksi (belum ada ONU dengan service-port di slot ini).');
   }
   const input: ZteRegisterInput = { ...r, bridgeCard: opt.bridgeCard };
   const errs = validateZteRegister(input);
   if (errs.length) throw badRequest(errs.join(' '));
-  const client = new SnmpClient({ host: d.host, port: d.port, community: d.writeCommunity, version: d.version, timeoutMs: 10_000, retries: 0 });
+  const client = writeClient(d);
   try {
     const res = await withTimeout(runZteRegister(client, input, { rollback: true, save: r.save }), 180_000);
     return { ...res, pon: hit.pon };
   } finally {
     client.close();
     unregCache.delete(d.id);
+    regOptCache.delete(`${d.id}:${r.ifIndex}`);
+    staleCache(d.id);
+  }
+}
+
+/** Konteks ONU dari key monitoring ("ifIndex.onu"), termasuk kartu bridge service-port slotnya. */
+async function onuCtx(d: MonitorDevice, key: string): Promise<ZteOnuCtx & { pon: string }> {
+  const [i, o] = key.split('.').map(Number);
+  const pos = zteIfIndexToPos(i);
+  if (!pos || !Number.isInteger(o) || o < 1 || o > 128 || key.split('.').length !== 2) throw badRequest('Index ONU tidak valid.');
+  const row = (cachedResult(d.id)?.onus || []).find((x) => x.key === key);
+  const pon = row?.pon || `gpon-olt_1/${pos.slot}/${pos.port}`;
+  let card = bridgeCardCache.get(`${d.id}:${pos.slot}`);
+  if (card === undefined) {
+    const client = readClient(d);
+    try {
+      const c = await withTimeout(readZteBridgeCard(client, pos.slot), 90_000);
+      if (c === null) throw badRequest('Indeks service-port untuk slot ini belum bisa dideteksi.');
+      card = c;
+      bridgeCardCache.set(`${d.id}:${pos.slot}`, c);
+    } finally {
+      client.close();
+    }
+  }
+  return { ifIndex: i, onuId: o, card, pon };
+}
+
+function defaultTrafficOf(opt: ZteRegisterOptions | undefined): number | null {
+  return opt?.trafficProfiles.find((p) => p.name.toLowerCase() === 'default')?.index ?? null;
+}
+
+/** Konfigurasi satu ONU (T-CONT, GEM, service-port, service, WAN) dibaca langsung dari OLT. */
+export async function zteOnuConfig(d: MonitorDevice, key: string): Promise<ZteOnuConfig & { pon: string }> {
+  assertZteC3(d);
+  const x = await onuCtx(d, key);
+  const opt = await zteRegisterOptions(d, x.ifIndex, x.pon);
+  const client = readClient(d);
+  try {
+    const cfg = await withTimeout(readZteOnuConfig(client, x, defaultTrafficOf(opt)), 90_000);
+    return { ...cfg, pon: x.pon };
+  } finally {
+    client.close();
+  }
+}
+
+export interface ZteItemChangeRequest {
+  kind: ZteItemKind | 'identity';
+  op: ZteItemOp;
+  /** ID item lama (update/delete). */
+  id?: number;
+  item?: any;
+}
+
+/**
+ * Ubah satu item konfigurasi ONU. Kondisi terkini dibaca ulang dari OLT (bukan dari klien), lalu
+ * konfigurasi hasil perubahan divalidasi silang (referensi T-CONT/GEM/VLAN) sebelum SET.
+ */
+export async function zteChangeOnuItem(
+  d: MonitorDevice,
+  key: string,
+  r: ZteItemChangeRequest
+): Promise<ZteItemChangeResult & { config: ZteOnuConfig; label: string }> {
+  assertZteC3(d);
+  needWrite(d);
+  const x = await onuCtx(d, key);
+  const opt = await zteRegisterOptions(d, x.ifIndex, x.pon);
+  const ctx: ZteOnuCtx = { ...x, defaultTraffic: defaultTrafficOf(opt) };
+  const rc = readClient(d);
+  let cur: ZteOnuConfig;
+  try {
+    cur = await withTimeout(readZteOnuConfig(rc, ctx, ctx.defaultTraffic ?? null), 90_000);
+  } finally {
+    rc.close();
+  }
+  const wc = writeClient(d);
+  try {
+    if (r.kind === 'identity') {
+      if (r.op !== 'update') throw badRequest('Identitas ONU hanya bisa diubah.');
+      const name = String(r.item?.name || '');
+      const description = String(r.item?.description || '');
+      if (!name || name.length > 64 || !/^[A-Za-z0-9_.\-:/@#]+$/.test(name)) throw badRequest('Nama ONU wajib, maks 64 karakter, tanpa spasi.');
+      if (description && (description.length > 64 || !/^[\x21-\x7e]+$/.test(description)))
+        throw badRequest('Deskripsi maks 64 karakter, tanpa spasi.');
+      const vbs = identityUpdate(ctx, cur.identity, { name, description });
+      if (vbs.length) await wc.set(vbs);
+      const config = { ...cur, identity: { ...cur.identity, name, description } };
+      return { ok: true, method: vbs.length ? 'inplace' : 'none', message: vbs.length ? 'Identitas ONU diperbarui.' : 'Tidak ada perubahan.', config, label: `name ${name}` };
+    }
+    const listKey = { tcont: 'tconts', gem: 'gems', servicePort: 'servicePorts', service: 'services', wan: 'wans' }[r.kind] as
+      | 'tconts'
+      | 'gems'
+      | 'servicePorts'
+      | 'services'
+      | 'wans';
+    if (!listKey) throw badRequest('Jenis item tidak valid.');
+    const list = cur[listKey] as { id: number }[];
+    const before = r.op === 'create' ? null : list.find((it) => it.id === r.id);
+    if (r.op !== 'create' && !before) throw badRequest('Item tidak ditemukan di OLT (mungkin sudah berubah). Muat ulang konfigurasi.');
+    const after = r.op === 'delete' ? null : r.item;
+    if (after) {
+      if (r.op === 'create' && list.some((it) => it.id === after.id)) throw badRequest(`ID ${after.id} sudah dipakai.`);
+      if (r.op === 'update' && after.id !== before!.id) throw badRequest('ID item tidak bisa diubah; hapus lalu tambah baru.');
+    }
+    // Konfigurasi hasil perubahan harus tetap konsisten.
+    const next = { ...cur, [listKey]: [...list.filter((it) => it.id !== (before?.id ?? -1)), ...(after ? [after] : [])] } as ZteOnuConfig;
+    const errs = validateZteConfigSet(next, {
+      // WAN yang sudah ada di OLT: password kosong = tidak diubah. WAN baru wajib password.
+      requirePasswordFor: (w) => !cur.wans.some((o) => o.id === w.id && o.hasPassword),
+    });
+    if (r.op === 'delete') {
+      // Item lain yang masih memakai item ini membuat OLT menolak; beri pesan jelas lebih dulu.
+      const refs: string[] = [];
+      if (r.kind === 'tcont') cur.gems.filter((g) => g.tcont === before!.id).forEach((g) => refs.push(`GEM ${g.id}`));
+      if (r.kind === 'gem') {
+        cur.servicePorts.filter((s) => s.vport === before!.id).forEach((s) => refs.push(`service-port ${s.id}`));
+        cur.services.filter((s) => s.gem === before!.id).forEach((s) => refs.push(`service ${s.name}`));
+      }
+      if (r.kind === 'servicePort') cur.services.filter((s) => s.vlan === (before as ZteServicePort).userVlan).forEach((s) => refs.push(`service ${s.name}`));
+      if (refs.length) throw badRequest(`Masih dipakai oleh ${refs.join(', ')}. Hapus itu lebih dulu.`);
+    } else if (errs.length) {
+      throw badRequest(errs.join(' '));
+    }
+    if (after) checkProfiles(opt, { tconts: r.kind === 'tcont' ? [after] : [], gems: r.kind === 'gem' ? [after] : [], wans: r.kind === 'wan' ? [after] : [] });
+    const wanTable = r.kind === 'wan' ? ((before as any)?.table ?? cur.wans[0]?.table ?? 'c6') : 'c6';
+    let res: ZteItemChangeResult;
+    try {
+      res = await withTimeout(applyZteItemChange(wc, ctx, r.kind, r.op, before, after, wanTable), 60_000);
+    } catch (err) {
+      if (err instanceof ZteChangeRefused) throw badRequest(err.message);
+      throw err;
+    }
+    const rc2 = readClient(d);
+    try {
+      await new Promise((ok) => setTimeout(ok, 1500));
+      const config = await withTimeout(readZteOnuConfig(rc2, ctx, ctx.defaultTraffic ?? null), 90_000);
+      const it = (after || before) as any;
+      return { ...res, config, label: `${r.op} ${r.kind} ${it?.id ?? ''}` };
+    } finally {
+      rc2.close();
+    }
+  } finally {
+    wc.close();
     staleCache(d.id);
   }
 }
