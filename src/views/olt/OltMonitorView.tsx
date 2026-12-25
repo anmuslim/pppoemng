@@ -28,6 +28,8 @@ import {
   KeyRound,
   ArrowUp,
   ArrowDown,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { api } from '../../api/client.ts';
 import { Modal } from '../../components/common/Modal.tsx';
@@ -155,6 +157,8 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
   const [ponFilter, setPonFilter] = useState('all');
   const [page, setPage] = useState(0);
   const isMobile = useIsMobile();
+  /** HP, tab ONU: info & fungsi lain disembunyikan (bawaan), hanya bar ringkas yang menempel di atas + daftar ONU. */
+  const [mobileMore, setMobileMore] = useState(false);
 
   // Detail & aksi ONU
   const [detail, setDetail] = useState<{
@@ -200,6 +204,8 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
   const tab: Tab = isHome ? 'onu' : section;
   const openId = !isHome && devices.some((d) => d.id === selectedId) ? selectedId : null;
   const selected = devices.find((d) => d.id === openId) || null;
+  // HP + tab ONU dari halaman OLT: tampilan ringkas (bar menempel + daftar ONU).
+  const compactMobile = isMobile && !isHome && tab === 'onu' && !!selected;
 
   useEffect(() => {
     try {
@@ -1220,12 +1226,109 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
     }
   };
 
+  /**
+   * HP, tab ONU: bar ringkas yang menempel di atas saat daftar digulir — nama OLT, pencarian, PON,
+   * Refresh yang tampil, dan tombol untuk menampilkan/menyembunyikan info & fungsi lainnya.
+   */
+  const renderMobileOnuBar = () => {
+    if (!selected) return null;
+    const alert = !!statusError || !!(status?.refreshError && !status.refreshing) || !!status?.warnings.length;
+    const busy = polling || !!status?.refreshing;
+    return (
+      <div className={`sticky top-0 z-20 -mx-3 ${mobileMore ? '' : '-mt-3'} px-3 pt-2 pb-2 space-y-1.5 bg-slate-50/95 dark:bg-zinc-950/95 backdrop-blur border-b border-slate-200 dark:border-zinc-800`}>
+        <div className="flex items-center gap-1.5">
+          <label className="sr-only" htmlFor="olt-monitor-select-m">
+            Pilih OLT
+          </label>
+          <select
+            id="olt-monitor-select-m"
+            value={selected.id}
+            onChange={(e) => selectOlt(e.target.value)}
+            className="min-w-0 flex-1 font-bold text-xs text-slate-900 dark:text-white bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 rounded-lg px-2 py-1.5"
+          >
+            {devices.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+          {busy && <Loader2 className="w-3.5 h-3.5 shrink-0 text-sky-500 animate-spin" aria-label="Membaca SNMP" />}
+          <button
+            type="button"
+            onClick={() => setMobileMore((v) => !v)}
+            aria-expanded={mobileMore}
+            className="relative shrink-0 inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[11px] font-semibold text-slate-600 dark:text-zinc-300"
+          >
+            {mobileMore ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            {mobileMore ? 'Sembunyikan' : 'Detail'}
+            {alert && !mobileMore && (
+              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-slate-50 dark:ring-zinc-950" title="Ada peringatan" />
+            )}
+          </button>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className="relative min-w-0 flex-1">
+            <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Cari nama, SN, posisi..."
+              aria-label="Cari ONU"
+              className="w-full pl-7 pr-2 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900"
+            />
+          </div>
+          <select
+            value={ponFilter}
+            onChange={(e) => setPonFilter(e.target.value)}
+            aria-label="Filter PON"
+            className="shrink-0 max-w-[34%] text-xs px-1.5 py-1.5 rounded-lg border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900"
+          >
+            <option value="all">Semua PON</option>
+            {ponOptions.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+          {chip !== 'missing' && (
+            <button
+              type="button"
+              onClick={refreshVisible}
+              disabled={rowRefreshing || !pageRows.length}
+              className="shrink-0 inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-sky-600 text-white text-[11px] font-semibold disabled:opacity-50"
+              aria-label={`Refresh yang tampil (${pageRows.length} ONU)`}
+              title="Baca ulang dari OLT hanya ONU yang sedang tampil"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${rowRefreshing ? 'animate-spin' : ''}`} />
+              <span className="tabular-nums">{pageRows.length}</span>
+            </button>
+          )}
+        </div>
+        {/* Filter status aktif tetap terlihat walau chip disembunyikan. */}
+        {!mobileMore && chip !== 'all' && (
+          <div className="flex items-center gap-1.5 text-[10px] text-slate-600 dark:text-zinc-300">
+            Filter status: <b>{chips.find((c) => c.id === chip)?.label ?? chip}</b>
+            <button
+              type="button"
+              onClick={() => setChip('all')}
+              className="px-1.5 rounded border border-slate-300 dark:border-zinc-700 font-semibold"
+              aria-label="Hapus filter status"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   /** Tampilan HP: satu ONU per baris — nama (boleh 2 baris) di kiri, redaman di kanan, tanpa geser ke samping. */
   const renderOnuMobileList = () => {
     const sortable = onuCols.filter((c) => c.sort);
     const sortCol = onuSort.sort?.col ?? '';
     return (
       <div>
+        {mobileMore && (
         <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-200 dark:border-zinc-800 text-xs">
           <label htmlFor="onu-mobile-sort" className="text-slate-500 dark:text-zinc-400 shrink-0">
             Urutkan
@@ -1256,6 +1359,7 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
             {onuSort.sort?.dir === 'desc' ? 'Turun' : 'Naik'}
           </button>
         </div>
+        )}
         <ul className="divide-y divide-slate-100 dark:divide-zinc-800">
           {pageRows.map((o) => {
             const st = onuState[o.key];
@@ -1327,6 +1431,7 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
       )}
       {status && (
         <div className={`${cardCls} overflow-hidden`}>
+          {(!compactMobile || mobileMore) && (
           <div className="px-4 py-3 border-b border-slate-200 dark:border-zinc-800 space-y-2.5">
             <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter status ONU">
               {chips.map((c) => (
@@ -1347,6 +1452,8 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
               ))}
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {!compactMobile && (
+                <>
               <div className="relative">
                 <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
@@ -1364,6 +1471,8 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
                   </option>
                 ))}
               </select>
+                </>
+              )}
               <span className="text-[11px] text-slate-500 dark:text-zinc-400 ml-auto">
                 {chip === 'missing'
                   ? `${filteredMissing.length} ONU hilang`
@@ -1378,7 +1487,7 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
                   Urutan kolom bawaan
                 </button>
               )}
-              {chip !== 'missing' && (
+              {chip !== 'missing' && !compactMobile && (
                 <button
                   onClick={refreshVisible}
                   disabled={rowRefreshing || !pageRows.length}
@@ -1396,6 +1505,7 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
               </p>
             )}
           </div>
+          )}
 
           {chip === 'missing' ? (
             <DataTable
@@ -1716,26 +1826,32 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
     ];
     return (
       <>
+        {compactMobile && renderMobileOnuBar()}
+        {(!compactMobile || mobileMore) && (
         <div className={`${cardCls} p-4`}>
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="min-w-0 flex items-start gap-2">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <label className="sr-only" htmlFor="olt-monitor-select">
-                    Pilih OLT
-                  </label>
-                  <select
-                    id="olt-monitor-select"
-                    value={selected.id}
-                    onChange={(e) => selectOlt(e.target.value)}
-                    className="max-w-[260px] font-bold text-sm text-slate-900 dark:text-white bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 rounded-lg px-2 py-1"
-                  >
-                    {devices.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}
-                      </option>
-                    ))}
-                  </select>
+                  {!compactMobile && (
+                    <>
+                      <label className="sr-only" htmlFor="olt-monitor-select">
+                        Pilih OLT
+                      </label>
+                      <select
+                        id="olt-monitor-select"
+                        value={selected.id}
+                        onChange={(e) => selectOlt(e.target.value)}
+                        className="max-w-[260px] font-bold text-sm text-slate-900 dark:text-white bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 rounded-lg px-2 py-1"
+                      >
+                        {devices.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.name}
+                          </option>
+                        ))}
+                      </select>
+                    </>
+                  )}
                   <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${VENDOR_BADGE[selected.vendor]}`}>
                     {selected.vendorLabel}
                   </span>
@@ -1842,6 +1958,7 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
             </details>
           )}
         </div>
+        )}
 
         {tab === 'onu' && renderOnuTab()}
         {(tab === 'ports' || tab === 'info') && (
@@ -1870,7 +1987,8 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
 
   const pa = pendingAction;
   return (
-    <div className="space-y-5">
+    <div className={compactMobile ? 'space-y-3' : 'space-y-5'}>
+      {(!compactMobile || mobileMore) && (
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -1894,6 +2012,7 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
           </button>
         )}
       </div>
+      )}
 
       {isHome ? (
         renderHome()
