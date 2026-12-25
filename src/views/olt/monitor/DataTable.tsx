@@ -155,7 +155,22 @@ export function useSortedRows<T>(rows: T[], cols: Col<T>[], tableKey: string, in
   const toggle = (col: string) =>
     setSort((s) => (!s || s.col !== col ? { col, dir: 'asc' } : s.dir === 'asc' ? { col, dir: 'desc' } : initial));
 
-  return { sorted, sort, toggle };
+  return { sorted, sort, toggle, set: setSort };
+}
+
+/** true bila lebar layar < 640px (breakpoint `sm` Tailwind); ikut berubah saat layar diputar/diubah. */
+export function useIsMobile(): boolean {
+  const q = '(max-width: 639.98px)';
+  const [m, setM] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(q).matches);
+  useEffect(() => {
+    const mq = window.matchMedia?.(q);
+    if (!mq) return;
+    const on = () => setM(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return m;
 }
 
 interface DataTableProps<T> {

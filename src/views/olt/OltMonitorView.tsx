@@ -26,6 +26,8 @@ import {
   Unlock,
   Activity,
   KeyRound,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
 import { api } from '../../api/client.ts';
 import { Modal } from '../../components/common/Modal.tsx';
@@ -72,7 +74,7 @@ import { MenuButton, MenuItem } from './monitor/MenuButton.tsx';
 import { OnuDetailModal } from './monitor/OnuDetailModal.tsx';
 import { OltPortsPanel } from './monitor/OltPortsPanel.tsx';
 import { VlanPanel } from './monitor/VlanPanel.tsx';
-import { DataTable, useSortedRows, useColumnOrder, Col, type Measure } from './monitor/DataTable.tsx';
+import { DataTable, useSortedRows, useColumnOrder, useIsMobile, Col, type Measure } from './monitor/DataTable.tsx';
 
 /**
  * Menu "Monitoring OLT" (gaya alur ZetSet, tema aplikasi):
@@ -152,6 +154,7 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
   const [chip, setChip] = useState<Chip>('all');
   const [ponFilter, setPonFilter] = useState('all');
   const [page, setPage] = useState(0);
+  const isMobile = useIsMobile();
 
   // Detail & aksi ONU
   const [detail, setDetail] = useState<{
@@ -1217,6 +1220,110 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
     }
   };
 
+  /** Tampilan HP: satu ONU per baris — nama (boleh 2 baris) di kiri, redaman di kanan, tanpa geser ke samping. */
+  const renderOnuMobileList = () => {
+    const sortable = onuCols.filter((c) => c.sort);
+    const sortCol = onuSort.sort?.col ?? '';
+    return (
+      <div>
+        <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-200 dark:border-zinc-800 text-xs">
+          <label htmlFor="onu-mobile-sort" className="text-slate-500 dark:text-zinc-400 shrink-0">
+            Urutkan
+          </label>
+          <select
+            id="onu-mobile-sort"
+            value={sortCol}
+            onChange={(e) =>
+              onuSort.set(e.target.value ? { col: e.target.value, dir: onuSort.sort?.dir ?? 'asc' } : null)
+            }
+            className="min-w-0 flex-1 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900"
+          >
+            <option value="">Tanpa urutan</option>
+            {sortable.map((c) => (
+              <option key={c.id} value={c.id}>
+                {typeof c.label === 'string' ? c.label : c.id}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            disabled={!onuSort.sort}
+            onClick={() => onuSort.sort && onuSort.set({ ...onuSort.sort, dir: onuSort.sort.dir === 'asc' ? 'desc' : 'asc' })}
+            className="shrink-0 inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-zinc-700 disabled:opacity-40"
+            aria-label={onuSort.sort?.dir === 'desc' ? 'Urutan turun, ketuk untuk naik' : 'Urutan naik, ketuk untuk turun'}
+          >
+            {onuSort.sort?.dir === 'desc' ? <ArrowDown className="w-3.5 h-3.5" /> : <ArrowUp className="w-3.5 h-3.5" />}
+            {onuSort.sort?.dir === 'desc' ? 'Turun' : 'Naik'}
+          </button>
+        </div>
+        <ul className="divide-y divide-slate-100 dark:divide-zinc-800">
+          {pageRows.map((o) => {
+            const st = onuState[o.key];
+            return (
+              <li
+                key={o.key}
+                className={`flex items-stretch transition-colors duration-700 ${
+                  flashKeys.has(o.key) ? 'bg-emerald-50 dark:bg-emerald-950/30' : ''
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setDetail({ onu: o, tab: 'info' })}
+                  className="min-w-0 flex-1 flex items-center gap-3 pl-3 pr-1 py-2 text-left active:bg-slate-50 dark:active:bg-zinc-800/60"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[13px] font-semibold leading-snug text-slate-800 dark:text-zinc-100 line-clamp-2 [overflow-wrap:anywhere]">
+                      {o.name || o.description || '-'}
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400 min-w-0">
+                      <span className="font-mono shrink-0">
+                        {o.pon}:{o.onuId}
+                      </span>
+                      <span className={`shrink-0 text-[10px] font-bold px-1.5 py-px rounded ${STATUS_STYLE[o.status]}`}>
+                        {o.statusText}
+                      </span>
+                      {st?.isNew && (
+                        <span className="shrink-0 text-[10px] font-bold px-1.5 py-px rounded bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
+                          baru
+                        </span>
+                      )}
+                      {o.serial && <span className="font-mono truncate">{o.serial}</span>}
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right tabular-nums">
+                    <div className={`text-sm font-bold ${rxClass(o.rxPower, thresholds.weak, thresholds.critical)}`}>
+                      {o.rxPower === null ? '-' : o.rxPower.toFixed(2)}
+                    </div>
+                    {hasOltRx ? (
+                      <div
+                        className={`text-[10px] ${rxClass(o.oltRxPower, thresholds.weak, thresholds.critical)}`}
+                        title="Rx di OLT"
+                      >
+                        OLT {o.oltRxPower === null ? '-' : o.oltRxPower.toFixed(2)}
+                      </div>
+                    ) : (
+                      <div className="text-[10px] text-slate-400 dark:text-zinc-500">dBm</div>
+                    )}
+                  </div>
+                </button>
+                <div className="shrink-0 flex items-center pr-1">
+                  <MenuButton items={rowMenu(o)} label={`Menu ONU ${o.pon}:${o.onuId}`}>
+                    <MoreHorizontal className="w-4 h-4" />
+                  </MenuButton>
+                </div>
+              </li>
+            );
+          })}
+          {pageRows.length === 0 && (
+            <li className="px-4 py-10 text-center text-xs text-slate-500 dark:text-zinc-400">
+              Tidak ada ONU yang cocok dengan filter.
+            </li>
+          )}
+        </ul>
+      </div>
+    );
+  };
+
   const renderOnuTab = () => (
     <>
       {!status && polling && (
@@ -1348,6 +1455,8 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
                 )}
               </tbody>
             </DataTable>
+          ) : isMobile ? (
+            renderOnuMobileList()
           ) : (
             <DataTable
               tableKey="olt_onu"
