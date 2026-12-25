@@ -1269,21 +1269,21 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
                 <button
                   type="button"
                   onClick={() => setDetail({ onu: o, tab: 'info' })}
-                  className="min-w-0 flex-1 flex items-center gap-3 pl-3 pr-1 py-2 text-left active:bg-slate-50 dark:active:bg-zinc-800/60"
+                  className="min-w-0 flex-1 flex items-center gap-2 pl-3 pr-1 py-1.5 text-left active:bg-slate-50 dark:active:bg-zinc-800/60"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="text-[13px] font-semibold leading-snug text-slate-800 dark:text-zinc-100 line-clamp-2 [overflow-wrap:anywhere]">
+                    <div className="text-xs font-semibold leading-tight text-slate-800 dark:text-zinc-100 line-clamp-2 [overflow-wrap:anywhere]">
                       {o.name || o.description || '-'}
                     </div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400 min-w-0">
+                    <div className="mt-0.5 flex items-center gap-1 text-[10px] leading-tight text-slate-500 dark:text-zinc-400 min-w-0">
                       <span className="font-mono shrink-0">
                         {o.pon}:{o.onuId}
                       </span>
-                      <span className={`shrink-0 text-[10px] font-bold px-1.5 py-px rounded ${STATUS_STYLE[o.status]}`}>
+                      <span className={`shrink-0 text-[9px] font-bold px-1 rounded ${STATUS_STYLE[o.status]}`}>
                         {o.statusText}
                       </span>
                       {st?.isNew && (
-                        <span className="shrink-0 text-[10px] font-bold px-1.5 py-px rounded bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
+                        <span className="shrink-0 text-[9px] font-bold px-1 rounded bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
                           baru
                         </span>
                       )}
@@ -1291,19 +1291,10 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
                     </div>
                   </div>
                   <div className="shrink-0 text-right tabular-nums">
-                    <div className={`text-sm font-bold ${rxClass(o.rxPower, thresholds.weak, thresholds.critical)}`}>
+                    <div className={`text-xs font-bold ${rxClass(o.rxPower, thresholds.weak, thresholds.critical)}`}>
                       {o.rxPower === null ? '-' : o.rxPower.toFixed(2)}
                     </div>
-                    {hasOltRx ? (
-                      <div
-                        className={`text-[10px] ${rxClass(o.oltRxPower, thresholds.weak, thresholds.critical)}`}
-                        title="Rx di OLT"
-                      >
-                        OLT {o.oltRxPower === null ? '-' : o.oltRxPower.toFixed(2)}
-                      </div>
-                    ) : (
-                      <div className="text-[10px] text-slate-400 dark:text-zinc-500">dBm</div>
-                    )}
+                    <div className="text-[9px] leading-tight text-slate-400 dark:text-zinc-500">dBm</div>
                   </div>
                 </button>
                 <div className="shrink-0 flex items-center pr-1">
