@@ -5,13 +5,14 @@ import type { OnuDriver, OnuRow } from './vendors.js';
 /* ------------------------------------------------------------------ *
  *  Aksi ONU lewat SNMP SET (community read-write terpisah dari community baca).
  *  OID diambil dari MIB di folder MIB/:
- *   - ZTE C3xx : ZXGPON-ONTMGMT-MIB (zxGponONTActionTable / zxGponONTTable),
- *                ZXGPON-SERVICE-MIB (zxGponOntDevMgmtTable: nama & RowStatus)
+ *   - ZTE C3xx : ZXGPON-SERVICE-MIB (zxGponOntActionsTable: reboot; zxGponOntDevMgmtTable: nama & RowStatus),
+ *                ZXGPON-ONTMGMT-MIB (zxGponONTTable: admin state; zxGponONTActionTable: reboot cadangan)
  *   - ZTE C6xx : ZTE-AN-GPON-REMOTE-ONU-MIB (zxAnGponRmOnuOperTable / zxAnGponRmOnuTable),
  *                ZTE-AN-GPON-SERVICE-MIB (zxAnGponSrvOnuMgmtTable: nama & RowStatus)
  *   - C-Data   : NSCRTV-FTTX-GPON-MIB / NSCRTV-FTTX-EPON-MIB (onuInfoTable, onuAuthenticationConfigTable)
  *   - VSOL EPON: V1600D onuReset (pon + onu + action dalam satu PDU)
- *  VSOL GPON (V1600G) dan C-Data profil 34592 belum punya MIB tulis: tanpa aksi.
+ *   - VSOL GPON: V1600G gOnuOp (gOnuOpPonInx + gOnuOpOnuInx + gOnuOpAction reboot(1) dalam satu PDU)
+ *  C-Data profil 34592 belum punya MIB tulis: tanpa aksi.
  * ------------------------------------------------------------------ */
 
 export type OnuAction = 'reboot' | 'rename' | 'disable' | 'enable' | 'delete';
@@ -32,7 +33,7 @@ export const ACTIONS_BY_DRIVER: Record<OnuDriver, OnuAction[]> = {
   'cdata-nscrtv-gpon': ALL,
   'cdata-nscrtv-epon': ['reboot', 'rename', 'disable', 'enable'],
   'cdata-34592': [],
-  'vsol-gpon': [],
+  'vsol-gpon': ['reboot'],
   'vsol-epon': ['reboot'],
   none: [],
 };
@@ -42,6 +43,8 @@ const ZTE6 = '1.3.6.1.4.1.3902.1082.500';
 const NS_G = '1.3.6.1.4.1.17409.2.8.4';
 const NS_E = '1.3.6.1.4.1.17409.2.3.4';
 const VSOL_RESET = '1.3.6.1.4.1.37950.1.1.5.12.2.11';
+/** V1600G: gOnuAuthList.gOnuOp (skalar gOnuOpPonInx.0, gOnuOpOnuInx.0, gOnuOpAction.0). */
+const VSOL_G_OP = '1.3.6.1.4.1.37950.1.1.6.1.1.5';
 
 /** Nama ONU yang aman untuk semua firmware (CLI ZTE menolak spasi). */
 const NAME_RE = /^[A-Za-z0-9_.\-]{1,64}$/;
@@ -63,7 +66,22 @@ const safeKey = (k: string) => {
   return k;
 };
 
-/** Varbind SNMP SET untuk satu aksi. Melempar error bila driver tidak mendukung. */
+/**
+ * Varbind SNMP SET untuk satu aksi, sebagai daftar alternatif: alternatif berikutnya hanya dicoba bila OLT
+ * menolak yang sebelumnya dengan jelas (mis. genErr / objek tidak ada), tidak bila timeout.
+ */
+export function buildActionAttempts(driver: OnuDriver, row: OnuRow, action: OnuAction, name?: string): SnmpSetVarbind[][] {
+  const k = safeKey(row.key);
+  if (driver === 'zte' && action === 'reboot' && ACTIONS_BY_DRIVER.zte.includes('reboot')) {
+    return [
+      [int(`${ZTE3}.21.3.1.1.${k}`, 1)], // ZXGPON-SERVICE-MIB zxGponOntReboot = reboot(1)
+      [int(`${ZTE3}.50.11.3.1.1.${k}`, 1)], // ZXGPON-ONTMGMT-MIB zxGponONTReboot = true (OMCI, firmware lama)
+    ];
+  }
+  return [buildActionVarbinds(driver, row, action, name)];
+}
+
+/** Varbind SNMP SET (alternatif utama) untuk satu aksi. Melempar error bila driver tidak mendukung. */
 export function buildActionVarbinds(driver: OnuDriver, row: OnuRow, action: OnuAction, name?: string): SnmpSetVarbind[] {
   if (!ACTIONS_BY_DRIVER[driver]?.includes(action)) {
     throw badRequest(`Aksi "${ACTION_LABEL[action]}" belum didukung untuk OLT ini.`);
@@ -71,7 +89,7 @@ export function buildActionVarbinds(driver: OnuDriver, row: OnuRow, action: OnuA
   const k = safeKey(row.key);
   switch (driver) {
     case 'zte':
-      if (action === 'reboot') return [int(`${ZTE3}.50.11.3.1.1.${k}`, 1)]; // zxGponONTReboot = true
+      if (action === 'reboot') return [int(`${ZTE3}.21.3.1.1.${k}`, 1)]; // zxGponOntReboot = reboot(1)
       if (action === 'disable') return [int(`${ZTE3}.50.11.2.1.7.${k}`, 2)]; // zxGponONTAdminState lock
       if (action === 'enable') return [int(`${ZTE3}.50.11.2.1.7.${k}`, 1)];
       if (action === 'rename') return [str(`${ZTE3}.28.1.1.2.${k}`, name!)]; // zxGponOntDevMgmtName
@@ -97,6 +115,15 @@ export function buildActionVarbinds(driver: OnuDriver, row: OnuRow, action: OnuA
       if (action === 'enable') return [int(`${NS_E}.1.1.9.${d}`, 1)];
       return [str(`${NS_E}.1.1.2.${d}`, name!)];
     }
+    case 'vsol-gpon': {
+      // Index ONU: "pon.onu" (V1600G) atau "slot.pon.onu" (V1600GT, slot selalu 0).
+      const parts = k.split('.').map(Number);
+      const [slot, pon, onu] = parts.length === 3 ? parts : [0, parts[0], parts[1]];
+      if (parts.length < 2 || slot !== 0 || !(pon >= 1 && pon <= 16) || !(onu >= 1 && onu <= 128)) {
+        throw badRequest('Nomor PON/ONU VSOL GPON tidak dikenali untuk reboot.');
+      }
+      return [int(`${VSOL_G_OP}.1.0`, pon), int(`${VSOL_G_OP}.2.0`, onu), int(`${VSOL_G_OP}.3.0`, 1)];
+    }
     case 'vsol-epon': {
       const pon = Number(/(\d+)\D*$/.exec(row.pon)?.[1]);
       if (!pon || !row.onuId) throw badRequest('Nomor PON/ONU VSOL tidak terbaca.');
@@ -114,5 +141,28 @@ export async function runOnuAction(
   action: OnuAction,
   name?: string
 ): Promise<void> {
-  await client.set(buildActionVarbinds(driver, row, action, name));
+  const attempts = buildActionAttempts(driver, row, action, name);
+  let lastErr: unknown;
+  for (const vbs of attempts) {
+    try {
+      await client.set(vbs);
+      return;
+    } catch (err) {
+      lastErr = err;
+      // Timeout: tidak diketahui apakah OLT sudah menjalankan → jangan kirim alternatif (hindari aksi ganda).
+      if (!isRejected(err)) throw err;
+    }
+  }
+  throw lastErr;
 }
+
+/** OLT menjawab dengan error-status (perintah pasti tidak dijalankan), bukan timeout / gangguan jaringan. */
+const isRejected = (err: unknown) => {
+  const m = String((err as any)?.message || err);
+  return (
+    !/timeout|timed out/i.test(m) &&
+    /GeneralError|genErr|NoSuchName|NotWritable|NoAccess|NoCreation|InconsistentName|WrongType|WrongValue|BadValue|ReadOnly|CommitFailed|ResourceUnavailable|menolak/i.test(
+      m
+    )
+  );
+};

@@ -515,9 +515,21 @@ export async function onuAction(
   if (!ACTIONS_BY_DRIVER[result.driver]?.includes(action)) {
     throw badRequest(`Aksi "${ACTION_LABEL[action]}" belum didukung untuk OLT ini (${result.driver}).`);
   }
+  // Reboot dikirim OLT ke ONU (OMCI/OAM): ONU yang tidak online tidak bisa menerimanya.
+  if (action === 'reboot' && row.status !== 'online') {
+    throw badRequest(`ONU ${row.pon}:${row.onuId} sedang ${row.statusText || row.status}: reboot hanya bisa untuk ONU online.`);
+  }
   const client = new SnmpClient({ host: d.host, port: d.port, community: d.writeCommunity, version: d.version, timeoutMs: 8000, retries: 0 });
   try {
     await withTimeout(runOnuAction(client, result.driver, row, action, name), 20_000);
+  } catch (err: any) {
+    if (/GeneralError|genErr/i.test(String(err?.message || err))) {
+      throw new HttpError(
+        502,
+        `OLT menjawab GeneralError untuk ${ACTION_LABEL[action].toLowerCase()} ${row.pon}:${row.onuId}: perintah diterima tetapi gagal dijalankan OLT (mis. ONU tidak merespons manajemen OLT, atau firmware tidak mendukung lewat SNMP).`
+      );
+    }
+    throw err;
   } finally {
     client.close();
   }
