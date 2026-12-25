@@ -160,6 +160,8 @@ CREATE TABLE IF NOT EXISTS `olt_onu_state` (
   `last_seen` DATETIME NOT NULL,
   `last_online` DATETIME NULL,
   `last_offline` DATETIME NULL,
+  -- awal sesi online (uptime ONU); NULL = online sejak sebelum dipantau / sedang offline
+  `online_since` DATETIME NULL,
   PRIMARY KEY (`device_id`, `onu_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

@@ -190,7 +190,8 @@ export interface User {
   oltAccess?: OltAccess | null;
 }
 
-export type OltAccessLevel = 'read' | 'write';
+/** 'read' = lihat, 'reboot' = lihat + reboot ONU, 'write' = lihat + semua aksi ONU/port. */
+export type OltAccessLevel = 'read' | 'reboot' | 'write';
 export interface OltAccess {
   mode: 'all' | 'selected';
   level: OltAccessLevel;

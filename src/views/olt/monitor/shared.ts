@@ -71,6 +71,34 @@ export function fmtUptime(sec: number | null | undefined): string {
   return d > 0 ? `${d}h ${h}j ${m}m` : `${h}j ${m}m`;
 }
 
+/** Durasi ringkas: "3h 4j", "5j 12m", "8m", "<1m". */
+export function fmtDur(sec: number): string {
+  if (sec < 60) return '<1m';
+  const d = Math.floor(sec / 86400);
+  const h = Math.floor((sec % 86400) / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  return d > 0 ? `${d}h ${h}j` : h > 0 ? `${h}j ${m}m` : `${m}m`;
+}
+
+/**
+ * Uptime ONU (lama online sejak terakhir terhubung), dihitung dari pemantauan: awal sesi online yang tercatat.
+ * `exact: false` = ONU sudah online sejak sebelum dipantau → uptime minimal sejak pertama terlihat.
+ */
+export function onuUptime(
+  status: string,
+  st: { onlineSince?: string | null; firstSeen: string | null } | undefined,
+  now = Date.now()
+): { sec: number; exact: boolean; since: string } | null {
+  if (status !== 'online' || !st) return null;
+  const since = st.onlineSince || st.firstSeen;
+  const t = since ? Date.parse(since) : NaN;
+  if (Number.isNaN(t)) return null;
+  return { sec: Math.max(0, Math.floor((now - t) / 1000)), exact: !!st.onlineSince, since: since! };
+}
+
+/** Teks uptime ONU: "3h 4j" atau "≥ 3h 4j" (online sejak sebelum dipantau). */
+export const fmtOnuUptime = (u: ReturnType<typeof onuUptime>) => (u ? `${u.exact ? '' : '≥ '}${fmtDur(u.sec)}` : '-');
+
 export function fmtTime(iso?: string | null): string {
   if (!iso) return '-';
   const d = new Date(iso);

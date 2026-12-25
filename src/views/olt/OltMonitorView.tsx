@@ -63,6 +63,8 @@ import {
   cardCls,
   downloadCsv,
   fmtAgo,
+  fmtOnuUptime,
+  onuUptime,
   fmtDateTime,
   fmtTime,
   fmtUptime,
@@ -492,6 +494,14 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
           (onuState[o.key]?.isNew ? 4 + 12 + m('baru', { size: 10, bold: true }) : 0),
       },
       {
+        id: 'uptime',
+        label: 'Uptime',
+        width: 90,
+        title: 'Lama ONU online sejak terakhir terhubung (dari pemantauan; ≥ = sudah online sejak sebelum dipantau)',
+        sort: (o) => onuUptime(o.status, onuState[o.key])?.sec ?? null,
+        fit: (o, m) => m(fmtOnuUptime(onuUptime(o.status, onuState[o.key])), { size: 11 }),
+      },
+      {
         id: 'serial',
         label: vendorIsVsol ? 'SN / MAC' : 'Serial',
         width: 150,
@@ -661,6 +671,9 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
   const supported = status?.supportedActions || [];
   const available = status?.actions || [];
   const canAct = !!status?.canAct;
+  /** Aksi yang boleh dijalankan user ini (server lama tanpa allowedActions → semua bila canAct). */
+  const allowed: OnuAction[] = status?.allowedActions ?? (canAct ? supported : []);
+  const availableForUser = available.filter((a) => allowed.includes(a));
   const actionHint = !canAct
     ? ''
     : !supported.length
@@ -702,7 +715,7 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
 
   const rowMenu = (o: OnuRow): MenuItem[] => {
     const act = (a: OnuAction, icon: React.ReactNode): MenuItem | null =>
-      canAct && supported.includes(a)
+      canAct && supported.includes(a) && allowed.includes(a)
         ? {
             label: ACTION_TEXT[a].label,
             icon,
@@ -1178,6 +1191,24 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
             )}
           </td>
         );
+      case 'uptime': {
+        const u = onuUptime(o.status, st);
+        return (
+          <td
+            key={id}
+            className={`${base} whitespace-nowrap text-[11px] tabular-nums text-slate-600 dark:text-zinc-300`}
+            title={
+              u
+                ? u.exact
+                  ? `Online sejak ${fmtDateTime(u.since)}`
+                  : `Sudah online sejak sebelum dipantau (pertama terlihat ${fmtDateTime(u.since)})`
+                : undefined
+            }
+          >
+            {fmtOnuUptime(u)}
+          </td>
+        );
+      }
       case 'serial':
         return (
           <td key={id} className={`${base} font-mono whitespace-nowrap`}>
@@ -1391,6 +1422,11 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
                           baru
                         </span>
                       )}
+                      {o.status === 'online' && onuUptime(o.status, st) && (
+                        <span className="shrink-0 tabular-nums" title="Uptime ONU (lama online)">
+                          ⏱ {fmtOnuUptime(onuUptime(o.status, st))}
+                        </span>
+                      )}
                       {o.serial && <span className="font-mono truncate">{o.serial}</span>}
                     </div>
                   </div>
@@ -1482,7 +1518,7 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
                 <button
                   onClick={onuOrder.reset}
                   className="text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline"
-                  title="Kembalikan urutan kolom ke bawaan: Posisi | Nama | Redaman | Status | Serial | Terakhir online | Tipe"
+                  title="Kembalikan urutan kolom ke bawaan: Posisi | Nama | Redaman | Status | Uptime | Serial | Terakhir online | Tipe"
                 >
                   Urutan kolom bawaan
                 </button>
@@ -1863,6 +1899,14 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
                       Hanya lihat
                     </span>
                   )}
+                  {selected.access === 'reboot' && (
+                    <span
+                      className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300"
+                      title="Akun Anda punya hak lihat & reboot ONU untuk OLT ini (tanpa ubah nama/nonaktif/hapus ONU dan aksi port)."
+                    >
+                      Lihat & reboot ONU
+                    </span>
+                  )}
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1 flex flex-wrap gap-x-4 gap-y-0.5">
                   <span className="font-mono">
@@ -2035,7 +2079,7 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
           onu={detail?.onu || null}
           state={detail ? onuState[detail.onu.key] : undefined}
           thresholds={thresholds}
-          actions={available}
+          actions={availableForUser}
           canAct={canAct}
           actionHint={canAct && supported.length ? actionHint : ''}
           historyDays={status?.historyDays || 90}

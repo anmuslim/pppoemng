@@ -6,7 +6,18 @@ import { useToast } from '../../../components/common/Toast.tsx';
 import { copyToClipboard } from '../../../utils/clipboard.ts';
 import type { OnuAction, OnuHistory, OnuRow, OnuStateInfo } from '../monitorTypes.ts';
 import { RxHistoryChart } from './RxHistoryChart.tsx';
-import { ACTION_TEXT, STATUS_LABEL, STATUS_STYLE, btnCls, fmtAgo, fmtDateTime, rxClass, selectCls } from './shared.ts';
+import {
+  ACTION_TEXT,
+  STATUS_LABEL,
+  STATUS_STYLE,
+  btnCls,
+  fmtAgo,
+  fmtDateTime,
+  fmtOnuUptime,
+  onuUptime,
+  rxClass,
+  selectCls,
+} from './shared.ts';
 
 const DAY_OPTIONS = [1, 7, 30, 90];
 
@@ -124,6 +135,17 @@ export const OnuDetailModal: React.FC<{
           </Section>
           <Section title="Koneksi">
             <Field label="Status">{onu.statusText}</Field>
+            {online && (
+              <Field label="Uptime ONU">
+                {(() => {
+                  const u = onuUptime(onu.status, state);
+                  if (!u) return '-';
+                  return u.exact
+                    ? `${fmtOnuUptime(u)} (online sejak ${fmtDateTime(u.since)})`
+                    : `${fmtOnuUptime(u)} (sudah online sejak sebelum dipantau, ${fmtDateTime(u.since)})`;
+                })()}
+              </Field>
+            )}
             <Field label="Terakhir online">
               {online ? 'sekarang' : state?.lastOnline ? `${fmtDateTime(state.lastOnline)} (${fmtAgo(state.lastOnline)})` : '-'}
             </Field>

@@ -265,6 +265,7 @@ export async function initMySQLTables(): Promise<void> {
       \`last_seen\` DATETIME NOT NULL,
       \`last_online\` DATETIME NULL,
       \`last_offline\` DATETIME NULL,
+      \`online_since\` DATETIME NULL,
       PRIMARY KEY (\`device_id\`, \`onu_key\`)
     ) ${TABLE_OPTS};
   `);
@@ -336,6 +337,25 @@ export async function initMySQLTables(): Promise<void> {
   if (Number((wcCol as any[])[0]?.n || 0) === 0) {
     await p.query('ALTER TABLE `olt_monitor_devices` ADD COLUMN `write_community` TEXT NULL AFTER `community`');
     logger.info('Migrasi skema: kolom olt_monitor_devices.write_community ditambahkan');
+  }
+
+  // Migrasi aman: awal sesi online ONU (uptime ONU) untuk Monitoring OLT. Diisi dari kejadian terakhir
+  // "→ online" yang tercatat; ONU yang online sejak sebelum dipantau tetap NULL (uptime "≥ sejak dipantau").
+  const [osCol] = await p.query(
+    `SELECT COUNT(*) AS n FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'olt_onu_state' AND COLUMN_NAME = 'online_since'`
+  );
+  if (Number((osCol as any[])[0]?.n || 0) === 0) {
+    await p.query('ALTER TABLE `olt_onu_state` ADD COLUMN `online_since` DATETIME NULL AFTER `last_offline`');
+    await p.query(
+      `UPDATE olt_onu_state s
+       JOIN (SELECT device_id, onu_key, MAX(ts) AS ts FROM olt_onu_events
+             WHERE to_status = 'online' AND from_status <> 'new' GROUP BY device_id, onu_key) e
+         ON e.device_id = s.device_id AND e.onu_key = s.onu_key
+       SET s.online_since = e.ts
+       WHERE s.status = 'online'`
+    );
+    logger.info('Migrasi skema: kolom olt_onu_state.online_since ditambahkan');
   }
 
   // Migrasi aman: kolom sumber log terminal (tabel dari versi sebelumnya belum punya).

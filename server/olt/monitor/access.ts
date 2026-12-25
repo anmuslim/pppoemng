@@ -1,4 +1,5 @@
 import { AuthPayload, hasMenu } from '../../auth.js';
+import type { OnuAction } from './actions.js';
 
 /* ------------------------------------------------------------------ *
  *  Hak akses Monitoring OLT per OLT.
@@ -8,11 +9,23 @@ import { AuthPayload, hasMenu } from '../../auth.js';
  *       null                → semua OLT, hanya lihat (perilaku lama),
  *       mode 'all'          → semua OLT dengan level `level`,
  *       mode 'selected'     → hanya OLT di `devices`, level per OLT.
- *  'write' = aksi yang menulis ke OLT: reboot/ubah nama/nonaktif/aktif/hapus ONU,
- *  aktif/nonaktif port PON, dan menghapus catatan ONU hilang.
+ *  'reboot' = lihat + reboot ONU saja (mis. untuk teknisi lapangan).
+ *  'write'  = semua aksi yang menulis ke OLT: reboot/ubah nama/nonaktif/aktif/hapus ONU,
+ *             aktif/nonaktif port PON, dan menghapus catatan ONU hilang.
  * ------------------------------------------------------------------ */
 
-export type OltLevel = 'none' | 'read' | 'write';
+export type OltLevel = 'none' | 'read' | 'reboot' | 'write';
+
+const ALL_ONU_ACTIONS: OnuAction[] = ['reboot', 'rename', 'disable', 'enable', 'delete'];
+
+/** Aksi ONU yang boleh dijalankan pada level ini. */
+export function allowedOnuActions(level: OltLevel): OnuAction[] {
+  if (level === 'write') return [...ALL_ONU_ACTIONS];
+  if (level === 'reboot') return ['reboot'];
+  return [];
+}
+
+export const canOnuAction = (level: OltLevel, action: OnuAction) => allowedOnuActions(level).includes(action);
 
 export const canManageOlt = (user: AuthPayload | undefined) => hasMenu(user, 'olt_settings');
 

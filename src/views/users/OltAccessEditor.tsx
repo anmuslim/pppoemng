@@ -1,5 +1,5 @@
 import React from 'react';
-import { Gauge, Loader2, AlertTriangle, Eye, Zap } from 'lucide-react';
+import { Gauge, Loader2, AlertTriangle, Eye, Zap, RotateCcw } from 'lucide-react';
 import type { OltAccess, OltAccessLevel } from '../../types/index.ts';
 
 export interface OltOption {
@@ -13,6 +13,12 @@ export const DEFAULT_OLT_ACCESS: OltAccess = { mode: 'all', level: 'read', devic
 
 const LEVELS: Array<{ id: OltAccessLevel; label: string; icon: React.ReactNode; hint: string }> = [
   { id: 'read', label: 'Lihat', icon: <Eye className="w-3 h-3" />, hint: 'Status ONU, redaman, port, VLAN, kejadian' },
+  {
+    id: 'reboot',
+    label: 'Reboot ONU',
+    icon: <RotateCcw className="w-3 h-3" />,
+    hint: 'Lihat + reboot ONU saja (tanpa ubah nama/nonaktif/hapus ONU dan aksi port)',
+  },
   {
     id: 'write',
     label: 'Lihat & aksi',
@@ -38,7 +44,9 @@ const LevelToggle: React.FC<{ value: OltAccessLevel; onChange: (v: OltAccessLeve
           value === l.id
             ? l.id === 'write'
               ? 'bg-amber-500 text-white'
-              : 'bg-sky-600 text-white'
+              : l.id === 'reboot'
+                ? 'bg-violet-600 text-white'
+                : 'bg-sky-600 text-white'
             : 'bg-white dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-700'
         }`}
       >
@@ -49,7 +57,7 @@ const LevelToggle: React.FC<{ value: OltAccessLevel; onChange: (v: OltAccessLeve
   </div>
 );
 
-/** Pembatasan Monitoring OLT per user: OLT mana saja + hak lihat / lihat & aksi. */
+/** Pembatasan Monitoring OLT per user: OLT mana saja + hak lihat / lihat & reboot ONU / lihat & aksi. */
 export const OltAccessEditor: React.FC<{
   value: OltAccess | null;
   onChange: (v: OltAccess) => void;
@@ -122,6 +130,14 @@ export const OltAccessEditor: React.FC<{
                   className="font-semibold text-sky-600 dark:text-sky-400 hover:underline"
                 >
                   Semua: lihat
+                </button>
+                <span className="text-slate-300 dark:text-zinc-600">|</span>
+                <button
+                  type="button"
+                  onClick={() => selectAll('reboot')}
+                  className="font-semibold text-violet-600 dark:text-violet-400 hover:underline"
+                >
+                  Semua: reboot
                 </button>
                 <span className="text-slate-300 dark:text-zinc-600">|</span>
                 <button
@@ -203,8 +219,11 @@ export const OltAccessEditor: React.FC<{
 /** Ringkasan singkat untuk tabel user. */
 export function describeOltAccess(a: OltAccess | null | undefined): string {
   if (!a) return 'Semua OLT · lihat';
-  if (a.mode === 'all') return `Semua OLT · ${a.level === 'write' ? 'lihat & aksi' : 'lihat'}`;
+  const label = (l: OltAccessLevel) => (l === 'write' ? 'lihat & aksi' : l === 'reboot' ? 'lihat & reboot ONU' : 'lihat');
+  if (a.mode === 'all') return `Semua OLT · ${label(a.level)}`;
   const n = Object.keys(a.devices).length;
   const w = Object.values(a.devices).filter((l) => l === 'write').length;
-  return `${n} OLT${w ? ` · ${w} dengan aksi` : ' · lihat'}`;
+  const r = Object.values(a.devices).filter((l) => l === 'reboot').length;
+  const parts = [w ? `${w} dengan aksi` : '', r ? `${r} reboot ONU` : ''].filter(Boolean);
+  return `${n} OLT · ${parts.length ? parts.join(', ') : 'lihat'}`;
 }

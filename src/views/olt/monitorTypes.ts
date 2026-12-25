@@ -33,8 +33,8 @@ export interface MonitorDevice {
     driver?: string | null;
     polling: boolean;
   } | null;
-  /** Hak user yang login atas OLT ini: 'read' (lihat) atau 'write' (lihat + aksi). */
-  access?: 'read' | 'write';
+  /** Hak user yang login atas OLT ini: 'read' (lihat), 'reboot' (lihat + reboot ONU) atau 'write' (lihat + aksi). */
+  access?: 'read' | 'reboot' | 'write';
 }
 
 export interface MonitorDeviceInput {
@@ -88,6 +88,8 @@ export interface OnuStateInfo {
   lastSeen: string | null;
   lastOnline: string | null;
   lastOffline: string | null;
+  /** Awal sesi online sekarang. null = offline, atau online sejak sebelum dipantau (pakai firstSeen). */
+  onlineSince?: string | null;
   isNew: boolean;
 }
 
@@ -258,8 +260,10 @@ export interface MonitorStatus {
   actions: OnuAction[];
   /** Aksi yang didukung driver OLT ini (terlepas dari community tulis). */
   supportedActions: OnuAction[];
-  /** Pengguna punya hak menjalankan aksi (Pengaturan OLT). */
+  /** Pengguna punya hak menjalankan minimal satu aksi ONU. */
   canAct: boolean;
+  /** Aksi ONU yang boleh dijalankan pengguna ini (hak "Lihat & reboot ONU" = hanya reboot). */
+  allowedActions?: OnuAction[];
   historyDays: number;
   system: { sysName: string; sysDescr: string; sysLocation: string; uptimeSec: number | null };
   onus: OnuRow[];

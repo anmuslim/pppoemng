@@ -37,6 +37,8 @@ export interface OnuStateInfo {
   lastSeen: string | null;
   lastOnline: string | null;
   lastOffline: string | null;
+  /** Awal sesi online sekarang (uptime ONU). null = offline, atau online sejak sebelum dipantau (pakai firstSeen). */
+  onlineSince: string | null;
   isNew: boolean;
 }
 
@@ -72,6 +74,7 @@ interface StateRow {
   last_seen: string;
   last_online: string | null;
   last_offline: string | null;
+  online_since: string | null;
 }
 
 const lastRxSample = new Map<string, number>();
@@ -107,6 +110,9 @@ async function doRecord(deviceId: string, result: PollResult): Promise<void> {
     const wasOnline = p?.status === 'online';
     const lastOnline = online ? nowSql : (p?.last_online ?? null);
     const lastOffline = !online && (wasOnline || !p) ? nowSql : (p?.last_offline ?? null);
+    // Awal sesi online: saat terlihat berpindah ke online (ketelitian = jarak polling). ONU yang sudah online
+    // pada pencatatan pertama OLT tidak diketahui kapan mulai online → NULL.
+    const onlineSince = !online ? null : wasOnline ? (p?.online_since ?? null) : p || state.size > 0 ? nowSql : null;
     upserts.push([
       deviceId,
       o.key.slice(0, 96),
@@ -120,6 +126,7 @@ async function doRecord(deviceId: string, result: PollResult): Promise<void> {
       nowSql,
       lastOnline,
       lastOffline,
+      onlineSince,
     ]);
     if (p && p.status !== o.status) {
       const detail = o.status !== 'online' && o.lastDown ? `Terakhir down: ${o.lastDown}` : null;
@@ -139,11 +146,12 @@ async function doRecord(deviceId: string, result: PollResult): Promise<void> {
   for (let i = 0; i < upserts.length; i += CHUNK) {
     await pool.query(
       `INSERT INTO olt_onu_state
-         (device_id, onu_key, pon, onu_id, name, serial, status, rx, first_seen, last_seen, last_online, last_offline)
+         (device_id, onu_key, pon, onu_id, name, serial, status, rx, first_seen, last_seen, last_online, last_offline,
+          online_since)
        VALUES ?
        ON DUPLICATE KEY UPDATE pon=VALUES(pon), onu_id=VALUES(onu_id), name=VALUES(name), serial=VALUES(serial),
          status=VALUES(status), rx=VALUES(rx), last_seen=VALUES(last_seen),
-         last_online=VALUES(last_online), last_offline=VALUES(last_offline)`,
+         last_online=VALUES(last_online), last_offline=VALUES(last_offline), online_since=VALUES(online_since)`,
       [upserts.slice(i, i + CHUNK)]
     );
   }
@@ -376,6 +384,7 @@ export async function stateFor(
         lastSeen: fromSql(r.last_seen),
         lastOnline: fromSql(r.last_online),
         lastOffline: fromSql(r.last_offline),
+        onlineSince: fromSql(r.online_since),
         isNew:
           !!firstSeen &&
           Date.parse(firstSeen) - baseline > BASELINE_GRACE_MS &&

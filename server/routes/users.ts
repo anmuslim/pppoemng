@@ -36,7 +36,9 @@ function parseOltAccess(v: unknown): OltAccess | null | undefined {
   if (typeof v !== 'object' || Array.isArray(v)) throw badRequest('Format akses OLT tidak valid.');
   const o = v as Record<string, unknown>;
   const lvl = (x: unknown, label: string): OltAccessLevel => {
-    if (x !== 'read' && x !== 'write') throw badRequest(`Level akses ${label} harus 'read' atau 'write'.`);
+    if (x !== 'read' && x !== 'reboot' && x !== 'write') {
+      throw badRequest(`Level akses ${label} harus 'read', 'reboot' atau 'write'.`);
+    }
     return x;
   };
   if (o.mode !== 'all' && o.mode !== 'selected') throw badRequest("Mode akses OLT harus 'all' atau 'selected'.");
@@ -55,10 +57,12 @@ function parseOltAccess(v: unknown): OltAccess | null | undefined {
 
 const describeOltAccess = (a: OltAccess | null | undefined) => {
   if (!a) return 'semua OLT (lihat)';
-  if (a.mode === 'all') return `semua OLT (${a.level === 'write' ? 'lihat & aksi' : 'lihat'})`;
+  const label = (l: OltAccessLevel) => (l === 'write' ? 'lihat & aksi' : l === 'reboot' ? 'lihat & reboot ONU' : 'lihat');
+  if (a.mode === 'all') return `semua OLT (${label(a.level)})`;
   const n = Object.keys(a.devices).length;
   const w = Object.values(a.devices).filter((l) => l === 'write').length;
-  return `${n} OLT terpilih (${w} dengan aksi)`;
+  const r = Object.values(a.devices).filter((l) => l === 'reboot').length;
+  return `${n} OLT terpilih (${w} dengan aksi${r ? `, ${r} reboot ONU` : ''})`;
 };
 
 function parseStatus(v: unknown): 'active' | 'suspended' | undefined {

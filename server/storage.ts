@@ -52,8 +52,10 @@ export type MenuKey = (typeof ALL_MENU_KEYS)[number];
 export type UserRole = 'superadmin' | 'operator' | 'technician';
 export const USER_ROLES: UserRole[] = ['superadmin', 'operator', 'technician'];
 
-/** Level akses per OLT di Monitoring OLT: lihat saja, atau lihat + aksi (tulis ke OLT). */
-export type OltAccessLevel = 'read' | 'write';
+/**
+ * Level akses per OLT di Monitoring OLT: lihat saja, lihat + reboot ONU, atau lihat + semua aksi (tulis ke OLT).
+ */
+export type OltAccessLevel = 'read' | 'reboot' | 'write';
 /**
  * Pembatasan Monitoring OLT per user (hanya berlaku untuk user tanpa "Pengaturan OLT").
  *  - mode 'all'      : semua OLT (termasuk yang ditambahkan nanti) dengan satu level.
@@ -71,7 +73,7 @@ export function parseOltAccessJson(raw: unknown): OltAccess | null {
   try {
     const v = typeof raw === 'string' ? JSON.parse(raw) : raw;
     if (!v || typeof v !== 'object') return null;
-    const lvl = (x: unknown): OltAccessLevel => (x === 'write' ? 'write' : 'read');
+    const lvl = (x: unknown): OltAccessLevel => (x === 'write' ? 'write' : x === 'reboot' ? 'reboot' : 'read');
     const devices: Record<string, OltAccessLevel> = {};
     if (v.devices && typeof v.devices === 'object') {
       for (const [k, l] of Object.entries(v.devices)) if (typeof k === 'string' && k.length <= 64) devices[k] = lvl(l);

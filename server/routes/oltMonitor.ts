@@ -27,13 +27,14 @@ import {
 import { stateFor, onuHistory, recentEvents, forgetOnu, HISTORY_DAYS } from '../olt/monitor/history.js';
 import { ACTIONS_BY_DRIVER, ACTION_LABEL, OnuAction, validateOnuName } from '../olt/monitor/actions.js';
 import { badRequest } from '../errors.js';
-import { oltLevel, canManageOlt } from '../olt/monitor/access.js';
+import { oltLevel, canManageOlt, allowedOnuActions, canOnuAction } from '../olt/monitor/access.js';
 import { VENDOR_LABEL, RX_WEAK_DBM, RX_CRITICAL_DBM, ZtePhaseBase } from '../olt/monitor/vendors.js';
 
 /**
  * API Monitoring OLT (SNMP) untuk OLT ZTE C3xx, ZTE C6xx, C-Data GPON, dan VSOL V1600D.
  *  - Lihat  : menu 'olt_monitor' (atau 'olt_settings'), dibatasi per OLT oleh user.oltAccess.
- *  - Aksi   : hak 'write' atas OLT tersebut (aksi ONU, aktif/nonaktif PON) — lihat olt/monitor/access.ts.
+ *  - Aksi   : hak 'write' atas OLT tersebut (aksi ONU, aktif/nonaktif PON), atau 'reboot' (hanya reboot ONU)
+ *             — lihat olt/monitor/access.ts.
  *  - Kelola : menu 'olt_settings' (tambah/ubah/hapus OLT monitoring).
  * Community SNMP tidak pernah dikirim ke klien.
  */
@@ -53,7 +54,7 @@ const forClient = (d: MonitorDevice, req: AuthenticatedRequest) => ({
   hasCommunity: Boolean(d.community),
   hasWriteCommunity: Boolean(d.writeCommunity),
   last: lastSummary(d.id),
-  /** Hak user ini atas OLT: 'read' (lihat) atau 'write' (lihat + aksi ONU/port). */
+  /** Hak user ini atas OLT: 'read' (lihat), 'reboot' (lihat + reboot ONU) atau 'write' (lihat + aksi ONU/port). */
   access: oltLevel(req.user, d.id),
 });
 
@@ -82,7 +83,9 @@ async function mustGet(req: AuthenticatedRequest, id: unknown, need: 'read' | 'w
   const level = d ? oltLevel(req.user, d.id) : 'none';
   if (!d || level === 'none') throw notFound('OLT monitoring tidak ditemukan.');
   if (need === 'write' && level !== 'write') {
-    throw forbidden('Anda hanya punya hak lihat untuk OLT ini. Minta Superadmin memberi hak "Lihat & aksi".');
+    throw forbidden(
+      `Anda hanya punya hak ${level === 'reboot' ? 'lihat & reboot ONU' : 'lihat'} untuk OLT ini. Minta Superadmin memberi hak "Lihat & aksi".`
+    );
   }
   return d;
 }
@@ -184,7 +187,9 @@ router.get(
           missing: hist.missing,
           actions: d.writeCommunity ? ACTIONS_BY_DRIVER[result.driver] : [],
           supportedActions: ACTIONS_BY_DRIVER[result.driver],
-          canAct: oltLevel(req.user, d.id) === 'write',
+          canAct: allowedOnuActions(oltLevel(req.user, d.id)).length > 0,
+          /** Aksi ONU yang boleh dijalankan user ini (hak 'reboot' = hanya reboot). */
+          allowedActions: allowedOnuActions(oltLevel(req.user, d.id)),
           historyDays: HISTORY_DAYS,
         },
       });
@@ -232,14 +237,22 @@ router.post(
 
 const ONU_ACTIONS: OnuAction[] = ['reboot', 'rename', 'disable', 'enable', 'delete'];
 
-// Aksi ONU via SNMP SET (community read-write). Butuh hak "Pengaturan OLT".
+// Aksi ONU via SNMP SET (community read-write). Butuh hak 'write' atas OLT, atau 'reboot' untuk reboot saja.
 router.post(
   '/devices/:id/onu-action',
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const d = await mustGet(req, req.params.id, 'write');
+    const d = await mustGet(req, req.params.id);
     const b = bodyOf(req);
     const action = String(b.action || '') as OnuAction;
     if (!ONU_ACTIONS.includes(action)) throw badRequest('Aksi ONU tidak valid.');
+    const level = oltLevel(req.user, d.id);
+    if (!canOnuAction(level, action)) {
+      throw forbidden(
+        level === 'reboot'
+          ? `Hak Anda di OLT ini hanya reboot ONU. Minta Superadmin memberi hak "Lihat & aksi" untuk ${ACTION_LABEL[action].toLowerCase()}.`
+          : 'Anda hanya punya hak lihat untuk OLT ini. Minta Superadmin memberi hak "Lihat & reboot ONU" atau "Lihat & aksi".'
+      );
+    }
     const key = String(b.key || '').slice(0, 96);
     const name = action === 'rename' ? validateOnuName(b.name) : undefined;
     try {
