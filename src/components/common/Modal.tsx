@@ -61,14 +61,15 @@ export const Modal: React.FC<ModalProps> = ({
         className={`relative w-full ${maxWidthClass} h-full sm:h-auto max-h-dvh sm:max-h-[90dvh] flex flex-col bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-none sm:rounded-xl shadow-2xl overflow-hidden z-10`}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-800/60">
-          <div>
-            <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100">{title}</h3>
-            {subtitle && <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">{subtitle}</p>}
+        {/* Judul boleh panjang (mis. nama ONU tanpa spasi): dipatah ke baris berikut, tombol tutup tidak tergeser. */}
+        <div className="flex items-start justify-between gap-3 px-4 sm:px-5 py-3 sm:py-4 border-b border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-800/60">
+          <div className="min-w-0 flex-1">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-zinc-100 [overflow-wrap:anywhere]">{title}</h3>
+            {subtitle && <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 [overflow-wrap:anywhere]">{subtitle}</p>}
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-slate-200/60 dark:hover:bg-zinc-700/60 rounded-lg transition-colors"
+            className="shrink-0 -mr-1 -mt-0.5 p-2 sm:p-1.5 text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-slate-200/60 dark:hover:bg-zinc-700/60 rounded-lg transition-colors"
             aria-label="Tutup modal"
           >
             <X className="w-5 h-5" />

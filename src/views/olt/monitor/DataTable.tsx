@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 /**
  * Tabel ringan untuk Monitoring OLT:
  *  - klik judul kolom = urutkan (naik → turun → kembali ke urutan awal),
+ *  - lebar bawaan kolom ber-`fit` = isi terpanjang (diukur dari data), agar teks tidak terpotong,
  *  - tarik tepi kanan judul kolom = ubah lebar, klik ganda = lebar bawaan,
  *  - seret judul kolom = pindah posisi kolom (bila tabel memakai useColumnOrder), Alt+←/→ dari keyboard.
  * Urutan baris, urutan kolom & lebar kolom diingat per tabel (localStorage).
@@ -15,12 +16,26 @@ export interface SortState {
   dir: SortDir;
 }
 
+/** Gaya teks sel untuk pengukuran lebar (sesuaikan dengan kelas Tailwind sel). */
+export interface FitStyle {
+  /** Ukuran huruf px (bawaan 12 = text-xs). */
+  size?: number;
+  bold?: boolean;
+  mono?: boolean;
+}
+/** Lebar teks (px) dalam gaya tertentu. */
+export type Measure = (text: string, style?: FitStyle) => number;
+
 export interface Col<T> {
   id: string;
   label: React.ReactNode;
-  /** Lebar bawaan (px). */
+  /** Lebar bawaan (px); dipakai bila kolom tanpa `fit` atau data belum ada. */
   width: number;
   minWidth?: number;
+  /** Batas lebar otomatis (px). */
+  maxWidth?: number;
+  /** Lebar isi sel satu baris (tanpa padding sel) → lebar bawaan kolom mengikuti isi terpanjang. */
+  fit?: (row: T, measure: Measure) => number;
   align?: 'left' | 'right' | 'center';
   title?: string;
   /** Nilai untuk pengurutan; tanpa ini kolom tidak bisa diurutkan. null/'' selalu di akhir. */
@@ -154,14 +169,96 @@ interface DataTableProps<T> {
   maxHeight?: string;
   /** Aktifkan pindah kolom (seret judul kolom): biasanya `useColumnOrder(...).move`. */
   onMoveCol?: (from: string, to: string, side: DropSide) => void;
+  /**
+   * Baris untuk mengukur lebar otomatis kolom ber-`fit` (biasanya semua baris, bukan hanya halaman/filter aktif,
+   * agar lebar tidak melompat saat mencari atau berpindah halaman).
+   */
+  fitRows?: T[];
 }
 
-export function DataTable<T>({ tableKey, cols, sort, onSort, children, maxHeight, onMoveCol }: DataTableProps<T>) {
+/* ---------------- Pengukur lebar teks (canvas, hasil di-cache) ---------------- */
+
+let measureCtx: CanvasRenderingContext2D | null = null;
+const fontFamilies = { sans: '', mono: '' };
+const measureCache = new Map<string, number>();
+
+function readFamilies() {
+  if (typeof document === 'undefined') return;
+  const probe = document.createElement('span');
+  probe.style.position = 'absolute';
+  probe.style.visibility = 'hidden';
+  document.body.appendChild(probe);
+  fontFamilies.sans = getComputedStyle(probe).fontFamily || 'sans-serif';
+  probe.className = 'font-mono';
+  fontFamilies.mono = getComputedStyle(probe).fontFamily || 'monospace';
+  probe.remove();
+}
+
+/** Lebar teks dalam px; 0 bila tidak ada DOM (mis. saat test). */
+export const measureText: Measure = (text, style = {}) => {
+  if (!text) return 0;
+  if (!measureCtx) {
+    if (typeof document === 'undefined') return 0;
+    measureCtx = document.createElement('canvas').getContext('2d');
+    if (!measureCtx) return 0;
+    readFamilies();
+  }
+  const font = `${style.bold ? 600 : 400} ${style.size ?? 12}px ${style.mono ? fontFamilies.mono : fontFamilies.sans}`;
+  const k = `${font}|${text}`;
+  let w = measureCache.get(k);
+  if (w === undefined) {
+    measureCtx.font = font;
+    w = measureCtx.measureText(text).width;
+    if (measureCache.size > 20000) measureCache.clear();
+    measureCache.set(k, w);
+  }
+  return w;
+};
+
+/** Padding horizontal sel (px-3) + tambahan sel pertama (first:pl-4). */
+const CELL_PAD = 24;
+const FIRST_PAD = 4;
+
+/** Lebar otomatis per kolom: maks(judul, isi terpanjang) + padding, dibatasi minWidth..maxWidth. */
+export function fitWidths<T>(cols: Col<T>[], rows: T[] | undefined, measure: Measure = measureText): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!rows?.length) return out;
+  cols.forEach((c, i) => {
+    if (!c.fit) return;
+    let content = 0;
+    for (const r of rows) content = Math.max(content, c.fit(r, measure));
+    if (!content) return;
+    const pad = CELL_PAD + (i === 0 ? FIRST_PAD : 0);
+    // Judul: teks tebal + ikon urut (12px + jarak 4px) + pegangan ubah lebar.
+    const head = typeof c.label === 'string' ? measure(c.label, { bold: true }) + (c.sort ? 16 : 0) + 6 : 0;
+    const w = Math.ceil(Math.max(content, head) + pad + 2);
+    out[c.id] = Math.min(c.maxWidth ?? 640, Math.max(c.minWidth ?? 48, w));
+  });
+  return out;
+}
+
+export function DataTable<T>({ tableKey, cols, sort, onSort, children, maxHeight, onMoveCol, fitRows }: DataTableProps<T>) {
   const storeKey = `pppoe_cols_${tableKey}`;
   const [widths, setWidths] = useState<Record<string, number>>(() => load(storeKey, {}));
   useEffect(() => save(storeKey, Object.keys(widths).length ? widths : null), [storeKey, widths]);
 
-  const widthOf = (c: Col<T>) => widths[c.id] ?? c.width;
+  // Ukur ulang setelah web font selesai dimuat (lebar huruf bisa berubah).
+  const [fontsVer, setFontsVer] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    (document as any).fonts?.ready?.then(() => {
+      if (!alive) return;
+      measureCache.clear();
+      measureCtx = null;
+      setFontsVer((v) => v + 1);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const auto = useMemo(() => fitWidths(cols, fitRows), [cols, fitRows, fontsVer]);
+
+  const widthOf = (c: Col<T>) => widths[c.id] ?? auto[c.id] ?? c.width;
   const total = cols.reduce((n, c) => n + widthOf(c), 0);
 
   const startResize = (c: Col<T>) => (e: React.PointerEvent) => {

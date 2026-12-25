@@ -72,7 +72,7 @@ import { MenuButton, MenuItem } from './monitor/MenuButton.tsx';
 import { OnuDetailModal } from './monitor/OnuDetailModal.tsx';
 import { OltPortsPanel } from './monitor/OltPortsPanel.tsx';
 import { VlanPanel } from './monitor/VlanPanel.tsx';
-import { DataTable, useSortedRows, useColumnOrder, Col } from './monitor/DataTable.tsx';
+import { DataTable, useSortedRows, useColumnOrder, Col, type Measure } from './monitor/DataTable.tsx';
 
 /**
  * Menu "Monitoring OLT" (gaya alur ZetSet, tema aplikasi):
@@ -434,9 +434,30 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
   const onuCols = useMemo<Col<OnuRow>[]>(
     () => [
       // Urutan bawaan; pengguna bisa memindah kolom dengan menyeret judulnya (diingat per browser).
-      { id: 'pos', label: 'Posisi', width: 120, sort: (o) => posKey(o.pon, o.onuId) },
-      { id: 'name', label: 'Nama / Deskripsi', width: 230, sort: (o) => o.name || o.description },
-      { id: 'rx', label: 'Redaman (Rx)', width: 110, align: 'right', sort: (o) => o.rxPower },
+      // `fit` = lebar isi sel (sesuai kelas di renderOnuCell) → lebar bawaan kolom mengikuti data terpanjang.
+      {
+        id: 'pos',
+        label: 'Posisi',
+        width: 120,
+        sort: (o) => posKey(o.pon, o.onuId),
+        fit: (o, m) => m(`${o.pon}:${o.onuId}`, { mono: true }),
+      },
+      {
+        id: 'name',
+        label: 'Nama / Deskripsi',
+        width: 230,
+        maxWidth: 720,
+        sort: (o) => o.name || o.description,
+        fit: (o, m) => Math.max(m(o.name || '-', { bold: true }), m(o.description, { size: 10 })),
+      },
+      {
+        id: 'rx',
+        label: 'Redaman (Rx)',
+        width: 110,
+        align: 'right',
+        sort: (o) => o.rxPower,
+        fit: (o, m) => m(o.rxPower === null ? '-' : o.rxPower.toFixed(2)) + 2, // tabular-nums
+      },
       ...(hasOltRx
         ? [
             {
@@ -446,18 +467,39 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
               align: 'right' as const,
               title: 'Daya terima di sisi OLT dari ONU (upstream)',
               sort: (o: OnuRow) => o.oltRxPower,
+              fit: (o: OnuRow, m: Measure) => m(o.oltRxPower === null ? '-' : o.oltRxPower.toFixed(2)) + 2,
             },
           ]
         : []),
-      { id: 'status', label: 'Status', width: 130, sort: (o) => STATUS_RANK[o.status] ?? 9 },
-      { id: 'serial', label: vendorIsVsol ? 'SN / MAC' : 'Serial', width: 150, sort: (o) => o.serial },
+      {
+        id: 'status',
+        label: 'Status',
+        width: 130,
+        sort: (o) => STATUS_RANK[o.status] ?? 9,
+        // Lencana: teks 10px tebal + px-1.5; lencana "baru" + ml-1.
+        fit: (o, m) =>
+          m(o.statusText, { size: 10, bold: true }) +
+          12 +
+          (onuState[o.key]?.isNew ? 4 + 12 + m('baru', { size: 10, bold: true }) : 0),
+      },
+      {
+        id: 'serial',
+        label: vendorIsVsol ? 'SN / MAC' : 'Serial',
+        width: 150,
+        sort: (o) => o.serial,
+        fit: (o, m) => m(o.serial || '-', { mono: true }),
+      },
       {
         id: 'lastonline',
         label: 'Terakhir online',
         width: 130,
         sort: (o) => (o.status === 'online' ? Date.now() : Date.parse(onuState[o.key]?.lastOnline || '') || null),
+        fit: (o, m) =>
+          m(o.status === 'online' ? 'sekarang' : onuState[o.key]?.lastOnline ? fmtAgo(onuState[o.key]!.lastOnline) : '-', {
+            size: 11,
+          }),
       },
-      { id: 'type', label: 'Tipe', width: 110, sort: (o) => o.type },
+      { id: 'type', label: 'Tipe', width: 110, sort: (o) => o.type, fit: (o, m) => m(o.type || '-') },
       { id: 'act', label: 'Aksi', width: 90, align: 'right', fixed: true },
     ],
     [vendorIsVsol, hasOltRx, onuState]
@@ -467,10 +509,29 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
 
   const missingCols = useMemo<Col<MissingOnu>[]>(
     () => [
-      { id: 'pos', label: 'Posisi', width: 120, sort: (m) => posKey(m.pon, m.onuId) },
-      { id: 'name', label: 'Nama', width: 200, sort: (m) => m.name },
-      { id: 'serial', label: 'Serial', width: 150, sort: (m) => m.serial },
-      { id: 'last', label: 'Status terakhir', width: 120, sort: (m) => STATUS_LABEL[m.lastStatus] || m.lastStatus },
+      {
+        id: 'pos',
+        label: 'Posisi',
+        width: 120,
+        sort: (m) => posKey(m.pon, m.onuId),
+        fit: (m, t) => t(`${m.pon}:${m.onuId}`, { mono: true }) + 4, // sel pertama px-4
+      },
+      {
+        id: 'name',
+        label: 'Nama',
+        width: 200,
+        maxWidth: 720,
+        sort: (m) => m.name,
+        fit: (m, t) => t(m.name || '-', { bold: true }),
+      },
+      { id: 'serial', label: 'Serial', width: 150, sort: (m) => m.serial, fit: (m, t) => t(m.serial || '-', { mono: true }) },
+      {
+        id: 'last',
+        label: 'Status terakhir',
+        width: 120,
+        sort: (m) => STATUS_LABEL[m.lastStatus] || m.lastStatus,
+        fit: (m, t) => t(STATUS_LABEL[m.lastStatus] || m.lastStatus),
+      },
       { id: 'seen', label: 'Terakhir terlihat', width: 150, sort: (m) => Date.parse(m.lastSeen || '') || null },
       { id: 'online', label: 'Terakhir online', width: 150, sort: (m) => Date.parse(m.lastOnline || '') || null },
       { id: 'act', label: '', width: 80, align: 'right' },
@@ -1239,7 +1300,13 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
           </div>
 
           {chip === 'missing' ? (
-            <DataTable tableKey="olt_missing" cols={missingCols} sort={missingSort.sort} onSort={missingSort.toggle}>
+            <DataTable
+              tableKey="olt_missing"
+              cols={missingCols}
+              sort={missingSort.sort}
+              onSort={missingSort.toggle}
+              fitRows={missing}
+            >
               <tbody className="divide-y divide-slate-100 dark:divide-zinc-800">
                 {missingSort.sorted.map((m) => (
                   <tr key={m.key}>
@@ -1288,6 +1355,7 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
               sort={onuSort.sort}
               onSort={onuSort.toggle}
               onMoveCol={onuOrder.move}
+              fitRows={onus}
             >
               <tbody className="divide-y divide-slate-100 dark:divide-zinc-800">
                 {pageRows.map((o) => {
