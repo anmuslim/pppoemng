@@ -76,9 +76,23 @@ export function buildActionAttempts(driver: OnuDriver, row: OnuRow, action: OnuA
     return [
       [int(`${ZTE3}.21.3.1.1.${k}`, 1)], // ZXGPON-SERVICE-MIB zxGponOntReboot = reboot(1)
       [int(`${ZTE3}.50.11.3.1.1.${k}`, 1)], // ZXGPON-ONTMGMT-MIB zxGponONTReboot = true (OMCI, firmware lama)
+      // Firmware C3xx baru juga menjawab pohon C6xx (1082.500) dengan ifIndex gaya C6xx.
+      ...(zte3To6Key(k) ? [[int(`${ZTE6}.20.2.1.10.1.1.${zte3To6Key(k)}`, 1)]] : []), // zxAnGponRmOnuReboot
     ];
   }
   return [buildActionVarbinds(driver, row, action, name)];
+}
+
+/**
+ * Index ONU ZTE C3xx (ifIndex 0x10SSPP00 . onu) → index pohon C6xx (0x1101SSPP . onu).
+ * Diverifikasi pada C300: SN 1649/1649 ONU cocok antara zxGponOntDevMgmtTable dan zxAnGponSrvOnuMgmtTable.
+ */
+export function zte3To6Key(k: string): string | null {
+  const [i, o] = k.split('.').map(Number);
+  if (!Number.isInteger(i) || !Number.isInteger(o) || i >>> 24 !== 0x10 || (i & 0xff) !== 0) return null;
+  const slot = (i >>> 16) & 0xff;
+  const port = (i >>> 8) & 0xff;
+  return `${(0x11010000 | (slot << 8) | port) >>> 0}.${o}`;
 }
 
 /** Varbind SNMP SET (alternatif utama) untuk satu aksi. Melempar error bila driver tidak mendukung. */

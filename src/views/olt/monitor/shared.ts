@@ -81,19 +81,28 @@ export function fmtDur(sec: number): string {
 }
 
 /**
- * Uptime ONU (lama online sejak terakhir terhubung), dihitung dari pemantauan: awal sesi online yang tercatat.
- * `exact: false` = ONU sudah online sejak sebelum dipantau → uptime minimal sejak pertama terlihat.
+ * Uptime ONU (lama online sejak terakhir terhubung). Sumber:
+ *  - pemantauan: awal sesi online yang tercatat (st.onlineSince),
+ *  - OLT: waktu ONU terakhir menyala (o.upSince, ZTE C3xx zxGponOnuSysUpTime).
+ * Keduanya batas bawah "terhubung sejak" → dipakai yang lebih baru (mis. ONU reboot singkat yang lolos dari
+ * polling tetap terlihat dari OLT; terputus tanpa reboot tetap terlihat dari pemantauan).
+ * `exact: false` = tidak ada keduanya, ONU sudah online sejak sebelum dipantau → minimal sejak pertama terlihat.
  */
 export function onuUptime(
-  status: string,
+  o: { status: string; upSince?: string | null },
   st: { onlineSince?: string | null; firstSeen: string | null } | undefined,
   now = Date.now()
-): { sec: number; exact: boolean; since: string } | null {
-  if (status !== 'online' || !st) return null;
-  const since = st.onlineSince || st.firstSeen;
-  const t = since ? Date.parse(since) : NaN;
+): { sec: number; exact: boolean; since: string; source: 'olt' | 'pantau' | 'pertama' } | null {
+  if (o.status !== 'online') return null;
+  const ts = (v?: string | null) => (v ? Date.parse(v) : NaN);
+  const cands: Array<{ t: number; since: string; source: 'olt' | 'pantau' }> = [];
+  if (!Number.isNaN(ts(o.upSince))) cands.push({ t: ts(o.upSince), since: o.upSince!, source: 'olt' });
+  if (!Number.isNaN(ts(st?.onlineSince))) cands.push({ t: ts(st!.onlineSince), since: st!.onlineSince!, source: 'pantau' });
+  const best = cands.sort((a, b) => b.t - a.t)[0];
+  if (best) return { sec: Math.max(0, Math.floor((now - best.t) / 1000)), exact: true, since: best.since, source: best.source };
+  const t = ts(st?.firstSeen);
   if (Number.isNaN(t)) return null;
-  return { sec: Math.max(0, Math.floor((now - t) / 1000)), exact: !!st.onlineSince, since: since! };
+  return { sec: Math.max(0, Math.floor((now - t) / 1000)), exact: false, since: st!.firstSeen!, source: 'pertama' };
 }
 
 /** Teks uptime ONU: "3h 4j" atau "≥ 3h 4j" (online sejak sebelum dipantau). */

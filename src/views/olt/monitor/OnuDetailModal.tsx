@@ -138,10 +138,10 @@ export const OnuDetailModal: React.FC<{
             {online && (
               <Field label="Uptime ONU">
                 {(() => {
-                  const u = onuUptime(onu.status, state);
+                  const u = onuUptime(onu, state);
                   if (!u) return '-';
                   return u.exact
-                    ? `${fmtOnuUptime(u)} (online sejak ${fmtDateTime(u.since)})`
+                    ? `${fmtOnuUptime(u)} (sejak ${fmtDateTime(u.since)}, ${u.source === 'olt' ? 'dari OLT' : 'dari pemantauan'})`
                     : `${fmtOnuUptime(u)} (sudah online sejak sebelum dipantau, ${fmtDateTime(u.since)})`;
                 })()}
               </Field>

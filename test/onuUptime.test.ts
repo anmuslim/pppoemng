@@ -13,11 +13,24 @@ test('fmtDur: ringkas per satuan', () => {
 
 test('onuUptime: dari onlineSince (pasti) atau firstSeen (minimal); offline = null', () => {
   const st = { onlineSince: '2026-12-25T09:30:00Z', firstSeen: '2026-12-20T00:00:00Z' };
-  assert.deepEqual(onuUptime('online', st, NOW), { sec: 9000, exact: true, since: st.onlineSince });
-  assert.equal(fmtOnuUptime(onuUptime('online', st, NOW)), '2j 30m');
+  assert.deepEqual(onuUptime({ status: 'online' }, st, NOW), { sec: 9000, exact: true, since: st.onlineSince, source: 'pantau' });
+  assert.equal(fmtOnuUptime(onuUptime({ status: 'online' }, st, NOW)), '2j 30m');
   const lama = { onlineSince: null, firstSeen: '2026-12-22T12:00:00Z' };
-  assert.equal(fmtOnuUptime(onuUptime('online', lama, NOW)), '≥ 3h 0j');
-  assert.equal(onuUptime('los', st, NOW), null);
-  assert.equal(onuUptime('online', undefined, NOW), null);
+  assert.equal(fmtOnuUptime(onuUptime({ status: 'online' }, lama, NOW)), '≥ 3h 0j');
+  assert.equal(onuUptime({ status: 'los' }, st, NOW), null);
+  assert.equal(onuUptime({ status: 'online' }, undefined, NOW), null);
   assert.equal(fmtOnuUptime(null), '-');
+});
+
+test('onuUptime: uptime dari OLT dipakai bila lebih baru dari catatan pemantauan (dan sebaliknya)', () => {
+  const st = { onlineSince: '2026-12-25T09:30:00Z', firstSeen: '2026-12-20T00:00:00Z' };
+  // ONU reboot singkat jam 11:00 yang lolos dari polling: OLT lebih baru.
+  assert.deepEqual(onuUptime({ status: 'online', upSince: '2026-12-25T11:00:00Z' }, st, NOW), {
+    sec: 3600, exact: true, since: '2026-12-25T11:00:00Z', source: 'olt',
+  });
+  // Terputus tanpa reboot jam 09:30: ONU sudah menyala sejak 3 hari lalu, pemantauan lebih baru.
+  assert.equal(onuUptime({ status: 'online', upSince: '2026-12-22T00:00:00Z' }, st, NOW)?.source, 'pantau');
+  // Belum ada catatan pemantauan, tapi OLT melapor: pasti (tanpa ≥).
+  const u = onuUptime({ status: 'online', upSince: '2026-12-24T12:00:00Z' }, { onlineSince: null, firstSeen: '2026-12-20T00:00:00Z' }, NOW);
+  assert.equal(fmtOnuUptime(u), '1h 0j');
 });

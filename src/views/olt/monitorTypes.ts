@@ -68,6 +68,8 @@ export interface OnuRow {
   temperature: number | null;
   distance: number | null;
   lastDown: string;
+  /** Waktu ONU terakhir menyala menurut OLT (ISO), bila OLT melaporkan uptime ONU (ZTE C3xx). */
+  upSince?: string | null;
 }
 
 export interface PonSummary {

@@ -498,8 +498,8 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
         label: 'Uptime',
         width: 90,
         title: 'Lama ONU online sejak terakhir terhubung (dari pemantauan; ≥ = sudah online sejak sebelum dipantau)',
-        sort: (o) => onuUptime(o.status, onuState[o.key])?.sec ?? null,
-        fit: (o, m) => m(fmtOnuUptime(onuUptime(o.status, onuState[o.key])), { size: 11 }),
+        sort: (o) => onuUptime(o, onuState[o.key])?.sec ?? null,
+        fit: (o, m) => m(fmtOnuUptime(onuUptime(o, onuState[o.key])), { size: 11 }),
       },
       {
         id: 'serial',
@@ -1192,7 +1192,7 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
           </td>
         );
       case 'uptime': {
-        const u = onuUptime(o.status, st);
+        const u = onuUptime(o, st);
         return (
           <td
             key={id}
@@ -1200,7 +1200,7 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
             title={
               u
                 ? u.exact
-                  ? `Online sejak ${fmtDateTime(u.since)}`
+                  ? `Online sejak ${fmtDateTime(u.since)} (${u.source === 'olt' ? 'uptime dari OLT' : 'dari pemantauan'})`
                   : `Sudah online sejak sebelum dipantau (pertama terlihat ${fmtDateTime(u.since)})`
                 : undefined
             }
@@ -1422,9 +1422,9 @@ export const OltMonitorView: React.FC<Props> = ({ section, onSectionChange, onOp
                           baru
                         </span>
                       )}
-                      {o.status === 'online' && onuUptime(o.status, st) && (
+                      {o.status === 'online' && onuUptime(o, st) && (
                         <span className="shrink-0 tabular-nums" title="Uptime ONU (lama online)">
-                          ⏱ {fmtOnuUptime(onuUptime(o.status, st))}
+                          ⏱ {fmtOnuUptime(onuUptime(o, st))}
                         </span>
                       )}
                       {o.serial && <span className="font-mono truncate">{o.serial}</span>}

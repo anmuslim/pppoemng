@@ -44,6 +44,11 @@ export interface OnuRow {
   /** Jarak (m) bila tersedia. */
   distance: number | null;
   lastDown: string;
+  /**
+   * Waktu ONU terakhir menyala/diinisialisasi menurut OLT (ISO), dari uptime ONU yang dilaporkan OLT
+   * (ZTE C3xx zxGponOnuSysUpTime). null/undefined = tidak tersedia (OLT melaporkan 0 / tidak didukung).
+   */
+  upSince?: string | null;
 }
 
 export interface PonSummary {
@@ -383,6 +388,8 @@ const ZTE = {
   phase: '1.3.6.1.4.1.3902.1012.3.28.2.1.4',
   // zxGponPonTable.zxGponPonRxOpticalLevel (ANI-G), index { ponIfIndex, onuId, aniIndex }
   rx: '1.3.6.1.4.1.3902.1012.3.50.12.1.1.10',
+  // zxGponONTTable.zxGponOnuSysUpTime (ONU2-G): TimeTicks (10 ms) sejak ONU terakhir diinisialisasi; 0 = tidak tersedia
+  upTime: '1.3.6.1.4.1.3902.1012.3.50.11.2.1.20',
 };
 
 /** ifIndex PON ZTE (C3xx & C6xx sama): bit31~28 tipe, 27~24 shelf, 23~16 slot, 15~8 port. */
@@ -513,6 +520,17 @@ async function pollZte(
     rx.set(headKey(suffix, 2), aniLevelToDbm(v));
   }
 
+  // Uptime ONU dari OLT (ikut siklus optik). Banyak ONU melaporkan 0 (atribut tidak didukung) → diabaikan.
+  const upRaw = ctx.optical
+    ? await walkColSkipping(c, ZTE.upTime, [...keys], 'Uptime ONU', warnings, { deadline: ctx.deadline })
+    : new Map<string, SnmpValue>();
+  const readAt = Date.now();
+  const upSince = new Map<string, string>();
+  for (const [suffix, v] of upRaw) {
+    const ticks = Number(v);
+    if (Number.isFinite(ticks) && ticks > 0) upSince.set(headKey(suffix, 2), new Date(readAt - ticks * 10).toISOString());
+  }
+
   const phaseVals = [...phase.values()].map(asInt).filter((x): x is number => x !== null);
   const mapPhase = ztePhaseMapper(phaseVals, opts.ztePhaseBase || 'auto', c.id, !!c.scope);
 
@@ -536,6 +554,7 @@ async function pollZte(
       temperature: null,
       distance: null,
       lastDown: '',
+      upSince: st.status === 'online' && ctx.optical ? (upSince.get(k) ?? null) : undefined,
     });
   }
   return rows;

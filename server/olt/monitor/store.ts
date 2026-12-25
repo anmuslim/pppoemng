@@ -228,6 +228,8 @@ function mergeOptical(next: PollResult, prev: PollResult): PollResult {
       oltRxPower: online ? o.oltRxPower ?? p.oltRxPower : null,
       temperature: online ? o.temperature ?? p.temperature : null,
       distance: o.distance ?? p.distance,
+      // undefined = tidak dibaca di polling ini (polling ringan) → pakai nilai sebelumnya; null = dibaca, tidak ada.
+      upSince: online ? (o.upSince === undefined ? p.upSince : o.upSince) : null,
     };
   });
   return {
