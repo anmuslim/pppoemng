@@ -1,0 +1,140 @@
+import crypto from 'crypto';
+import { Router, Request, Response, NextFunction } from 'express';
+import { config } from '../config.js';
+import { storage, AdminUser } from '../storage.js';
+import { generateToken, generateSsoLinkTicket, publicUser, verifySsoLinkTicket } from '../auth.js';
+import { conflict, forbidden, HttpError, unauthorized } from '../errors.js';
+import { createRateLimiter } from '../rateLimit.js';
+import { logger } from '../logger.js';
+import { asyncHandler, bodyOf } from './helpers.js';
+import { authenticateCredentials } from './auth.js';
+
+/**
+ * SSO dari Whusnet Operasional. Whusnet menjawab "siapa user ini"; role dan menu tetap milik GAMAN.
+ */
+const router = Router();
+const SSO_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+const ssoLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: 120,
+  key: (req) => req.ip || 'unknown',
+});
+
+/** Tukar kode sekali pakai ke Whusnet, server ke server. */
+async function exchangeCode(code: string): Promise<{ id: string; name: string }> {
+  const { whusnetInternalUrl, exchangeToken } = config.sso;
+  if (!whusnetInternalUrl || !exchangeToken) throw new HttpError(503, 'SSO Whusnet belum dikonfigurasi.');
+
+  let res: globalThis.Response;
+  let data: any;
+  try {
+    res = await fetch(`${whusnetInternalUrl}/api/v1/sso/gaman/exchange`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${exchangeToken}` },
+      body: JSON.stringify({ code }),
+      redirect: 'error', // redirect berarti URL salah; token tidak boleh ikut terkirim ke tempat lain
+      signal: AbortSignal.timeout(5000),
+    });
+    data = await res.json().catch(() => null);
+  } catch (err: any) {
+    logger.error('SSO: Whusnet tidak dapat dihubungi', { message: err?.message });
+    throw new HttpError(502, 'Whusnet tidak dapat dihubungi. Coba lagi sebentar lagi.');
+  }
+
+  if (res.status === 401 || res.status === 422) {
+    logger.warn(`SSO: kode ditolak Whusnet (HTTP ${res.status})`);
+    throw unauthorized('Sesi masuk dari Whusnet sudah tidak berlaku. Muat ulang halaman.');
+  }
+  const id = String(data?.user?.id ?? '');
+  if (!res.ok || !SSO_ID.test(id)) {
+    logger.error(`SSO: jawaban Whusnet tidak dikenali (HTTP ${res.status})`);
+    throw new HttpError(502, 'Whusnet sedang bermasalah. Coba lagi sebentar lagi.');
+  }
+  return { id, name: String(data.user.name ?? '') };
+}
+
+async function finishLogin(user: AdminUser, patch: { ssoId?: string; passwordHash?: string }, details: string, res: Response) {
+  const updated = await storage.updateUser(user.id, { ...patch, lastLogin: new Date().toISOString() });
+  storage.addAuditLog({
+    username: updated.username,
+    routerId: 'system',
+    routerName: 'Sistem',
+    action: patch.ssoId ? 'UPDATE' : 'TEST',
+    targetType: 'ROUTER',
+    targetName: updated.username,
+    details,
+  });
+  res.json({ success: true, token: generateToken(updated, true), user: publicUser(updated) });
+}
+
+router.post(
+  '/',
+  ssoLimiter,
+  asyncHandler(async (req: Request, res: Response) => {
+    const code = bodyOf(req).code;
+    if (typeof code !== 'string' || !/^[A-Za-z0-9]{64}$/.test(code)) throw unauthorized('Kode masuk tidak valid.');
+
+    const person = await exchangeCode(code);
+    const user = storage.getUserBySsoId(person.id);
+    if (!user) {
+      res.status(409).json({
+        success: false,
+        code: 'SSO_NOT_LINKED',
+        error: 'Akun GAMAN Anda belum terhubung.',
+        linkTicket: generateSsoLinkTicket(person.id),
+        name: person.name,
+      });
+      return;
+    }
+    if ((user.status || 'active') !== 'active') throw forbidden('Akun GAMAN Anda dinonaktifkan. Hubungi Superadmin.');
+
+    await finishLogin(user, {}, `Pengguna '${user.username}' (${user.name}) masuk lewat Whusnet`, res);
+  })
+);
+
+/** Pertama kali: user membuktikan kepemilikan akun GAMAN dengan password, lalu hubungannya disimpan. */
+router.post(
+  '/link',
+  ssoLimiter,
+  asyncHandler(async (req: Request, res: Response) => {
+    const ssoId = verifySsoLinkTicket(bodyOf(req).linkTicket);
+    if (!ssoId) throw new HttpError(410, 'Waktu menghubungkan akun habis. Muat ulang halaman.');
+
+    const { user, newPasswordHash } = await authenticateCredentials(req, res);
+    // Tidak pernah menimpa hubungan yang sudah ada: itu berarti mengambil alih akun orang lain.
+    if (user.ssoId && user.ssoId !== ssoId) throw conflict('Akun GAMAN ini sudah terhubung ke user Whusnet lain. Hubungi Superadmin.');
+    const linked = storage.getUserBySsoId(ssoId);
+    if (linked && linked.id !== user.id) throw conflict('Akun Whusnet Anda sudah terhubung ke akun GAMAN lain. Hubungi Superadmin.');
+
+    await finishLogin(
+      user,
+      { ssoId, ...(newPasswordHash ? { passwordHash: newPasswordHash } : {}) },
+      `Akun '${user.username}' dihubungkan ke user Whusnet #${ssoId}`,
+      res
+    );
+  })
+);
+
+function requireMenuToken(req: Request, _res: Response, next: NextFunction) {
+  const given = Buffer.from(req.headers.authorization || '');
+  const expected = Buffer.from(`Bearer ${config.sso.menuToken}`);
+  if (!config.sso.menuToken || given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) {
+    return next(unauthorized('Token tidak valid.'));
+  }
+  next();
+}
+
+/** Daftar halaman yang boleh dibuka user, untuk sidebar Whusnet. Hanya tampilan: API tetap memeriksa sendiri. */
+router.get('/menus/:ssoId', requireMenuToken, (req: Request, res: Response) => {
+  const user = storage.getUserBySsoId(req.params.ssoId);
+  let menus: string[] = [];
+  if (user && (user.status || 'active') === 'active') {
+    menus = publicUser(user).allowedMenus.filter((m) => m !== 'olt_settings' && m !== 'database');
+    if (user.role === 'superadmin') menus.push('database');
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ success: true, linked: !!user, menus });
+});
+
+export default router;

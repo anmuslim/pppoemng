@@ -35,23 +35,28 @@ import type {
   RefreshOnusResponse,
 } from '../views/olt/monitorTypes.ts';
 
+import { isEmbedded } from '../embed.ts';
+
 const TOKEN_KEY = 'pppoe_manager_jwt';
 
+/** Mode iframe memakai sessionStorage supaya SSO tidak menimpa login langsung GAMAN di tab lain. */
+const tokenStore = () => (isEmbedded ? sessionStorage : localStorage);
+
 export function getStoredToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY);
+  return tokenStore().getItem(TOKEN_KEY);
 }
 
 export function setStoredToken(token: string) {
-  localStorage.setItem(TOKEN_KEY, token);
+  tokenStore().setItem(TOKEN_KEY, token);
 }
 
 export function removeStoredToken() {
-  localStorage.removeItem(TOKEN_KEY);
+  tokenStore().removeItem(TOKEN_KEY);
 }
 
 /** Error API dengan status HTTP, agar pemanggil dapat membedakan 401 (sesi habis) dari gangguan jaringan. */
 export class ApiError extends Error {
-  constructor(message: string, public status: number = 0) {
+  constructor(message: string, public status: number = 0, public data: any = null) {
     super(message);
     this.name = 'ApiError';
   }
@@ -87,7 +92,7 @@ async function doRequest<T>(endpoint: string, options: RequestInit, timeoutMs = 
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    if (response.status === 401 && !endpoint.includes('/api/auth/login')) {
+    if (response.status === 401 && !endpoint.includes('/api/auth/login') && !endpoint.includes('/api/auth/sso')) {
       removeStoredToken();
       window.dispatchEvent(new Event('auth:unauthorized'));
     }
@@ -96,7 +101,7 @@ async function doRequest<T>(endpoint: string, options: RequestInit, timeoutMs = 
       (response.status === 502 || response.status === 503 || response.status === 504
         ? 'Server sedang tidak tersedia. Coba lagi sebentar lagi.'
         : `Terjadi kesalahan (HTTP ${response.status})`);
-    throw new ApiError(message, response.status);
+    throw new ApiError(message, response.status, data);
   }
 
   return data;
@@ -308,6 +313,16 @@ export const api = {
       request<{ success: boolean; token: string; user: User }>('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify(credentials),
+      }),
+    sso: (code: string) =>
+      request<{ success: boolean; token: string; user: User }>('/api/auth/sso', {
+        method: 'POST',
+        body: JSON.stringify({ code }),
+      }),
+    ssoLink: (body: { linkTicket: string; username: string; password: string }) =>
+      request<{ success: boolean; token: string; user: User }>('/api/auth/sso/link', {
+        method: 'POST',
+        body: JSON.stringify(body),
       }),
     me: () => request<{ success: boolean; user: User }>('/api/auth/me'),
     changePassword: (body: { currentPassword: string; newPassword: string }) =>
@@ -568,5 +583,7 @@ export const api = {
       request<{ success: boolean; message: string }>(`/api/users/${encodeURIComponent(id)}`, {
         method: 'DELETE',
       }),
+    unlinkSso: (id: string) =>
+      request<{ success: boolean; data: User }>(`/api/users/${encodeURIComponent(id)}/sso`, { method: 'DELETE' }),
   },
 };

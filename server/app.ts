@@ -11,6 +11,7 @@ import { apiRateLimiter } from './rateLimit.js';
 import { HttpError, RouterConnectionError, RouterCommandError } from './errors.js';
 import { dbHealth, dbProblemSummary, isDatabaseUnavailableError, markDbDown } from './mysql.js';
 import authRoutes from './routes/auth.js';
+import ssoRoutes from './routes/sso.js';
 import routerRoutes from './routes/routers.js';
 import secretsRoutes from './routes/secrets.js';
 import activeRoutes from './routes/active.js';
@@ -31,7 +32,12 @@ const startedAt = Date.now();
 
 function securityHeaders(_req: Request, res: Response, next: NextFunction) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'DENY');
+  // X-Frame-Options tidak bisa menyebut satu origin tertentu, jadi diganti frame-ancestors saat iframe diizinkan.
+  if (config.whusnetPublicOrigin) {
+    res.setHeader('Content-Security-Policy', `frame-ancestors ${config.whusnetPublicOrigin}`);
+  } else {
+    res.setHeader('X-Frame-Options', 'DENY');
+  }
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
@@ -99,6 +105,7 @@ export function createApp(): Express {
   app.use('/api', apiRateLimiter);
 
   // Auth: login publik; /me & /change-password menuntut token (diatur di dalam routes/auth.ts)
+  app.use('/api/auth/sso', ssoRoutes);
   app.use('/api/auth', authRoutes);
 
   // Rute terproteksi. Hak akses DITEGAKKAN DI SERVER (bukan hanya menyembunyikan menu di UI).

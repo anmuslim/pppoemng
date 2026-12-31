@@ -158,6 +158,28 @@ router.put(
   })
 );
 
+/** Putus hubungan akun dengan Whusnet. Sesi SSO yang sedang berjalan ikut berakhir. */
+router.delete(
+  '/:id/sso',
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const target = storage.getUserById(req.params.id);
+    if (!target) throw notFound('User tidak ditemukan.');
+    if (!target.ssoId) throw badRequest('Akun ini belum terhubung ke Whusnet.');
+
+    const updated = await storage.updateUser(target.id, { ssoId: null });
+    storage.addAuditLog({
+      username: actor(req),
+      routerId: 'system',
+      routerName: 'Sistem',
+      action: 'UPDATE',
+      targetType: 'ROUTER',
+      targetName: updated.username,
+      details: `Memutus hubungan akun '${updated.username}' dengan user Whusnet #${target.ssoId}`,
+    });
+    res.json({ success: true, data: publicUser(updated) });
+  })
+);
+
 router.delete(
   '/:id',
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {

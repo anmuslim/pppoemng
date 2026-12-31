@@ -42,6 +42,23 @@ function isWeakSecret(v: string | undefined): boolean {
   return false;
 }
 
+/**
+ * Origin situs yang boleh membingkai GAMAN (iframe). Harus URL http(s) lengkap; path dibuang.
+ * Nilai tidak valid (termasuk "*") menjadi null supaya salah ketik tidak membuka iframe untuk semua situs.
+ */
+export function parseFrameOrigin(raw: string | undefined): string | null {
+  if (!raw?.trim()) return null;
+  try {
+    const url = new URL(raw.trim());
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+    // Host ber-wildcard lolos dari URL(), padahal di CSP artinya "semua subdomain".
+    if (url.hostname.includes('*')) return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
 export const config = {
   isProduction,
   isTest,
@@ -54,6 +71,18 @@ export const config = {
 
   /** Isi bila di belakang Nginx/Cloudflare: "1" (satu proxy), "loopback", atau daftar IP/CIDR. */
   trustProxy: env.TRUST_PROXY || (isProduction ? 'loopback' : false),
+
+  /** Satu-satunya situs yang boleh menampilkan GAMAN di iframe (Whusnet Operasional). null = iframe ditolak. */
+  whusnetPublicOrigin: parseFrameOrigin(env.WHUSNET_PUBLIC_ORIGIN),
+  /** SSO dari Whusnet. Dua token terpisah supaya bocornya satu token tidak membuka arah lain. */
+  sso: {
+    whusnetInternalUrl: (env.WHUSNET_INTERNAL_URL || '').trim().replace(/\/+$/, ''),
+    /** Dikirim GAMAN saat menukar kode ke Whusnet. */
+    exchangeToken: env.GAMAN_SSO_EXCHANGE_TOKEN || '',
+    /** Dikirim Whusnet saat meminta daftar menu ke GAMAN. */
+    menuToken: env.GAMAN_MENU_TOKEN || '',
+    jwtExpiresIn: env.SSO_JWT_EXPIRES_IN || '8h',
+  },
 
   /** Penyimpanan HANYA MySQL/MariaDB (mode file JSON sudah dihapus). */
   dbConnectRetries: int('DB_CONNECT_RETRIES', 10, 0, 100),
@@ -126,6 +155,10 @@ export function validateConfig(): { fatal: string[]; warnings: string[] } {
     if (!env.JWT_SECRET || !env.ENCRYPTION_KEY) {
       warnings.push('JWT_SECRET/ENCRYPTION_KEY belum diatur: memakai kunci DEV sementara (jangan dipakai di production).');
     }
+  }
+
+  if (env.WHUSNET_PUBLIC_ORIGIN?.trim() && !config.whusnetPublicOrigin) {
+    warnings.push('WHUSNET_PUBLIC_ORIGIN tidak valid (contoh benar: https://ops.domain.com). Iframe tetap ditolak.');
   }
 
   const missingDb = [

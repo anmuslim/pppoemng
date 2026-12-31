@@ -1,5 +1,11 @@
 # Changelog
 
+## Belum dirilis — SSO dari Whusnet Operasional
+
+- GAMAN bisa dibuka di dalam Whusnet tanpa login ulang. Pertama kali, user menghubungkan akunnya dengan password GAMAN; sesudah itu otomatis. Login langsung ke GAMAN tidak berubah.
+- Kolom baru `users.ssoId` (ditambahkan otomatis saat start). Superadmin dapat memutus hubungan di Manajemen User.
+- Env baru: `WHUSNET_PUBLIC_ORIGIN`, `WHUSNET_INTERNAL_URL`, `GAMAN_SSO_EXCHANGE_TOKEN`, `GAMAN_MENU_TOKEN`, `SSO_JWT_EXPIRES_IN`. Bila `WHUSNET_PUBLIC_ORIGIN` kosong, iframe tetap ditolak seperti sebelumnya.
+
 ## Belum dirilis — Terminal Telnet OLT
 
 ### Fitur baru

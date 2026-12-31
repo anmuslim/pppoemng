@@ -186,6 +186,8 @@ export interface User {
   createdAt?: string;
   /** true bila akun masih memakai password bawaan lama yang publik. */
   mustChangePassword?: boolean;
+  /** true bila akun terhubung ke user Whusnet (SSO). */
+  ssoLinked?: boolean;
   /** Pembatasan Monitoring OLT (null = semua OLT, hanya lihat). */
   oltAccess?: OltAccess | null;
 }
