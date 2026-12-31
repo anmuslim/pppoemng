@@ -13,6 +13,8 @@ export interface AuthPayload {
   allowedMenus: string[];
   /** Pembatasan Monitoring OLT (null = semua OLT, hanya lihat). */
   oltAccess: OltAccess | null;
+  /** Sesi berasal dari SSO Whusnet. */
+  viaSso?: boolean;
 }
 
 export interface AuthenticatedRequest extends Request {
@@ -24,9 +26,11 @@ function tokenVersion(user: AdminUser): string {
   return crypto.createHash('sha256').update(`${user.passwordHash}:${config.jwtSecret}`).digest('hex').slice(0, 16);
 }
 
-export function generateToken(user: AdminUser): string {
-  return jwt.sign({ sub: user.id, tv: tokenVersion(user) }, config.jwtSecret, {
-    expiresIn: config.jwtExpiresIn as jwt.SignOptions['expiresIn'],
+export function generateToken(user: AdminUser, viaSso = false): string {
+  // Token SSO membawa ssoId: begitu hubungan akun diputus, sesi yang sudah terbit ikut mati.
+  const claims = { sub: user.id, tv: tokenVersion(user), ...(viaSso ? { sso: user.ssoId } : {}) };
+  return jwt.sign(claims, config.jwtSecret, {
+    expiresIn: (viaSso ? config.sso.jwtExpiresIn : config.jwtExpiresIn) as jwt.SignOptions['expiresIn'],
     algorithm: 'HS256',
   });
 }
@@ -43,6 +47,7 @@ export function publicUser(user: AdminUser) {
     createdAt: user.createdAt,
     mustChangePassword: storage.hasDefaultPassword(user),
     oltAccess: user.oltAccess ?? null,
+    ssoLinked: !!user.ssoId,
   };
 }
 
@@ -77,6 +82,9 @@ export function authenticateToken(token: string): AuthPayload {
   if (!user || decoded.tv !== tokenVersion(user)) {
     throw unauthorized('Sesi login tidak valid. Silakan login ulang.');
   }
+  if (decoded.sso !== undefined && decoded.sso !== user.ssoId) {
+    throw unauthorized('Hubungan akun dengan Whusnet sudah diputus.');
+  }
   if ((user.status || 'active') !== 'active') {
     throw unauthorized('Akun Anda dinonaktifkan. Hubungi Superadmin.');
   }
@@ -88,6 +96,7 @@ export function authenticateToken(token: string): AuthPayload {
     role: user.role,
     allowedMenus: user.role === 'superadmin' ? [...ALL_MENU_KEYS] : user.allowedMenus || [],
     oltAccess: user.oltAccess ?? null,
+    viaSso: decoded.sso !== undefined,
   };
 }
 
@@ -119,6 +128,24 @@ export function verifyTerminalTicket(ticket: unknown, userId: string): boolean {
     return !!user && d.sub === userId && d.tv === tokenVersion(user);
   } catch {
     return false;
+  }
+}
+
+/* Tiket "hubungkan akun": bukti bahwa Whusnet sudah mengenali user, tapi akun GAMAN-nya belum diketahui. */
+const SSO_LINK_AUDIENCE = 'sso-link';
+
+export function generateSsoLinkTicket(ssoId: string): string {
+  return jwt.sign({ sub: ssoId }, config.jwtSecret, { expiresIn: '10m', algorithm: 'HS256', audience: SSO_LINK_AUDIENCE });
+}
+
+/** ID user Whusnet di dalam tiket, atau null bila tiket tidak sah/kedaluwarsa. */
+export function verifySsoLinkTicket(ticket: unknown): string | null {
+  if (typeof ticket !== 'string' || !ticket) return null;
+  try {
+    const d = jwt.verify(ticket, config.jwtSecret, { algorithms: ['HS256'], audience: SSO_LINK_AUDIENCE }) as jwt.JwtPayload;
+    return typeof d.sub === 'string' ? d.sub : null;
+  } catch {
+    return null;
   }
 }
 

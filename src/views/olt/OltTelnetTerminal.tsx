@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { setBusy } from '../../embed.ts';
 import type { Terminal as XTerm } from '@xterm/xterm';
 import type { FitAddon as XFitAddon } from '@xterm/addon-fit';
 import { Terminal, PlugZap, Unplug, Trash2, Copy, KeyRound, Lock, Server } from './Icons.tsx';
@@ -76,6 +77,12 @@ export const OltTelnetTerminal: React.FC<Props> = ({ active, oltConfigs }) => {
     statusRef.current = s;
     setStatus(s);
   };
+
+  // Whusnet meminta konfirmasi sebelum meninggalkan halaman selama sesi terhubung.
+  useEffect(() => {
+    setBusy('telnet', status === 'connected');
+    return () => setBusy('telnet', false);
+  }, [status]);
 
   // Pilih OLT pertama bila belum ada / OLT terpilih sudah dihapus.
   useEffect(() => {

@@ -147,6 +147,7 @@ export async function initMySQLTables(): Promise<void> {
       \`createdAt\` VARCHAR(64) NOT NULL,
       \`lastLogin\` VARCHAR(64) NULL,
       \`oltAccess\` TEXT NULL,
+      \`ssoId\` VARCHAR(64) NULL UNIQUE,
       \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       \`updated_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     ) ${TABLE_OPTS};
@@ -327,6 +328,16 @@ export async function initMySQLTables(): Promise<void> {
   if (Number((oaCol as any[])[0]?.n || 0) === 0) {
     await p.query('ALTER TABLE `users` ADD COLUMN `oltAccess` TEXT NULL AFTER `lastLogin`');
     logger.info('Migrasi skema: kolom users.oltAccess ditambahkan');
+  }
+
+  // Migrasi aman: hubungan akun SSO Whusnet.
+  const [ssoCol] = await p.query(
+    `SELECT COUNT(*) AS n FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'ssoId'`
+  );
+  if (Number((ssoCol as any[])[0]?.n || 0) === 0) {
+    await p.query('ALTER TABLE `users` ADD COLUMN `ssoId` VARCHAR(64) NULL UNIQUE AFTER `oltAccess`');
+    logger.info('Migrasi skema: kolom users.ssoId ditambahkan');
   }
 
   // Migrasi aman: community SNMP tulis (aksi ONU) untuk Monitoring OLT.

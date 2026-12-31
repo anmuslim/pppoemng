@@ -1,3 +1,4 @@
+import { setBusy } from '../../embed.ts';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import '@xterm/xterm/css/xterm.css';
 import {
@@ -224,6 +225,11 @@ export const OltView: React.FC = () => {
   // Timer idle sisi browser: 3 menit tanpa aksi pengguna -> disconnect (server juga menegakkan 3 menit).
   const isConnectedRef = useRef(false);
   useEffect(() => { isConnectedRef.current = isTelnetConnected; }, [isTelnetConnected]);
+  // Whusnet meminta konfirmasi sebelum meninggalkan halaman selama sesi terhubung.
+  useEffect(() => {
+    setBusy('aktivasi', isTelnetConnected);
+    return () => setBusy('aktivasi', false);
+  }, [isTelnetConnected]);
 
   const resetIdleTimer = useCallback(() => {
     if (idleTimeoutRef.current) clearTimeout(idleTimeoutRef.current);

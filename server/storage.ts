@@ -96,6 +96,8 @@ export interface AdminUser {
   status?: 'active' | 'suspended';
   lastLogin?: string;
   oltAccess?: OltAccess | null;
+  /** ID user Whusnet yang terhubung (SSO). Satu akun Whusnet = satu akun GAMAN. */
+  ssoId?: string | null;
 }
 
 interface RecentEvent {
@@ -315,6 +317,7 @@ class StorageManager {
       createdAt: r.createdAt,
       lastLogin: r.lastLogin || undefined,
       oltAccess: parseOltAccessJson(r.oltAccess),
+      ssoId: r.ssoId || null,
     }));
 
     const [routerRows] = await pool.query('SELECT * FROM routers');
@@ -762,6 +765,10 @@ class StorageManager {
     return this.db.users.find((u) => u.id === id);
   }
 
+  public getUserBySsoId(ssoId: string): AdminUser | undefined {
+    return this.db.users.find((u) => u.ssoId === ssoId);
+  }
+
   public countActiveSuperadmins(excludeId?: string): number {
     return this.db.users.filter(
       (u) => u.role === 'superadmin' && (u.status || 'active') === 'active' && u.id !== excludeId
@@ -828,6 +835,7 @@ class StorageManager {
       status?: 'active' | 'suspended';
       lastLogin?: string;
       oltAccess?: OltAccess | null;
+      ssoId?: string | null;
     }
   ): Promise<AdminUser> {
     const idx = this.db.users.findIndex((u) => u.id === id);
@@ -853,9 +861,16 @@ class StorageManager {
     if (patch.lastLogin !== undefined) (fields.push('lastLogin = ?'), values.push(patch.lastLogin));
     if (patch.oltAccess !== undefined)
       (fields.push('oltAccess = ?'), values.push(patch.oltAccess ? JSON.stringify(patch.oltAccess) : null));
+    if (patch.ssoId !== undefined) (fields.push('ssoId = ?'), values.push(patch.ssoId));
     if (fields.length > 0) {
       values.push(id);
-      await this.sql((pool) => pool.query(`UPDATE users SET ${fields.join(', ')} WHERE id = ?`, values));
+      try {
+        await this.sql((pool) => pool.query(`UPDATE users SET ${fields.join(', ')} WHERE id = ?`, values));
+      } catch (err: any) {
+        // Satu-satunya kolom UNIQUE yang bisa diubah di sini adalah ssoId.
+        if (isDuplicateEntryError(err)) throw conflict('Akun Whusnet ini sudah terhubung ke akun GAMAN lain.');
+        throw err;
+      }
     }
     this.db.users[idx] = next;
     return next;

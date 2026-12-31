@@ -19,6 +19,8 @@ const OltMonitorView = lazy(() =>
 );
 const DatabaseView = lazy(() => import('./views/DatabaseView.tsx').then((m) => ({ default: m.DatabaseView })));
 const UsersView = lazy(() => import('./views/UsersView.tsx').then((m) => ({ default: m.UsersView })));
+import { SsoView } from './views/SsoView.tsx';
+import { embedTarget, isEmbedded, isTab, onParentMessage, tellParent } from './embed.ts';
 import { LoginView } from './views/LoginView.tsx';
 import { ErrorBoundary } from './components/common/ErrorBoundary.tsx';
 import { PasswordWarningBanner } from './components/layout/PasswordWarningBanner.tsx';
@@ -28,7 +30,7 @@ import { Loader2 } from 'lucide-react';
 
 const MainLayout: React.FC = () => {
   const { user, loading } = useAuth();
-  const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
+  const [currentTab, setCurrentTab] = useState<NavTab>((embedTarget.tab as NavTab | null) ?? 'dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [tabLoading, setTabLoading] = useState(false);
   // Halaman Aktivasi OLT tetap ter-mount (hanya disembunyikan) setelah pertama kali dibuka:
@@ -41,6 +43,7 @@ const MainLayout: React.FC = () => {
 
   // Sub-menu Monitoring OLT (Daftar OLT / ONU / Belum Teregister / Port / Info / Kejadian).
   const [oltMonSection, setOltMonSection] = useState<OltMonitorSection>(() => {
+    if (isOltMonitorSection(embedTarget.sub)) return embedTarget.sub;
     try {
       const v = localStorage.getItem('pppoe_olt_monitor_section');
       return isOltMonitorSection(v) ? v : 'home';
@@ -75,6 +78,23 @@ const MainLayout: React.FC = () => {
     }
   }, [user, currentTab]);
 
+  // Menu GAMAN ada di sidebar Whusnet: pindah halaman lewat pesan supaya iframe tidak dimuat ulang.
+  React.useEffect(
+    () =>
+      onParentMessage('gaman:navigate', (d) => {
+        if (!isTab(d.tab)) return;
+        if (d.tab === 'olt_monitor' && isOltMonitorSection(d.sub)) setOltMonSection(d.sub);
+        setCurrentTab(d.tab as NavTab);
+      }),
+    []
+  );
+  React.useEffect(() => {
+    if (!loading) tellParent({ type: 'gaman:ready' });
+  }, [loading]);
+  React.useEffect(() => {
+    if (user) tellParent({ type: 'gaman:navigated', tab: currentTab, sub: currentTab === 'olt_monitor' ? oltMonSection : null });
+  }, [user, currentTab, oltMonSection]);
+
   const canView = (tab: NavTab) =>
     !!user && (user.role === 'superadmin' || !user.allowedMenus || user.allowedMenus.includes(tab));
 
@@ -95,7 +115,7 @@ const MainLayout: React.FC = () => {
         <div className="fixed top-0 inset-x-0 z-50">
           <DbStatusBanner />
         </div>
-        <LoginView />
+        {isEmbedded ? <SsoView /> : <LoginView />}
       </>
     );
   }
@@ -122,7 +142,7 @@ const MainLayout: React.FC = () => {
         <PasswordWarningBanner />
 
         <div className="flex-1 min-h-0 flex overflow-hidden">
-          <Sidebar
+          {!isEmbedded && <Sidebar
             currentTab={currentTab}
             onSelectTab={handleSelectTab}
             subTab={{ olt_monitor: oltMonSection }}
@@ -132,7 +152,7 @@ const MainLayout: React.FC = () => {
             }}
             mobileOpen={mobileMenuOpen}
             onCloseMobile={() => setMobileMenuOpen(false)}
-          />
+          />}
 
           {/* scrollbar-gutter: ruang scrollbar selalu disediakan -> lebar konten tidak meloncat saat scrollbar muncul/hilang */}
           <main className="flex-1 min-w-0 overflow-y-auto [scrollbar-gutter:stable]">

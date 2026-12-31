@@ -31,6 +31,7 @@ import {
   SquareTerminal,
   Wrench,
   Gauge,
+  Unlink,
 } from 'lucide-react';
 
 export const ALL_MENUS = [
@@ -59,6 +60,7 @@ export const UsersView: React.FC = () => {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
+  const [userToUnlink, setUserToUnlink] = useState<User | null>(null);
 
   // Form State
   const [formData, setFormData] = useState<{
@@ -231,6 +233,18 @@ export const UsersView: React.FC = () => {
     }
   };
 
+  const handleUnlinkSso = async () => {
+    if (!userToUnlink) return;
+    try {
+      await api.users.unlinkSso(userToUnlink.id);
+      success('Hubungan Diputus', `Akun '${userToUnlink.username}' tidak lagi terhubung ke Whusnet.`);
+      setUserToUnlink(null);
+      fetchUsers();
+    } catch (err: any) {
+      error('Gagal Memutus Hubungan', err.message);
+    }
+  };
+
   const columns = useMemo<ColumnDef<User>[]>(() => {
     return [
       {
@@ -382,6 +396,19 @@ export const UsersView: React.FC = () => {
               >
                 <Edit2 className="w-3.5 h-3.5" />
               </button>
+
+              {u.ssoLinked && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setUserToUnlink(u);
+                  }}
+                  className="p-1 text-slate-500 hover:text-amber-600 rounded-md"
+                  title="Putus Hubungan Whusnet"
+                >
+                  <Unlink className="w-3.5 h-3.5" />
+                </button>
+              )}
 
               {!isDefaultAdmin && !isSelf && (
                 <button
@@ -681,6 +708,16 @@ export const UsersView: React.FC = () => {
         itemName={userToDelete?.username || ''}
         description={`Akun '${userToDelete?.username}' (${userToDelete?.name}) akan dihapus permanen. Pengguna tidak akan dapat login lagi.`}
         confirmLabel="Hapus Pengguna"
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(userToUnlink)}
+        onClose={() => setUserToUnlink(null)}
+        onConfirm={handleUnlinkSso}
+        title="Putus Hubungan Whusnet"
+        itemName={userToUnlink?.username || ''}
+        description={`Akun '${userToUnlink?.username}' harus dihubungkan ulang dengan password GAMAN saat dibuka dari Whusnet. Sesi dari Whusnet yang sedang berjalan ikut berakhir.`}
+        confirmLabel="Putus Hubungan"
       />
     </div>
   );

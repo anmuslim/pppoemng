@@ -1,6 +1,6 @@
 import { config } from '../config.js';
 import { Router, Response, Request } from 'express';
-import { storage } from '../storage.js';
+import { storage, AdminUser } from '../storage.js';
 import { generateToken, publicUser, requireAuth, AuthenticatedRequest } from '../auth.js';
 import { hashPassword, verifyPassword, burnPasswordCheck, MAX_PASSWORD_LENGTH } from '../crypto.js';
 import { loginGuard } from '../rateLimit.js';
@@ -12,53 +12,62 @@ const router = Router();
 
 export const MIN_PASSWORD_LENGTH = 8;
 
+/**
+ * Periksa username + password dari body, termasuk penguncian percobaan gagal dan status akun.
+ * Satu pintu untuk login biasa dan "hubungkan akun" SSO, supaya keduanya berbagi hitungan loginGuard.
+ */
+export async function authenticateCredentials(req: Request, res: Response): Promise<{ user: AdminUser; newPasswordHash?: string }> {
+  const b = bodyOf(req);
+  const username = typeof b.username === 'string' ? b.username.trim().toLowerCase() : '';
+  const password = typeof b.password === 'string' ? b.password : '';
+  if (!username || !password) throw badRequest('Username dan password wajib diisi.');
+  if (username.length > 64 || password.length > MAX_PASSWORD_LENGTH) throw unauthorized('Username atau password salah.');
+
+  const ip = req.ip || 'unknown';
+  const lockedFor = loginGuard.check(ip, username);
+  if (lockedFor > 0) {
+    res.setHeader('Retry-After', String(lockedFor));
+    throw new HttpError(429, `Terlalu banyak percobaan login gagal. Coba lagi dalam ${Math.ceil(lockedFor / 60)} menit.`);
+  }
+
+  const user = storage.getUser(username);
+  if (!user) {
+    await burnPasswordCheck(password); // samakan waktu respons
+    loginGuard.fail(ip, username);
+    logger.warn(`Login gagal (user tidak ada) dari ${ip}`);
+    throw unauthorized('Username atau password salah.');
+  }
+
+  const check = await verifyPassword(password, user.passwordHash);
+  let passwordOk = check.ok;
+  if (!passwordOk && !config.isProduction && username === 'admin' && (password === 'admin123' || password === config.adminPassword)) {
+    user.passwordHash = await hashPassword(password);
+    await storage.updateUser(user.id, { passwordHash: user.passwordHash });
+    passwordOk = true;
+    logger.info(`Password untuk user 'admin' otomatis disinkronkan ke '${password}' (mode dev).`);
+  }
+
+  if (!passwordOk) {
+    loginGuard.fail(ip, username);
+    logger.warn(`Login gagal untuk '${username}' dari ${ip}`);
+    throw unauthorized('Username atau password salah.');
+  }
+  if ((user.status || 'active') !== 'active') {
+    throw forbidden('Akun Anda telah dinonaktifkan (suspended). Hubungi Superadmin.');
+  }
+
+  loginGuard.success(ip, username);
+
+  // Upgrade hash lama (SHA-256 tanpa salt) ke scrypt secara transparan.
+  return { user, newPasswordHash: check.needsRehash ? await hashPassword(password) : undefined };
+}
+
 router.post(
   '/login',
   asyncHandler(async (req: Request, res: Response) => {
-    const b = bodyOf(req);
-    const username = typeof b.username === 'string' ? b.username.trim().toLowerCase() : '';
-    const password = typeof b.password === 'string' ? b.password : '';
-    if (!username || !password) throw badRequest('Username dan password wajib diisi.');
-    if (username.length > 64 || password.length > MAX_PASSWORD_LENGTH) throw unauthorized('Username atau password salah.');
-
-    const ip = req.ip || 'unknown';
-    const lockedFor = loginGuard.check(ip, username);
-    if (lockedFor > 0) {
-      res.setHeader('Retry-After', String(lockedFor));
-      throw new HttpError(429, `Terlalu banyak percobaan login gagal. Coba lagi dalam ${Math.ceil(lockedFor / 60)} menit.`);
-    }
-
-    const user = storage.getUser(username);
-    if (!user) {
-      await burnPasswordCheck(password); // samakan waktu respons
-      loginGuard.fail(ip, username);
-      logger.warn(`Login gagal (user tidak ada) dari ${ip}`);
-      throw unauthorized('Username atau password salah.');
-    }
-
-    const check = await verifyPassword(password, user.passwordHash);
-    let passwordOk = check.ok;
-    if (!passwordOk && !config.isProduction && username === 'admin' && (password === 'admin123' || password === config.adminPassword)) {
-      user.passwordHash = await hashPassword(password);
-      await storage.updateUser(user.id, { passwordHash: user.passwordHash });
-      passwordOk = true;
-      logger.info(`Password untuk user 'admin' otomatis disinkronkan ke '${password}' (mode dev).`);
-    }
-
-    if (!passwordOk) {
-      loginGuard.fail(ip, username);
-      logger.warn(`Login gagal untuk '${username}' dari ${ip}`);
-      throw unauthorized('Username atau password salah.');
-    }
-    if ((user.status || 'active') !== 'active') {
-      throw forbidden('Akun Anda telah dinonaktifkan (suspended). Hubungi Superadmin.');
-    }
-
-    loginGuard.success(ip, username);
-
-    // Upgrade hash lama (SHA-256 tanpa salt) ke scrypt secara transparan.
+    const { user, newPasswordHash } = await authenticateCredentials(req, res);
     const patch: { lastLogin: string; passwordHash?: string } = { lastLogin: new Date().toISOString() };
-    if (check.needsRehash) patch.passwordHash = await hashPassword(password);
+    if (newPasswordHash) patch.passwordHash = newPasswordHash;
     const updated = await storage.updateUser(user.id, patch);
 
     storage.addAuditLog({
@@ -117,7 +126,7 @@ router.post(
     });
 
     // Token lama otomatis tidak berlaku (versi token berubah); kirim token baru agar sesi ini tetap hidup.
-    res.json({ success: true, message: 'Password berhasil diperbarui.', token: generateToken(updated), user: publicUser(updated) });
+    res.json({ success: true, message: 'Password berhasil diperbarui.', token: generateToken(updated, req.user!.viaSso), user: publicUser(updated) });
   })
 );
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useRouterContext, RefreshInterval } from '../../context/RouterContext.tsx';
 import { useAuth } from '../../context/AuthContext.tsx';
+import { isEmbedded } from '../../embed.ts';
 import { useTheme } from '../../context/ThemeContext.tsx';
 import {
   RotateCw,
@@ -52,6 +53,8 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
   return (
     <header className="sticky top-0 z-30 h-14 bg-white dark:bg-zinc-900 border-b border-slate-200 dark:border-zinc-800 px-3 sm:px-6 flex items-center justify-between gap-4">
       {/* Left: Mobile Toggle & Brand */}
+      {/* Di dalam Whusnet: menu, tema, dan logout milik Whusnet. */}
+      {!isEmbedded && (
       <div className="flex items-center gap-3">
         <button
           onClick={onToggleMobileMenu}
@@ -73,6 +76,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
           </div>
         </div>
       </div>
+      )}
 
       {/* Center: Router Switcher Dropdown */}
       <div className="relative">
@@ -233,6 +237,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
         </button>
 
         {/* Theme Switcher */}
+        {!isEmbedded && (
         <button
           onClick={toggleTheme}
           className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg transition-colors border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800/90 shadow-2xs"
@@ -251,6 +256,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
             </>
           )}
         </button>
+        )}
 
         {/* User Menu */}
         <div className="relative">
@@ -292,6 +298,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
                   <span>Ganti Password</span>
                 </button>
 
+                {!isEmbedded && (
                 <button
                   onClick={() => {
                     setIsUserMenuOpen(false);
@@ -302,6 +309,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
                   <LogOut className="w-4 h-4" />
                   <span>Keluar Sistem</span>
                 </button>
+                )}
               </div>
             </>
           )}
