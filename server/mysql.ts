@@ -153,6 +153,14 @@ export async function initMySQLTables(): Promise<void> {
     ) ${TABLE_OPTS};
   `);
 
+  // Sesi Whusnet yang sudah logout: token SSO-nya ditolak walau belum kedaluwarsa (expiresAt = epoch ms).
+  await p.query(`
+    CREATE TABLE IF NOT EXISTS \`sso_revoked_sessions\` (
+      \`sid\` VARCHAR(64) NOT NULL PRIMARY KEY,
+      \`expiresAt\` BIGINT NOT NULL
+    ) ${TABLE_OPTS};
+  `);
+
   await p.query(`
     CREATE TABLE IF NOT EXISTS \`audit_logs\` (
       \`id\` VARCHAR(64) NOT NULL PRIMARY KEY,

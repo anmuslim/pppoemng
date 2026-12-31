@@ -4,6 +4,7 @@
 
 - GAMAN bisa dibuka di dalam Whusnet tanpa login ulang. Pertama kali, user menghubungkan akunnya dengan password GAMAN; sesudah itu otomatis. Login langsung ke GAMAN tidak berubah.
 - Kolom baru `users.ssoId` (ditambahkan otomatis saat start). Superadmin dapat memutus hubungan di Manajemen User.
+- Logout dari Whusnet langsung mematikan sesi GAMAN dari sesi Whusnet itu, termasuk terminal OLT yang terbuka (`POST /api/auth/sso/logout`, tabel baru `sso_revoked_sessions`, dibuat otomatis saat start). Login langsung ke GAMAN tidak terpengaruh. **Rilis Whusnet lebih dulu:** GAMAN versi ini menolak jawaban Whusnet lama yang belum mengirim ID sesi.
 - Env baru: `WHUSNET_PUBLIC_ORIGIN`, `WHUSNET_INTERNAL_URL`, `GAMAN_SSO_EXCHANGE_TOKEN`, `GAMAN_MENU_TOKEN`, `SSO_JWT_EXPIRES_IN`. Bila `WHUSNET_PUBLIC_ORIGIN` kosong, iframe tetap ditolak seperti sebelumnya.
 
 ## Belum dirilis — Terminal Telnet OLT

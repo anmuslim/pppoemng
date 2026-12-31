@@ -126,7 +126,7 @@ router.post(
     });
 
     // Token lama otomatis tidak berlaku (versi token berubah); kirim token baru agar sesi ini tetap hidup.
-    res.json({ success: true, message: 'Password berhasil diperbarui.', token: generateToken(updated, req.user!.viaSso), user: publicUser(updated) });
+    res.json({ success: true, message: 'Password berhasil diperbarui.', token: generateToken(updated, req.user!.ssoSession), user: publicUser(updated) });
   })
 );
 

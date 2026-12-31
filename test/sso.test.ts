@@ -25,7 +25,7 @@ let storage: any;
 let guard: any;
 let config: any;
 let adminToken = '';
-/** kode -> jawaban Whusnet tiruan */
+/** kode -> jawaban Whusnet tiruan; `session` = ID sesi Whusnet */
 const people = new Map<string, any>();
 let lastAuth = '';
 
@@ -51,7 +51,7 @@ before(async () => {
       lastAuth = req.headers.authorization || '';
       const user = people.get(JSON.parse(raw).code);
       res.writeHead(user ? 200 : 401, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify(user ? { user } : { message: 'x' }));
+      res.end(JSON.stringify(user ? { user: { id: user.id, name: user.name }, session: user.session } : { message: 'x' }));
     });
   });
   await new Promise<void>((r) => whusnet.listen(0, '127.0.0.1', r));
@@ -72,8 +72,8 @@ before(async () => {
     const r = await call('POST', '/api/users', { username, name: username, role: 'operator', password: 'Rahasia123', allowedMenus: ['secrets', 'olt_settings'] }, adminToken);
     assert.ok(r.status < 300, JSON.stringify(r.json));
   }
-  people.set(code('a'), { id: '17', name: 'Budi' });
-  people.set(code('b'), { id: '18', name: 'Orang Lain' });
+  people.set(code('a'), { id: '17', name: 'Budi', session: 'sesi-laptop' });
+  people.set(code('b'), { id: '18', name: 'Orang Lain', session: 'sesi-lain' });
 });
 
 after(async () => {
@@ -131,7 +131,7 @@ test('Hubungan yang sudah ada tidak pernah ditimpa', async () => {
   assert.equal(other.status, 409);
   // Tiket milik user 17 yang masih berlaku tidak bisa dipakai untuk akun kedua.
   const { generateSsoLinkTicket } = await import('../server/auth.js');
-  const second = await call('POST', '/api/auth/sso/link', { linkTicket: generateSsoLinkTicket('17'), username: 'sari', password: 'Rahasia123' });
+  const second = await call('POST', '/api/auth/sso/link', { linkTicket: generateSsoLinkTicket('17', 'sesi-laptop'), username: 'sari', password: 'Rahasia123' });
   assert.equal(second.status, 409);
   assert.ok(!storage.getUser('sari').ssoId);
 });
@@ -171,6 +171,92 @@ test('Ganti password mempertahankan sesi SSO; putus hubungan mematikannya, login
   assert.equal((await call('DELETE', `/api/users/${id}/sso`, undefined, adminToken)).status, 200);
   assert.equal((await call('GET', '/api/auth/me', undefined, changed.json.token)).status, 401);
   assert.equal((await call('GET', '/api/auth/me', undefined, direct)).status, 200);
+});
+
+const whusnetLogout = (session: unknown, token = 'm'.repeat(40)) => call('POST', '/api/auth/sso/logout', { session }, token);
+const me = async (token: string) => (await call('GET', '/api/auth/me', undefined, token)).status;
+
+test('Logout Whusnet mematikan sesi GAMAN dari sesi itu saja', async () => {
+  await storage.updateUser(storage.getUser('budi').id, { ssoId: '17' });
+  people.set(code('h'), { id: '17', name: 'Budi', session: 'sesi-hp' });
+  people.set(code('n'), { id: '17', name: 'Budi', session: 'sesi-baru' });
+  const laptop = (await call('POST', '/api/auth/sso', { code: code('a') })).json.token;
+  const hp = (await call('POST', '/api/auth/sso', { code: code('h') })).json.token;
+  const direct = (await call('POST', '/api/auth/login', { username: 'budi', password: 'Rahasia456' })).json.token;
+
+  assert.equal((await whusnetLogout('sesi-laptop', 'salah')).status, 401);
+  assert.equal((await whusnetLogout(undefined)).status, 400);
+  assert.equal(await me(laptop), 200);
+
+  assert.equal((await whusnetLogout('sesi-laptop')).status, 200);
+  assert.equal(await me(laptop), 401);
+  assert.equal(await me(hp), 200);
+  assert.equal(await me(direct), 200);
+
+  // Kode yang terbit sebelum logout tetapi baru ditukar sesudahnya tidak menghidupkan sesi lagi.
+  const late = await call('POST', '/api/auth/sso', { code: code('a') });
+  assert.equal(await me(late.json.token), 401);
+  // Login ulang di Whusnet = sesi baru, masuk otomatis lagi.
+  assert.equal(await me((await call('POST', '/api/auth/sso', { code: code('n') })).json.token), 200);
+});
+
+test('Sesudah logout, tiket hubungkan akun tidak bisa dipakai', async () => {
+  const linkTicket = await ticketFor('b');
+  await whusnetLogout('sesi-lain');
+  assert.equal((await call('POST', '/api/auth/sso/link', { linkTicket, username: 'sari', password: 'Rahasia123' })).status, 410);
+});
+
+test('Ganti password tidak melepas token dari sesi Whusnet', async () => {
+  people.set(code('p'), { id: '17', name: 'Budi', session: 'sesi-ganti' });
+  const token = (await call('POST', '/api/auth/sso', { code: code('p') })).json.token;
+  const changed = (await call('POST', '/api/auth/change-password', { currentPassword: 'Rahasia456', newPassword: 'Rahasia789' }, token)).json.token;
+  assert.equal(await me(changed), 200);
+  await whusnetLogout('sesi-ganti');
+  assert.equal(await me(changed), 401);
+});
+
+test('Token SSO tanpa ID sesi dan jawaban Whusnet tanpa ID sesi ditolak', async () => {
+  const user = storage.getUser('budi');
+  const { generateToken } = await import('../server/auth.js');
+  const { sid, exp, iat, ...claims } = jwt.decode(generateToken(user, 'x')) as jwt.JwtPayload;
+  assert.equal(await me(jwt.sign(claims, config.jwtSecret, { expiresIn: '1h' })), 401);
+
+  people.set(code('t'), { id: '17', name: 'Budi' });
+  assert.equal((await call('POST', '/api/auth/sso', { code: code('t') })).status, 502);
+});
+
+test('Logout Whusnet menutup terminal OLT yang sedang terbuka', async () => {
+  people.set(code('w'), { id: '1', name: 'Admin', session: 'sesi-terminal' });
+  people.set(code('v'), { id: '1', name: 'Admin', session: 'sesi-terminal-lain' });
+  const { attachOltTerminal } = await import('../server/olt/terminal.js');
+  const terminal = attachOltTerminal(server);
+  const open = async (c: string) => {
+    const { token } = (await call('POST', '/api/auth/sso', { code: code(c) })).json;
+    const ws = new WebSocket(`${base.replace('http', 'ws')}/ws/olt-terminal`);
+    const closed = new Promise<number>((r) => ws.addEventListener('close', (e) => r(e.code)));
+    await new Promise<void>((resolve, reject) => {
+      ws.addEventListener('open', () => ws.send(JSON.stringify({ type: 'auth', token })));
+      ws.addEventListener('message', (e) => (JSON.parse(String(e.data)).type === 'auth_ok' ? resolve() : reject(new Error(String(e.data)))), { once: true });
+    });
+    return { ws, closed };
+  };
+  const mine = await open('w');
+  const other = await open('v');
+  await whusnetLogout('sesi-terminal');
+  assert.equal(await mine.closed, 4001);
+  assert.equal(other.ws.readyState, WebSocket.OPEN);
+  other.ws.close();
+  await other.closed;
+  terminal.close();
+});
+
+test('Pencabutan bertahan setelah GAMAN dimulai ulang dan dibersihkan saat kedaluwarsa', async () => {
+  await storage.revokeSsoSession('sesi-lama', Date.now() - 1000);
+  await storage.__resetForTests();
+  await storage.init();
+  assert.equal(storage.isSsoSessionRevoked('sesi-laptop'), true);
+  assert.equal(storage.isSsoSessionRevoked('sesi-lama'), false);
+  assert.equal((await queryTestDatabase(dbName, "SELECT COUNT(*) AS n FROM sso_revoked_sessions WHERE sid = 'sesi-lama'"))[0].n, 0);
 });
 
 test('Whusnet mati: 502, bukan sesi habis', async () => {

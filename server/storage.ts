@@ -188,6 +188,8 @@ class StorageManager {
   private pendingWrites = 0;
 
   private maintenanceTimer: NodeJS.Timeout | null = null;
+  /** ID sesi Whusnet yang sudah logout -> kapan boleh dilupakan (ms). */
+  private revokedSsoSessions = new Map<string, number>();
   private runtimePersist = new Map<string, { at: number; status?: string }>();
 
   public lastWriteError?: { message: string; at: string };
@@ -319,6 +321,10 @@ class StorageManager {
       oltAccess: parseOltAccessJson(r.oltAccess),
       ssoId: r.ssoId || null,
     }));
+
+    const [revokedRows] = await pool.query('SELECT sid, expiresAt FROM sso_revoked_sessions');
+    // Ditambahkan, bukan diganti: pencabutan yang gagal tersimpan hanya ada di memori.
+    for (const r of revokedRows as any[]) this.revokedSsoSessions.set(r.sid, Number(r.expiresAt));
 
     const [routerRows] = await pool.query('SELECT * FROM routers');
     this.db.routers = (routerRows as any[]).map((r) => ({
@@ -515,6 +521,7 @@ class StorageManager {
   public async __resetForTests(): Promise<void> {
     await this.close();
     this.db = { routers: [], users: [], auditLogs: [], recentEvents: [] };
+    this.revokedSsoSessions.clear();
     this.mode = 'uninitialized';
     this.initPromise = null;
     this.stopped = false;
@@ -531,7 +538,11 @@ class StorageManager {
     this.db.auditLogs = this.db.auditLogs.filter((l) => l.timestamp >= auditCutoff).slice(0, config.auditCacheSize);
     this.db.recentEvents = this.db.recentEvents.filter((e) => e.timestamp >= eventCutoff).slice(0, 50);
 
+    const now = Date.now();
+    for (const [sid, expiresAt] of this.revokedSsoSessions) if (expiresAt < now) this.revokedSsoSessions.delete(sid);
+
     await this.sql(async (pool) => {
+      await pool.query('DELETE FROM sso_revoked_sessions WHERE expiresAt < ?', [now]);
       for (let i = 0; i < 100; i++) {
         const [res] = await pool.query('DELETE FROM audit_logs WHERE timestamp < ? LIMIT 5000', [auditCutoff]);
         if (((res as any).affectedRows || 0) < 5000) break;
@@ -767,6 +778,21 @@ class StorageManager {
 
   public getUserBySsoId(ssoId: string): AdminUser | undefined {
     return this.db.users.find((u) => u.ssoId === ssoId);
+  }
+
+  public isSsoSessionRevoked(sid: string): boolean {
+    return this.revokedSsoSessions.has(sid);
+  }
+
+  /** Memori lebih dulu (kebalikan dari mutasi lain): database yang gagal tidak boleh membuat sesi tetap hidup. */
+  public async revokeSsoSession(sid: string, expiresAt: number): Promise<void> {
+    this.revokedSsoSessions.set(sid, expiresAt);
+    await this.sql((pool) =>
+      pool.query(
+        'INSERT INTO sso_revoked_sessions (sid, expiresAt) VALUES (?, ?) ON DUPLICATE KEY UPDATE expiresAt = VALUES(expiresAt)',
+        [sid, expiresAt]
+      )
+    );
   }
 
   public countActiveSuperadmins(excludeId?: string): number {
