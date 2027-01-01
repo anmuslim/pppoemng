@@ -17,6 +17,7 @@ import {
   KeyRound,
 } from 'lucide-react';
 import { ChangePasswordModal } from './ChangePasswordModal.tsx';
+import { useToast } from '../common/Toast.tsx';
 
 interface HeaderProps {
   onToggleMobileMenu: () => void;
@@ -32,7 +33,8 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
     triggerManualRefresh,
     loadingRouters,
   } = useRouterContext();
-  const { user, logout } = useAuth();
+  const { user, logout, signOutSso } = useAuth();
+  const { error } = useToast();
   const { theme, toggleTheme } = useTheme();
 
   const [isRouterDropdownOpen, setIsRouterDropdownOpen] = useState(false);
@@ -298,18 +300,17 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
                   <span>Ganti Password</span>
                 </button>
 
-                {!isEmbedded && (
                 <button
                   onClick={() => {
                     setIsUserMenuOpen(false);
-                    logout();
+                    if (isEmbedded) signOutSso().catch((e) => error(e instanceof Error ? e.message : 'Gagal keluar dari GAMAN.'));
+                    else logout();
                   }}
                   className="w-full mt-1 flex items-center gap-2 px-3 py-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors text-left font-medium"
                 >
                   <LogOut className="w-4 h-4" />
-                  <span>Keluar Sistem</span>
+                  <span>{isEmbedded ? 'Keluar GAMAN' : 'Keluar Sistem'}</span>
                 </button>
-                )}
               </div>
             </>
           )}

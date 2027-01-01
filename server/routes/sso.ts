@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { Router, Request, Response, NextFunction } from 'express';
 import { config } from '../config.js';
 import { storage, AdminUser } from '../storage.js';
-import { generateToken, generateSsoLinkTicket, publicUser, ssoTokenLifetimeMs, verifySsoLinkTicket } from '../auth.js';
+import { AuthenticatedRequest, generateToken, generateSsoLinkTicket, publicUser, requireAuth, ssoTokenLifetimeMs, verifySsoLinkTicket } from '../auth.js';
 import { closeSsoTerminals } from '../olt/terminal.js';
 import { badRequest, conflict, forbidden, HttpError, unauthorized } from '../errors.js';
 import { createRateLimiter } from '../rateLimit.js';
@@ -117,6 +117,32 @@ router.post(
       `Akun '${user.username}' dihubungkan ke user Whusnet #${ssoId}`,
       res
     );
+  })
+);
+
+/**
+ * User menekan "Keluar GAMAN" di dalam Whusnet. Menghapus token saja tidak cukup karena SSO langsung
+ * memasukkannya lagi, jadi hubungan akunnya dilepas: masuk berikutnya wajib memakai password GAMAN.
+ */
+router.post(
+  '/signout',
+  requireAuth,
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const { userId, ssoSession } = req.user!;
+    if (!ssoSession) throw badRequest('Sesi ini tidak masuk lewat Whusnet.');
+
+    const updated = await storage.updateUser(userId, { ssoId: null });
+    closeSsoTerminals(ssoSession);
+    storage.addAuditLog({
+      username: updated.username,
+      routerId: 'system',
+      routerName: 'Sistem',
+      action: 'UPDATE',
+      targetType: 'ROUTER',
+      targetName: updated.username,
+      details: `Pengguna '${updated.username}' (${updated.name}) keluar dari GAMAN di Whusnet`,
+    });
+    res.json({ success: true });
   })
 );
 

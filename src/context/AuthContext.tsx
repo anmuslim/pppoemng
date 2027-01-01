@@ -15,6 +15,8 @@ interface AuthContextType {
   login: (username: string, pass: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   logout: () => void;
+  /** Keluar saat dibuka di dalam Whusnet: masuk berikutnya meminta password GAMAN lagi. */
+  signOutSso: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
 
@@ -27,6 +29,7 @@ const AuthContext = createContext<AuthContextType>({
   login: async () => {},
   changePassword: async () => {},
   logout: () => {},
+  signOutSso: async () => {},
   refreshUser: async () => {},
 });
 
@@ -101,6 +104,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     tellParent({ type: 'gaman:linked' }); // sidebar Whusnet perlu mengambil ulang daftar menu
   };
 
+  const signOutSso = async () => {
+    await api.auth.ssoSignOut();
+    logout();
+    tellParent({ type: 'gaman:reload' }); // form login dan sidebar Whusnet diambil ulang
+  };
+
   useEffect(() => {
     const code = takeSsoCode();
     if (code) {
@@ -151,7 +160,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ sso, linkSso, user, token, loading, login, changePassword, logout, refreshUser }}>
+    <AuthContext.Provider value={{ sso, linkSso, user, token, loading, login, changePassword, logout, signOutSso, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );
