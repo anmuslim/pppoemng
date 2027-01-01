@@ -627,6 +627,18 @@ class TerminalSession {
     this.ws.close(1001, 'server shutdown');
   }
 
+  public belongsToSsoSession(ssoSession: string): boolean {
+    return this.user?.ssoSession === ssoSession;
+  }
+
+  public endByLogout() {
+    this.status('\r\n\x1b[33m[SESI DITUTUP: Anda logout dari Whusnet]\x1b[0m\r\n');
+    this.closeReason = 'Pengguna logout dari Whusnet';
+    // Koneksi OLT diputus sekarang; `close` menunggu balasan browser yang mungkin sudah tidak ada.
+    this.disconnectRemote();
+    this.ws.close(4001, 'unauthorized');
+  }
+
   private cleanup() {
     if (this.authTimer) clearTimeout(this.authTimer);
     if (this.idleTimer) clearTimeout(this.idleTimer);
@@ -644,6 +656,11 @@ class TerminalSession {
 }
 
 const sessions = new Set<TerminalSession>();
+
+/** Token hanya diperiksa saat terminal dibuka, jadi terminal yang sedang berjalan harus ditutup sendiri. */
+export function closeSsoTerminals(ssoSession: string): void {
+  for (const s of sessions) if (s.belongsToSsoSession(ssoSession)) s.endByLogout();
+}
 
 /** Pasang endpoint WebSocket terminal OLT pada server HTTP. */
 export function attachOltTerminal(server: HttpServer): { close: () => void } {

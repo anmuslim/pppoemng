@@ -13,8 +13,8 @@ export interface AuthPayload {
   allowedMenus: string[];
   /** Pembatasan Monitoring OLT (null = semua OLT, hanya lihat). */
   oltAccess: OltAccess | null;
-  /** Sesi berasal dari SSO Whusnet. */
-  viaSso?: boolean;
+  /** ID sesi Whusnet asal token ini; kosong bila login langsung. Dicabut saat user logout dari Whusnet. */
+  ssoSession?: string;
 }
 
 export interface AuthenticatedRequest extends Request {
@@ -26,11 +26,11 @@ function tokenVersion(user: AdminUser): string {
   return crypto.createHash('sha256').update(`${user.passwordHash}:${config.jwtSecret}`).digest('hex').slice(0, 16);
 }
 
-export function generateToken(user: AdminUser, viaSso = false): string {
-  // Token SSO membawa ssoId: begitu hubungan akun diputus, sesi yang sudah terbit ikut mati.
-  const claims = { sub: user.id, tv: tokenVersion(user), ...(viaSso ? { sso: user.ssoId } : {}) };
+export function generateToken(user: AdminUser, ssoSession?: string): string {
+  // Token SSO membawa ssoId (mati saat hubungan akun diputus) dan sid (mati saat logout dari Whusnet).
+  const claims = { sub: user.id, tv: tokenVersion(user), ...(ssoSession ? { sso: user.ssoId, sid: ssoSession } : {}) };
   return jwt.sign(claims, config.jwtSecret, {
-    expiresIn: (viaSso ? config.sso.jwtExpiresIn : config.jwtExpiresIn) as jwt.SignOptions['expiresIn'],
+    expiresIn: (ssoSession ? config.sso.jwtExpiresIn : config.jwtExpiresIn) as jwt.SignOptions['expiresIn'],
     algorithm: 'HS256',
   });
 }
@@ -85,6 +85,10 @@ export function authenticateToken(token: string): AuthPayload {
   if (decoded.sso !== undefined && decoded.sso !== user.ssoId) {
     throw unauthorized('Hubungan akun dengan Whusnet sudah diputus.');
   }
+  // Token SSO tanpa sid tidak bisa dicabut saat logout, jadi tidak diterima.
+  if (decoded.sso !== undefined && (typeof decoded.sid !== 'string' || storage.isSsoSessionRevoked(decoded.sid))) {
+    throw unauthorized('Sesi Whusnet sudah berakhir. Silakan masuk lagi dari Whusnet.');
+  }
   if ((user.status || 'active') !== 'active') {
     throw unauthorized('Akun Anda dinonaktifkan. Hubungi Superadmin.');
   }
@@ -96,7 +100,7 @@ export function authenticateToken(token: string): AuthPayload {
     role: user.role,
     allowedMenus: user.role === 'superadmin' ? [...ALL_MENU_KEYS] : user.allowedMenus || [],
     oltAccess: user.oltAccess ?? null,
-    viaSso: decoded.sso !== undefined,
+    ssoSession: decoded.sso !== undefined ? decoded.sid : undefined,
   };
 }
 
@@ -134,16 +138,25 @@ export function verifyTerminalTicket(ticket: unknown, userId: string): boolean {
 /* Tiket "hubungkan akun": bukti bahwa Whusnet sudah mengenali user, tapi akun GAMAN-nya belum diketahui. */
 const SSO_LINK_AUDIENCE = 'sso-link';
 
-export function generateSsoLinkTicket(ssoId: string): string {
-  return jwt.sign({ sub: ssoId }, config.jwtSecret, { expiresIn: '10m', algorithm: 'HS256', audience: SSO_LINK_AUDIENCE });
+/** Umur token SSO dalam milidetik: selama itu pencabutan sesi harus diingat. */
+export function ssoTokenLifetimeMs(): number {
+  const d = jwt.decode(
+    jwt.sign({}, config.jwtSecret, { expiresIn: config.sso.jwtExpiresIn as jwt.SignOptions['expiresIn'] })
+  ) as jwt.JwtPayload;
+  return (d.exp! - d.iat!) * 1000;
 }
 
-/** ID user Whusnet di dalam tiket, atau null bila tiket tidak sah/kedaluwarsa. */
-export function verifySsoLinkTicket(ticket: unknown): string | null {
+export function generateSsoLinkTicket(ssoId: string, ssoSession: string): string {
+  return jwt.sign({ sub: ssoId, sid: ssoSession }, config.jwtSecret, { expiresIn: '10m', algorithm: 'HS256', audience: SSO_LINK_AUDIENCE });
+}
+
+/** Identitas dan sesi Whusnet di dalam tiket, atau null bila tiket tidak sah/kedaluwarsa/sudah logout. */
+export function verifySsoLinkTicket(ticket: unknown): { ssoId: string; ssoSession: string } | null {
   if (typeof ticket !== 'string' || !ticket) return null;
   try {
     const d = jwt.verify(ticket, config.jwtSecret, { algorithms: ['HS256'], audience: SSO_LINK_AUDIENCE }) as jwt.JwtPayload;
-    return typeof d.sub === 'string' ? d.sub : null;
+    if (typeof d.sub !== 'string' || typeof d.sid !== 'string' || storage.isSsoSessionRevoked(d.sid)) return null;
+    return { ssoId: d.sub, ssoSession: d.sid };
   } catch {
     return null;
   }

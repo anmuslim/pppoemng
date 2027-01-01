@@ -206,3 +206,9 @@ CREATE TABLE IF NOT EXISTS `olt_onu_events` (
   KEY `idx_dev_ts` (`device_id`, `ts`),
   KEY `idx_ts` (`ts`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sesi Whusnet yang sudah logout: token SSO-nya ditolak walau belum kedaluwarsa (expiresAt = epoch ms)
+CREATE TABLE IF NOT EXISTS `sso_revoked_sessions` (
+  `sid` VARCHAR(64) NOT NULL PRIMARY KEY,
+  `expiresAt` BIGINT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
