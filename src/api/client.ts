@@ -324,6 +324,7 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(body),
       }),
+    ssoSignOut: () => request<{ success: boolean }>('/api/auth/sso/signout', { method: 'POST', body: '{}' }),
     me: () => request<{ success: boolean; user: User }>('/api/auth/me'),
     changePassword: (body: { currentPassword: string; newPassword: string }) =>
       request<{ success: boolean; message: string; token: string; user: User }>('/api/auth/change-password', {

@@ -259,6 +259,31 @@ test('Pencabutan bertahan setelah GAMAN dimulai ulang dan dibersihkan saat kedal
   assert.equal((await queryTestDatabase(dbName, "SELECT COUNT(*) AS n FROM sso_revoked_sessions WHERE sid = 'sesi-lama'"))[0].n, 0);
 });
 
+test('Keluar dari GAMAN: password diminta lagi; logout Whusnet saja tidak memintanya', async () => {
+  people.set(code('q'), { id: '17', name: 'Budi', session: 'sesi-q' });
+  people.set(code('u'), { id: '17', name: 'Budi', session: 'sesi-u' });
+  const signOut = (token?: string) => call('POST', '/api/auth/sso/signout', {}, token);
+  const token = (await call('POST', '/api/auth/sso', { code: code('q') })).json.token;
+  const direct = (await call('POST', '/api/auth/login', { username: 'budi', password: 'Rahasia789' })).json.token;
+
+  assert.equal((await signOut()).status, 401);
+  assert.equal((await signOut(direct)).status, 400); // login langsung tidak boleh memutus SSO
+  assert.equal(await me(token), 200);
+
+  assert.equal((await signOut(token)).status, 200);
+  assert.equal(await me(token), 401);
+  assert.equal(await me(direct), 200);
+  assert.deepEqual((await menus('17')).json, { success: true, linked: false, menus: [] });
+  const again = await call('POST', '/api/auth/sso', { code: code('q') });
+  assert.equal(again.status, 409);
+  assert.equal(again.json.token, undefined);
+
+  const link = await call('POST', '/api/auth/sso/link', { linkTicket: again.json.linkTicket, username: 'budi', password: 'Rahasia789' });
+  assert.equal(link.status, 200, JSON.stringify(link.json));
+  await whusnetLogout('sesi-q');
+  assert.equal((await call('POST', '/api/auth/sso', { code: code('u') })).status, 200);
+});
+
 test('Whusnet mati: 502, bukan sesi habis', async () => {
   const saved = config.sso.whusnetInternalUrl;
   config.sso.whusnetInternalUrl = 'http://127.0.0.1:1';

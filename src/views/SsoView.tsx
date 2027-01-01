@@ -34,8 +34,8 @@ export const SsoView: React.FC = () => {
             <div>
               <h1 className="text-base font-bold">Hubungkan akun GAMAN Anda</h1>
               <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
-                {sso.name ? `Halo ${sso.name}. ` : ''}Masukkan akun GAMAN Anda sekali saja. Berikutnya Anda masuk otomatis dari
-                Whusnet.
+                {sso.name ? `Halo ${sso.name}. ` : ''}Masukkan akun GAMAN Anda. Berikutnya Anda masuk otomatis dari Whusnet
+                sampai menekan Keluar GAMAN.
               </p>
             </div>
             <label className="block text-xs font-medium space-y-1">
