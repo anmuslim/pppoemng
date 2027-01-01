@@ -4,7 +4,7 @@ import { takeSsoCode, tellParent } from '../embed.ts';
 import { api, ApiError, getStoredToken, setStoredToken, removeStoredToken } from '../api/client.ts';
 
 /** Keadaan masuk lewat Whusnet yang belum selesai. */
-export type SsoState = { kind: 'link'; ticket: string; name: string } | { kind: 'error'; message: string };
+export type SsoState = { kind: 'link'; ticket: string; name: string; linked: boolean } | { kind: 'error'; message: string };
 
 interface AuthContextType {
   sso: SsoState | null;
@@ -85,7 +85,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         applySession(await api.auth.sso(code));
       } catch (err) {
         if (err instanceof ApiError && err.status === 409 && err.data?.linkTicket) {
-          setSso({ kind: 'link', ticket: err.data.linkTicket, name: err.data.name || '' });
+          setSso({ kind: 'link', ticket: err.data.linkTicket, name: err.data.name || '', linked: err.data.code === 'SSO_PASSWORD_REQUIRED' });
         } else {
           setSso({ kind: 'error', message: err instanceof Error ? err.message : 'Gagal masuk dari Whusnet.' });
         }
@@ -98,7 +98,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const linkSso = async (username: string, pass: string) => {
     if (sso?.kind !== 'link') return;
     applySession(await api.auth.ssoLink({ linkTicket: sso.ticket, username, password: pass }));
-    tellParent({ type: 'gaman:linked' }); // sidebar Whusnet perlu mengambil ulang daftar menu
+    tellParent({ type: 'gaman:linked' }); // sidebar Whusnet baru boleh menampilkan menu sesudah password benar
   };
 
   useEffect(() => {

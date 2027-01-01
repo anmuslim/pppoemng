@@ -190,6 +190,8 @@ class StorageManager {
   private maintenanceTimer: NodeJS.Timeout | null = null;
   /** ID sesi Whusnet yang sudah logout -> kapan boleh dilupakan (ms). */
   private revokedSsoSessions = new Map<string, number>();
+  /** ID sesi Whusnet -> akun GAMAN yang password-nya sudah dimasukkan pada sesi itu. */
+  private confirmedSsoSessions = new Map<string, { userId: string; passwordVersion: string; expiresAt: number }>();
   private runtimePersist = new Map<string, { at: number; status?: string }>();
 
   public lastWriteError?: { message: string; at: string };
@@ -325,6 +327,14 @@ class StorageManager {
     const [revokedRows] = await pool.query('SELECT sid, expiresAt FROM sso_revoked_sessions');
     // Ditambahkan, bukan diganti: pencabutan yang gagal tersimpan hanya ada di memori.
     for (const r of revokedRows as any[]) this.revokedSsoSessions.set(r.sid, Number(r.expiresAt));
+
+    const [confirmedRows] = await pool.query('SELECT sid, userId, passwordVersion, expiresAt FROM sso_confirmed_sessions');
+    this.confirmedSsoSessions = new Map(
+      (confirmedRows as any[]).map((r) => [
+        r.sid,
+        { userId: r.userId, passwordVersion: r.passwordVersion, expiresAt: Number(r.expiresAt) },
+      ])
+    );
 
     const [routerRows] = await pool.query('SELECT * FROM routers');
     this.db.routers = (routerRows as any[]).map((r) => ({
@@ -522,6 +532,7 @@ class StorageManager {
     await this.close();
     this.db = { routers: [], users: [], auditLogs: [], recentEvents: [] };
     this.revokedSsoSessions.clear();
+    this.confirmedSsoSessions.clear();
     this.mode = 'uninitialized';
     this.initPromise = null;
     this.stopped = false;
@@ -540,9 +551,11 @@ class StorageManager {
 
     const now = Date.now();
     for (const [sid, expiresAt] of this.revokedSsoSessions) if (expiresAt < now) this.revokedSsoSessions.delete(sid);
+    for (const [sid, c] of this.confirmedSsoSessions) if (c.expiresAt < now) this.confirmedSsoSessions.delete(sid);
 
     await this.sql(async (pool) => {
       await pool.query('DELETE FROM sso_revoked_sessions WHERE expiresAt < ?', [now]);
+      await pool.query('DELETE FROM sso_confirmed_sessions WHERE expiresAt < ?', [now]);
       for (let i = 0; i < 100; i++) {
         const [res] = await pool.query('DELETE FROM audit_logs WHERE timestamp < ? LIMIT 5000', [auditCutoff]);
         if (((res as any).affectedRows || 0) < 5000) break;
@@ -793,6 +806,29 @@ class StorageManager {
         [sid, expiresAt]
       )
     );
+  }
+
+  /** passwordVersion ikut dicek: password yang direset harus menutup sesi yang dikonfirmasi dengan password lama. */
+  public isSsoSessionConfirmed(sid: string, userId: string, passwordVersion: string): boolean {
+    const c = this.confirmedSsoSessions.get(sid);
+    return !!c && !this.isSsoSessionRevoked(sid) && c.userId === userId && c.passwordVersion === passwordVersion && c.expiresAt > Date.now();
+  }
+
+  public async confirmSsoSession(sid: string, userId: string, passwordVersion: string, expiresAt: number): Promise<void> {
+    await this.sql((pool) =>
+      pool.query(
+        `INSERT INTO sso_confirmed_sessions (sid, userId, passwordVersion, expiresAt) VALUES (?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE userId = VALUES(userId), passwordVersion = VALUES(passwordVersion), expiresAt = VALUES(expiresAt)`,
+        [sid, userId, passwordVersion, expiresAt]
+      )
+    );
+    this.confirmedSsoSessions.set(sid, { userId, passwordVersion, expiresAt });
+  }
+
+  /** Hubungan akun diputus: semua sesi Whusnet user ini wajib memasukkan password lagi. */
+  public async forgetSsoConfirmations(userId: string): Promise<void> {
+    for (const [sid, c] of this.confirmedSsoSessions) if (c.userId === userId) this.confirmedSsoSessions.delete(sid);
+    await this.sql((pool) => pool.query('DELETE FROM sso_confirmed_sessions WHERE userId = ?', [userId]));
   }
 
   public countActiveSuperadmins(excludeId?: string): number {

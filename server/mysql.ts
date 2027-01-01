@@ -161,6 +161,16 @@ export async function initMySQLTables(): Promise<void> {
     ) ${TABLE_OPTS};
   `);
 
+  // Sesi Whusnet yang password GAMAN-nya sudah dimasukkan. Sesi lain wajib memasukkannya dulu.
+  await p.query(`
+    CREATE TABLE IF NOT EXISTS \`sso_confirmed_sessions\` (
+      \`sid\` VARCHAR(64) NOT NULL PRIMARY KEY,
+      \`userId\` VARCHAR(64) NOT NULL,
+      \`passwordVersion\` VARCHAR(64) NOT NULL,
+      \`expiresAt\` BIGINT NOT NULL
+    ) ${TABLE_OPTS};
+  `);
+
   await p.query(`
     CREATE TABLE IF NOT EXISTS \`audit_logs\` (
       \`id\` VARCHAR(64) NOT NULL PRIMARY KEY,

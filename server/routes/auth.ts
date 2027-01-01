@@ -1,7 +1,7 @@
 import { config } from '../config.js';
 import { Router, Response, Request } from 'express';
 import { storage, AdminUser } from '../storage.js';
-import { generateToken, publicUser, requireAuth, AuthenticatedRequest } from '../auth.js';
+import { generateToken, publicUser, requireAuth, ssoTokenLifetimeMs, tokenVersion, AuthenticatedRequest } from '../auth.js';
 import { hashPassword, verifyPassword, burnPasswordCheck, MAX_PASSWORD_LENGTH } from '../crypto.js';
 import { loginGuard } from '../rateLimit.js';
 import { badRequest, forbidden, HttpError, unauthorized } from '../errors.js';
@@ -115,6 +115,9 @@ router.post(
     }
 
     const updated = await storage.updateUser(user.id, { passwordHash: await hashPassword(newPassword) });
+    // Password baru saja dibuktikan di sesi Whusnet ini, jadi tidak perlu ditanyakan lagi.
+    const { ssoSession } = req.user!;
+    if (ssoSession) await storage.confirmSsoSession(ssoSession, updated.id, tokenVersion(updated), Date.now() + ssoTokenLifetimeMs());
     storage.addAuditLog({
       username: user.username,
       routerId: 'system',

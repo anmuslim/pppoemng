@@ -22,7 +22,7 @@ export interface AuthenticatedRequest extends Request {
 }
 
 /** Berubah setiap password diganti -> token lama otomatis tidak berlaku lagi. */
-function tokenVersion(user: AdminUser): string {
+export function tokenVersion(user: AdminUser): string {
   return crypto.createHash('sha256').update(`${user.passwordHash}:${config.jwtSecret}`).digest('hex').slice(0, 16);
 }
 

@@ -32,10 +32,11 @@ export const SsoView: React.FC = () => {
         {sso?.kind === 'link' ? (
           <form onSubmit={submit} className="space-y-4">
             <div>
-              <h1 className="text-base font-bold">Hubungkan akun GAMAN Anda</h1>
+              <h1 className="text-base font-bold">{sso.linked ? 'Masuk ke GAMAN NOC' : 'Hubungkan akun GAMAN Anda'}</h1>
               <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
-                {sso.name ? `Halo ${sso.name}. ` : ''}Masukkan akun GAMAN Anda sekali saja. Berikutnya Anda masuk otomatis dari
-                Whusnet.
+                {sso.name ? `Halo ${sso.name}. ` : ''}{sso.linked
+                  ? 'Demi keamanan, masukkan akun GAMAN Anda setiap kali login ke Whusnet.'
+                  : 'Masukkan akun GAMAN Anda untuk menghubungkannya ke Whusnet.'}
               </p>
             </div>
             <label className="block text-xs font-medium space-y-1">
@@ -57,7 +58,7 @@ export const SsoView: React.FC = () => {
               className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white text-sm font-semibold"
             >
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2 className="w-4 h-4" />}
-              Hubungkan
+              {sso.linked ? 'Masuk' : 'Hubungkan'}
             </button>
           </form>
         ) : (

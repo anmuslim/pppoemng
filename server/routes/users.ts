@@ -167,6 +167,7 @@ router.delete(
     if (!target.ssoId) throw badRequest('Akun ini belum terhubung ke Whusnet.');
 
     const updated = await storage.updateUser(target.id, { ssoId: null });
+    await storage.forgetSsoConfirmations(target.id);
     storage.addAuditLog({
       username: actor(req),
       routerId: 'system',

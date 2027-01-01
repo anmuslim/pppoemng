@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { Router, Request, Response, NextFunction } from 'express';
 import { config } from '../config.js';
 import { storage, AdminUser } from '../storage.js';
-import { generateToken, generateSsoLinkTicket, publicUser, ssoTokenLifetimeMs, verifySsoLinkTicket } from '../auth.js';
+import { generateToken, generateSsoLinkTicket, publicUser, ssoTokenLifetimeMs, tokenVersion, verifySsoLinkTicket } from '../auth.js';
 import { closeSsoTerminals } from '../olt/terminal.js';
 import { badRequest, conflict, forbidden, HttpError, unauthorized } from '../errors.js';
 import { createRateLimiter } from '../rateLimit.js';
@@ -56,8 +56,10 @@ async function exchangeCode(code: string): Promise<{ id: string; name: string; s
   return { id, name: String(data.user.name ?? ''), session };
 }
 
-async function finishLogin(user: AdminUser, ssoSession: string, patch: { ssoId?: string; passwordHash?: string }, details: string, res: Response) {
+async function finishLogin(user: AdminUser, ssoSession: string, patch: { ssoId?: string; passwordHash?: string }, details: string, res: Response, passwordProven = false) {
   const updated = await storage.updateUser(user.id, { ...patch, lastLogin: new Date().toISOString() });
+  // Sesudah updateUser: hash yang di-upgrade mengubah tokenVersion.
+  if (passwordProven) await storage.confirmSsoSession(ssoSession, updated.id, tokenVersion(updated), Date.now() + ssoTokenLifetimeMs());
   storage.addAuditLog({
     username: updated.username,
     routerId: 'system',
@@ -91,11 +93,27 @@ router.post(
     }
     if ((user.status || 'active') !== 'active') throw forbidden('Akun GAMAN Anda dinonaktifkan. Hubungi Superadmin.');
 
+    // Mengenali user saja tidak cukup untuk membuka router dan OLT: tiap login Whusnet (sesi baru)
+    // wajib membuktikan password GAMAN sekali, supaya akun Whusnet yang dicuri tidak ikut membuka GAMAN.
+    if (!storage.isSsoSessionConfirmed(person.session, user.id, tokenVersion(user))) {
+      res.status(409).json({
+        success: false,
+        code: 'SSO_PASSWORD_REQUIRED',
+        error: 'Masukkan password GAMAN Anda.',
+        linkTicket: generateSsoLinkTicket(person.id, person.session),
+        name: person.name,
+      });
+      return;
+    }
+
     await finishLogin(user, person.session, {}, `Pengguna '${user.username}' (${user.name}) masuk lewat Whusnet`, res);
   })
 );
 
-/** Pertama kali: user membuktikan kepemilikan akun GAMAN dengan password, lalu hubungannya disimpan. */
+/**
+ * User membuktikan password GAMAN: pertama kali sekaligus menghubungkan akun, berikutnya sekali
+ * setiap login Whusnet. Satu endpoint supaya keduanya melewati pemeriksaan dan loginGuard yang sama.
+ */
 router.post(
   '/link',
   ssoLimiter,
@@ -110,12 +128,16 @@ router.post(
     const linked = storage.getUserBySsoId(ssoId);
     if (linked && linked.id !== user.id) throw conflict('Akun Whusnet Anda sudah terhubung ke akun GAMAN lain. Hubungi Superadmin.');
 
+    const firstTime = user.ssoId !== ssoId;
     await finishLogin(
       user,
       ssoSession,
-      { ssoId, ...(newPasswordHash ? { passwordHash: newPasswordHash } : {}) },
-      `Akun '${user.username}' dihubungkan ke user Whusnet #${ssoId}`,
-      res
+      { ...(firstTime ? { ssoId } : {}), ...(newPasswordHash ? { passwordHash: newPasswordHash } : {}) },
+      firstTime
+        ? `Akun '${user.username}' dihubungkan ke user Whusnet #${ssoId}`
+        : `Pengguna '${user.username}' (${user.name}) masuk lewat Whusnet dengan password`,
+      res,
+      true
     );
   })
 );
@@ -147,11 +169,15 @@ router.post(
   })
 );
 
-/** Daftar halaman yang boleh dibuka user, untuk sidebar Whusnet. Hanya tampilan: API tetap memeriksa sendiri. */
+/**
+ * Daftar halaman yang boleh dibuka user, untuk sidebar Whusnet. Hanya tampilan: API tetap memeriksa sendiri.
+ * Kosong sampai password GAMAN dimasukkan di sesi Whusnet itu, supaya menu tidak tampil sebelum bisa dibuka.
+ */
 router.get('/menus/:ssoId', requireMenuToken, (req: Request, res: Response) => {
   const user = storage.getUserBySsoId(req.params.ssoId);
+  const session = req.get('X-Whusnet-Session') || '';
   let menus: string[] = [];
-  if (user && (user.status || 'active') === 'active') {
+  if (user && (user.status || 'active') === 'active' && storage.isSsoSessionConfirmed(session, user.id, tokenVersion(user))) {
     menus = publicUser(user).allowedMenus.filter((m) => m !== 'olt_settings' && m !== 'database');
     if (user.role === 'superadmin') menus.push('database');
   }
